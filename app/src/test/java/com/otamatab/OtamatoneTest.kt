@@ -31,6 +31,12 @@ class OtamatoneTest {
     }
 
     @Test
+    fun plainIgnoresAccentsAndCase() {
+        assert("cancion" in Otamatone.plain("Mi Canción"))
+        assertEquals("arbol nino", Otamatone.plain("Árbol NIÑO"))
+    }
+
+    @Test
     fun countInComesBeforeTheSong() {
         val song = ShortArray(10000) { 100 }
         val out = Otamatone.withClicks(song, beat = 5000, countIn = 4, metronome = false, rate = 44100)

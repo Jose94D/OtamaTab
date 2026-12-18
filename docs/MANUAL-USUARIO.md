@@ -1,7 +1,7 @@
 # Manual de usuario
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.3 · Android 8.0 o superior
+Versión del documento: diciembre de 2026 · app 0.1.4 · Android 8.0 o superior
 
 Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
 
@@ -185,7 +185,7 @@ Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada 
 
 - En **Tab**, toca **Guardar**, escribe un nombre y confirma. Se guardan la tab y su tempo. Si usas un nombre que ya existe, la reemplaza.
 - En **Mis tabs** está todo lo que guardaste. Cada tarjeta muestra cuántas marcas usa, de qué nota a qué nota y su tempo.
-  - **Buscar por nombre…** filtra mientras escribes.
+  - **Buscar por nombre…** filtra mientras escribes, sin importar mayúsculas ni acentos: "cancion" encuentra "Canción".
   - **Recientes** pone primero lo último que guardaste; **A–Z**, en orden alfabético.
   - Toca una tarjeta para abrirla en Tab.
   - El botón redondo con el ícono de compartir manda esa tab sin abrirla (ver [Compartir y exportar](#11-compartir-y-exportar)).

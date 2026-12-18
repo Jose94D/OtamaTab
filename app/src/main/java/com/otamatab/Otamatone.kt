@@ -33,6 +33,10 @@ object Otamatone {
     /** fits = false when the melody is wider than the instrument range even after shifting octaves. */
     data class Result(val marks: List<Int>, val tab: String, val tokens: List<Tok>, val fits: Boolean)
 
+    /** Lowercase without accents, so "cancion" finds "Canción" and "Árbol" sorts with the a's. */
+    fun plain(s: String): String =
+        java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
+
     fun noteName(midi: Int) = NAMES[midi % 12] + (midi / 12 - 1)
 
     fun parse(text: String): List<Tok> = buildList {

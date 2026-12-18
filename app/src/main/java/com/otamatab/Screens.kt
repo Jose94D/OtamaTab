@@ -572,8 +572,8 @@ fun MisTabsScreen(
                     }
                 }
             }
-            val shown = saved.entries.filter { it.key.contains(query.trim(), ignoreCase = true) }
-                .let { l -> if (byName) l.sortedBy { it.key.lowercase() } else l.sortedWith(compareByDescending<Map.Entry<String, String>> { dateOf(it.key) }.thenBy { it.key.lowercase() }) }
+            val shown = saved.entries.filter { Otamatone.plain(it.key).contains(Otamatone.plain(query.trim())) }
+                .let { l -> if (byName) l.sortedBy { Otamatone.plain(it.key) } else l.sortedWith(compareByDescending<Map.Entry<String, String>> { dateOf(it.key) }.thenBy { Otamatone.plain(it.key) }) }
             if (saved.isNotEmpty() && shown.isEmpty()) Text("Ninguna tab se llama así.", Modifier.fillMaxWidth().padding(top = 16.dp), style = Body.copy(color = Muted, textAlign = TextAlign.Center))
             val bodies = Edition.entries
             val mouths = listOf(Mouth.Open, Mouth.Closed, Mouth.Smile)

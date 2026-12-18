@@ -23,7 +23,7 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
   <img src="docs/capturas/calibrar.png" width="210" alt="Calibrar: medir con el micrófono la nota de cada marca del tallo">
 </p>
 <p align="center">
-  <img src="docs/capturas/modo-practica.png" width="700" alt="Modo práctica en horizontal: el tallo con la marca que suena, la parte 2 de 3 y los controles de tempo, bucle y velocidad">
+  <img src="docs/capturas/modo-practica.png" width="700" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 4 resaltada en el tallo y en la tab, Tocar yo arriba, y abajo tempo, bucle, metrónomo, melodía y velocidad">
 </p>
 
 - **Tab:** pegas o importas la tablatura y aparece la tab para Otamatone, con las marcas del tallo, la nota que suena resaltada y la vista en filas o en una sola línea.

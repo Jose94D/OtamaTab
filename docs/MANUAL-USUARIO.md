@@ -1,0 +1,237 @@
+# Manual de usuario
+
+**OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
+Versión del documento: diciembre de 2026 · app 0.1.1 · Android 8.0 o superior
+
+Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
+
+---
+
+## Contenido
+
+1. [Qué es OtamaTab](#1-qué-es-otamatab)
+2. [Instalar y actualizar](#2-instalar-y-actualizar)
+3. [Antes de empezar: calibrar y marcar el tallo](#3-antes-de-empezar-calibrar-y-marcar-el-tallo)
+4. [Escribir o pegar una tab](#4-escribir-o-pegar-una-tab)
+5. [Abrir un archivo de Guitar Pro](#5-abrir-un-archivo-de-guitar-pro)
+6. [Leer la tab para Otamatone](#6-leer-la-tab-para-otamatone)
+7. [Escuchar y practicar](#7-escuchar-y-practicar)
+8. [Tocar yo](#8-tocar-yo)
+9. [Modo práctica](#9-modo-práctica)
+10. [Guardar y Mis tabs](#10-guardar-y-mis-tabs)
+11. [Compartir y exportar](#11-compartir-y-exportar)
+12. [Preguntas frecuentes](#12-preguntas-frecuentes)
+13. [Privacidad](#13-privacidad)
+
+---
+
+## 1. Qué es OtamaTab
+
+El Otamatone no tiene trastes ni teclas: la nota depende de dónde presionas el tallo. Por eso las partituras y las tablaturas de guitarra no sirven directamente.
+
+OtamaTab toma una melodía de guitarra y te dice **dónde pegar marcas en el tallo** y **en qué orden tocarlas**. Cada nota distinta de la canción es una marca numerada: la **1** es la más grave (arriba, cerca de la cabeza) y la última es la más aguda (abajo, cerca de la cara).
+
+La app tiene cuatro pantallas en el menú de abajo:
+
+| Pantalla | Para qué sirve |
+|---|---|
+| **Tab** | Escribir o abrir una canción, ver sus marcas, escucharla y practicarla |
+| **Mis tabs** | Las canciones que guardaste |
+| **Afinador** | Encontrar en el tallo el lugar exacto de cada marca |
+| **Calibrar** | Decirle a la app qué notas alcanza tu Otamatone |
+
+## 2. Instalar y actualizar
+
+1. Desde el teléfono, entra a [la última versión](https://github.com/Jose94D/OtamaTab/releases/latest) y descarga `OtamaTab.apk`.
+2. Ábrelo. La primera vez Android pide permitir "instalar apps desconocidas" para el navegador o la app de archivos: acéptalo y vuelve atrás.
+3. Presiona **Instalar**.
+
+**Para actualizar**, instala el `.apk` nuevo encima del anterior: tus tabs, tempos y calibración se conservan. No desinstales la app antes, porque desinstalar borra todo lo guardado.
+
+## 3. Antes de empezar: calibrar y marcar el tallo
+
+Hazlo una vez, con el Otamatone encendido y en un lugar sin ruido. La app te pedirá permiso para usar el micrófono: sin él no puede escucharte.
+
+### 3.1 Calibrar
+
+<img src="capturas/calibrar.png" width="230" align="right" alt="Pantalla Calibrar con los pasos Arriba y Abajo, la nota que se oye y los ajustes de nota grave y aguda">
+
+Cada Otamatone suena un poco distinto. Calibrar le dice a la app cuál es tu nota más grave y tu nota más aguda.
+
+1. Abre **Calibrar**.
+2. **Arriba:** presiona el tallo junto a la cabeza (la nota más grave). Cuando la franja "Oigo" muestre la nota, toca **Usar** en la fila **Grave**.
+3. **Abajo:** presiona cerca de la cara (la nota más aguda) y toca **Usar** en la fila **Aguda**.
+4. Si alguna nota no queda bien, ajústala con **−** y **+**.
+5. Toca **Guardar**.
+
+**De fábrica** vuelve al rango de un Otamatone estándar, de Do4 a Do6. El rango que usas se ve siempre arriba a la derecha en la pantalla Tab; tócalo para volver a Calibrar.
+
+<br clear="right">
+
+### 3.2 Pegar las marcas con el Afinador
+
+<img src="capturas/afinador.png" width="230" align="right" alt="Pantalla Afinador con las marcas arriba, el objetivo Do5 y el medidor de grave a agudo">
+
+Con una canción abierta en Tab, el Afinador te guía para encontrar cada marca:
+
+1. Abre **Afinador**. Arriba están las marcas de la canción.
+2. Presiona el tallo y escucha lo que dice la app:
+   - **Sube un poco el dedo:** hacia la cabeza.
+   - **Baja un poco el dedo:** hacia la cara.
+   - **¡Afinado!** y la cara sonríe: pega ahí un trozo de cinta y escríbele el número.
+3. Por defecto la app sigue la marca más cercana a lo que tocas. Para trabajar una marca en particular, tócala arriba; tócala otra vez para volver al modo automático.
+
+Usa cinta de papel o pegatinas pequeñas: se despegan sin dañar el tallo y puedes cambiarlas para cada canción.
+
+<br clear="right">
+
+## 4. Escribir o pegar una tab
+
+En **Tab**, el cuadro "Tu tab de guitarra" acepta tablaturas escritas así, separadas por espacios:
+
+| Escribes | Significa |
+|---|---|
+| `e3`, `B1`, `G0` | Una nota: la cuerda y el traste. Las cuerdas son `E A D G B e`; la `e` minúscula es la más aguda |
+| `-` | Alarga la nota anterior un tiempo (`---` = tres tiempos) |
+| `.` | Un tiempo de silencio (`...` = tres) |
+| `\|` | Fin de compás |
+| `# Coro` | En una línea sola: empieza una sección llamada "Coro" |
+| `// texto` | En una línea sola: un comentario que la app ignora |
+
+Ejemplo:
+
+```text
+# Verso
+e0 e0 e1 e3 | e3 e1 e0 B3 | B1 B1 B3 e0 | e0 - B3 B3 -
+```
+
+Debajo aparece la tab para Otamatone al instante. Si algo no se entiende, la app te dice qué palabra revisar.
+
+## 5. Abrir un archivo de Guitar Pro
+
+<img src="capturas/importar.png" width="230" align="right" alt="Diálogo para elegir el instrumento de un archivo de Guitar Pro, con la cantidad de notas de cada uno y las opciones de voz y acordes">
+
+OtamaTab abre archivos de Guitar Pro 3, 4, 5, 6 y 7/8 (`.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp`).
+
+1. En **Tab**, toca **Abrir Guitar Pro** y elige el archivo.
+2. Si tiene varios instrumentos, elige cuál quieres tocar. Bajo cada uno ves cuántas notas tiene y si trae acordes o varias voces. La batería no aparece.
+3. Opciones que pueden aparecer:
+   - **Voz:** algunos instrumentos tienen dos melodías a la vez; elige cuál seguir.
+   - **En acordes, toca la nota… Aguda / Grave:** el Otamatone toca una nota a la vez, así que de cada acorde se queda con una. La aguda suele ser la melodía.
+
+La app toma el tempo real de la canción, la afinación, la cejilla y las secciones del archivo (Intro, Coro…), que pasan a ser partes para practicar.
+
+Después de importar, el texto de la tab se esconde y ves un resumen ("452 notas · 78 compases · 94 BPM"). Toca **Editar** para verlo o cambiarlo.
+
+<br clear="right">
+
+## 6. Leer la tab para Otamatone
+
+<img src="capturas/tab.png" width="230" align="right" alt="Pantalla Tab con la tab en filas, las secciones Verso, Coro y Final y la marca 5 resaltada mientras suena">
+
+**Marcas en el tallo** muestra el dibujo del Otamatone con cada marca, su número y su nota (por ejemplo, *1 = Do5*). Arriba es grave y abajo es agudo.
+
+**Tab para Otamatone** es la canción con los números de las marcas:
+
+- **Círculo con número:** presiona esa marca.
+- **Barra de color después del círculo:** mantén la nota; mientras más larga la barra, más tiempo.
+- **Punto gris:** un silencio corto. **"silencio"**: varios tiempos sin tocar.
+- **Línea vertical:** fin de compás.
+- **Etiqueta azul** (Verso, Coro…): empieza una sección.
+
+**Filas** muestra la canción en varias líneas; **Línea**, en una sola fila que corre hacia el lado.
+
+**Tono − / +** sube o baja toda la canción un semitono. Úsalo si las marcas te quedan muy juntas, muy arriba o muy abajo. El cambio se guarda con la tab.
+
+Si ves el aviso *"La melodía es más amplia que tu rango calibrado"*, algunas notas no caben en tu Otamatone: prueba otra voz, la nota grave de los acordes o practica solo una parte.
+
+<br clear="right">
+
+## 7. Escuchar y practicar
+
+- **Escuchar** toca la canción con un sonido parecido al Otamatone. La nota que suena se agranda en la tab y en el tallo, y la tab avanza sola. **Detener** la para.
+- Antes de empezar suena una **cuenta de entrada** de cuatro pulsos: el botón muestra 4, 3, 2, 1.
+- **BPM − / +** cambia el tempo; las tabs guardadas recuerdan el suyo.
+- **Partes:** arriba de las marcas, elige **Todo** o una parte (una sección, o grupos de 4 compases si la tab no tiene secciones). Escuchar toca solo esa parte.
+- **Bucle** repite la parte sin parar, ideal para un pasaje difícil. La cuenta de entrada suena solo la primera vez.
+- **Metrónomo** agrega un clic en cada pulso.
+- **Melodía** apagada deja de sonar la guía, pero la tab sigue avanzando: así tocas tú encima, con el metrónomo si quieres.
+- **50% / 75% / 100%** baja la velocidad sin cambiar el tono.
+
+Una forma de practicar: elige una parte, ponla en **Bucle** al **50%**, escúchala un par de veces, apaga la **Melodía** y tócala tú. Sube a 75% y luego a 100%.
+
+## 8. Tocar yo
+
+**Tocar yo** hace que la tab te espere: resalta la nota que toca, escucha tu Otamatone por el micrófono y avanza recién cuando tocas la nota correcta. Al lado del botón dice qué marca toca ("Toca la marca 3 (Mi5)").
+
+- Toca cada nota con claridad y sin apuro; la app necesita oírla un momento.
+- Si la canción repite una nota, suelta el tallo entre una y otra.
+- **Parar** sale del modo. Funciona mejor en silencio y con el teléfono cerca del Otamatone.
+
+## 9. Modo práctica
+
+Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada para tocar con el teléfono apoyado:
+
+- Arriba, el tallo acostado con las marcas; la que suena se agranda.
+- Al centro, la parte actual. Cambia de parte con **‹** y **›** junto a su nombre.
+- Abajo, los mismos controles: Escuchar, BPM, Bucle, Metrónomo, Melodía, velocidad y Tocar yo.
+- **‹** junto a "Modo práctica" vuelve a la pantalla normal.
+
+<img src="capturas/modo-practica.png" width="600" alt="Modo práctica en horizontal, con el tallo acostado arriba, la parte Coro al centro y los controles abajo">
+
+## 10. Guardar y Mis tabs
+
+<img src="capturas/mis-tabs.png" width="230" align="right" alt="Pantalla Mis tabs con el buscador, el orden Recientes o A–Z y tres tabs guardadas">
+
+- En **Tab**, toca **Guardar**, escribe un nombre y confirma. Se guardan la tab y su tempo. Si usas un nombre que ya existe, la reemplaza.
+- En **Mis tabs** está todo lo que guardaste. Cada tarjeta muestra cuántas marcas usa, de qué nota a qué nota y su tempo.
+  - **Buscar por nombre…** filtra mientras escribes.
+  - **Recientes** pone primero lo último que guardaste; **A–Z**, en orden alfabético.
+  - Toca una tarjeta para abrirla en Tab.
+  - **Mantén presionada** una tarjeta para borrarla (se pide confirmación y no se puede deshacer).
+  - **Nueva** abre una tab vacía.
+
+<br clear="right">
+
+## 11. Compartir y exportar
+
+<img src="capturas/compartir.png" width="230" align="right" alt="Menú de Android para compartir la tab con otras apps">
+
+Debajo del Modo práctica están:
+
+- **Compartir:** manda la tab como texto por WhatsApp, correo, Drive o cualquier app. El mensaje lleva el nombre, el tempo, las marcas, la tab para Otamatone y, al final, la tab de guitarra.
+- **Exportar .txt:** guarda ese mismo texto como archivo en el teléfono.
+
+**Quien recibe el mensaje puede pegarlo completo** en el cuadro de la pantalla Tab: la app ignora las líneas que empiezan con `//` y abre la canción. El tempo no se recupera solo; ajústalo con BPM.
+
+<br clear="right">
+
+## 12. Preguntas frecuentes
+
+**¿Necesito internet?**
+No. Solo para descargar la app.
+
+**¿Por qué la canción suena en otra octava que la original?**
+La app mueve la melodía por octavas completas para que quede en el centro de lo que tu Otamatone alcanza. Sigue siendo la misma canción en el mismo tono.
+
+**Las marcas me quedan muy juntas.**
+Las notas agudas quedan más juntas en el tallo. Usa **Tono −** unas veces para bajar la canción, o calibra un rango más grave si tu Otamatone lo permite.
+
+**El Afinador o Tocar yo no me escuchan.**
+Revisa que OtamaTab tenga permiso de micrófono (Ajustes de Android → Apps → OtamaTab → Permisos), sube el volumen del Otamatone y aléjate del ruido.
+
+**Al abrir un Guitar Pro dice que el archivo está dañado.**
+Ábrelo en Guitar Pro (o en un programa compatible) y guárdalo de nuevo como `.gp` o `.gp5`.
+
+**El ritmo importado no es exacto.**
+La app ajusta el ritmo a corcheas o semicorcheas; los tresillos y las notas muy rápidas quedan aproximadas. La melodía y el orden de las notas sí se respetan.
+
+**¿Puedo usarla con otro instrumento?**
+Sirve para cualquier instrumento sin trastes al que le pegues marcas, pero la calibración y el sonido están pensados para el Otamatone.
+
+## 13. Privacidad
+
+- La app no usa internet, no tiene cuentas y no manda datos a ningún lado.
+- El micrófono solo se usa en Afinador, Calibrar y Tocar yo. El sonido se analiza al momento y nunca se graba.
+- Los archivos de Guitar Pro se abren con el selector de archivos de Android: la app solo ve el archivo que eliges.
+- Tus tabs y tu calibración se guardan dentro del teléfono y se borran si desinstalas la app.

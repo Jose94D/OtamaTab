@@ -6,25 +6,35 @@ App Android que convierte tablaturas de guitarra y archivos de **Guitar Pro** en
 
 Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet. Las tabs, el tempo y la calibración se guardan en el dispositivo.
 
+> Para usar la app, el punto de partida es el [Manual de usuario](docs/MANUAL-USUARIO.md). Para trabajar en el código, el [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md).
+
 > **Estado:** todas las funciones principales andan y están probadas en el emulador. Falta probar el sonido y el seguimiento con micrófono en un celular real con un Otamatone de verdad.
 
 ## Capturas
 
-<!-- Sin tabla: en una tabla GitHub ajusta cada columna al texto y las imágenes quedan de distinto tamaño. -->
-<p align="center">
-  <img src="docs/capturas/tab.png" width="210" alt="Pantalla Tab: la tab para Otamatone en filas con las secciones Verso, Coro y Final, la marca 5 resaltada mientras suena, y los controles de tempo, bucle, metrónomo, melodía, velocidad y Tocar yo">
-  <img src="docs/capturas/importar.png" width="210" alt="Importar un Guitar Pro: elegir el instrumento (Lead, Rhythm, Bass, Keyboard) y si en los acordes se toca la nota aguda o la grave">
-  <img src="docs/capturas/tocar-yo.png" width="210" alt="Tocar yo: la tab espera la marca 3 (Mi5), resaltada en la sección Verso, con el botón Parar">
-  <img src="docs/capturas/compartir.png" width="210" alt="Compartir: el menú de Android con el texto de la tab, sus marcas y la tab para Otamatone por secciones">
-</p>
-<p align="center">
-  <img src="docs/capturas/mis-tabs.png" width="210" alt="Mis tabs: buscador, orden Recientes o A–Z y tres tabs guardadas con sus marcas, rango y tempo">
-  <img src="docs/capturas/afinador.png" width="210" alt="Afinador: marcas 1 a 6 arriba, objetivo Do5 en la marca 1 y el medidor de grave a agudo">
-  <img src="docs/capturas/calibrar.png" width="210" alt="Calibrar: el tallo con las marcas de arriba y abajo, la nota que se oye y los ajustes de nota grave y aguda">
-</p>
-<p align="center">
-  <img src="docs/capturas/modo-practica.png" width="700" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 4 resaltada en el tallo y en la tab, Tocar yo arriba, y abajo tempo, bucle, metrónomo, melodía y velocidad">
-</p>
+<!-- Tira horizontal: GitHub deja deslizar de lado las tablas que no caben. Los &nbsp; bajo cada título fijan el ancho de la columna: sin ellos GitHub achica las imágenes para que la tabla quepa. -->
+<table>
+  <tr>
+    <td><img src="docs/capturas/tab.png" width="230" alt="Pantalla Tab: la tab para Otamatone en filas con las secciones Verso, Coro y Final, la marca 5 resaltada mientras suena, y los controles de tempo, bucle, metrónomo, melodía, velocidad y Tocar yo"></td>
+    <td><img src="docs/capturas/importar.png" width="230" alt="Importar un Guitar Pro: elegir el instrumento (Lead, Rhythm, Bass, Keyboard) y si en los acordes se toca la nota aguda o la grave"></td>
+    <td><img src="docs/capturas/compartir.png" width="230" alt="Compartir: el menú de Android con el texto de la tab, sus marcas y la tab para Otamatone por secciones"></td>
+    <td><img src="docs/capturas/mis-tabs.png" width="230" alt="Mis tabs: buscador, orden Recientes o A–Z y tres tabs guardadas con sus marcas, rango y tempo"></td>
+    <td><img src="docs/capturas/afinador.png" width="230" alt="Afinador: marcas 1 a 6 arriba, objetivo Do5 en la marca 1 y el medidor de grave a agudo"></td>
+    <td><img src="docs/capturas/calibrar.png" width="230" alt="Calibrar: el tallo con las marcas de arriba y abajo, la nota que se oye y los ajustes de nota grave y aguda"></td>
+    <td><img src="docs/capturas/modo-practica.png" width="600" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 4 resaltada en el tallo y en la tab, Tocar yo arriba, y abajo tempo, bucle, metrónomo, melodía y velocidad"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Tab</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+    <td align="center"><b>Importar Guitar Pro</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+    <td align="center"><b>Compartir</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+    <td align="center"><b>Mis tabs</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+    <td align="center"><b>Afinador</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+    <td align="center"><b>Calibrar</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+    <td align="center"><b>Modo práctica</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+  </tr>
+</table>
+
+<sub>Desliza hacia el lado para ver todas las pantallas.</sub>
 
 - **Tab:** pegas o importas la tablatura y aparece la tab para Otamatone, con las marcas del tallo, la nota que suena resaltada y la vista en filas o en una sola línea.
 - **Compartir:** manda la tab como texto por cualquier app (WhatsApp, correo, Drive…), con las marcas, la tab para Otamatone y la de guitarra para pegarla en OtamaTab.
@@ -110,6 +120,8 @@ app/src/test/
 ├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (23)
 └── resources/gp/            Archivos de Guitar Pro de prueba (ver SOURCES.txt)
 docs/
+├── MANUAL-USUARIO.md        Cómo usar la app paso a paso
+├── MANUAL-DESARROLLADOR.md  Arquitectura, flujos, pruebas, publicación y cómo extenderla
 ├── banner.png               Banner de este README
 ├── herramientas/banner.py   Script que dibuja el banner (Python + Pillow)
 └── capturas/                Imágenes de este README
@@ -117,4 +129,13 @@ docs/
 
 ## Nota de uso
 
-App personal sin relación con Maywa Denki ni con los fabricantes del Otamatone. Las canciones con derechos de autor no vienen incluidas: cada quien importa las tablaturas que tiene. Los archivos de prueba de Guitar Pro provienen de los datos de prueba de alphaTab, y las fuentes Nunito y Zen Maru Gothic se distribuyen bajo la SIL Open Font License.
+App personal sin relación con Maywa Denki ni con los fabricantes del Otamatone. Las canciones con derechos de autor no vienen incluidas: cada quien importa las tablaturas que tiene. Los archivos de prueba de Guitar Pro provienen de los datos de prueba de PyGuitarPro y alphaTab, y las fuentes Nunito y Zen Maru Gothic se distribuyen bajo la SIL Open Font License.
+
+## Documentación
+
+- [Manual de usuario](docs/MANUAL-USUARIO.md): instalar, calibrar, abrir canciones, escuchar, practicar, guardar y compartir
+- [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md): arquitectura, flujos, lector de Guitar Pro, audio, datos, pruebas, publicación y cómo extender la app
+
+## Licencia
+
+El código de OtamaTab se distribuye bajo la [licencia MIT](LICENSE): puedes usarlo, copiarlo y modificarlo, manteniendo el aviso de copyright. Los archivos de prueba de Guitar Pro conservan sus licencias originales (LGPL-3.0 y MPL-2.0, detalle en [SOURCES.txt](app/src/test/resources/gp/SOURCES.txt)) y las fuentes, la SIL Open Font License.

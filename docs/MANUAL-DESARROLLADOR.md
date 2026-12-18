@@ -1,0 +1,424 @@
+# Manual del desarrollador
+
+**OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
+Versión del documento: diciembre de 2026 · app 0.1.1 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
+
+Este manual explica cómo está construida la app, por qué se tomaron sus decisiones técnicas y cómo trabajar en ella con seguridad: compilarla, entender sus flujos, probarla, publicarla y extenderla. Complementa al [README](../README.md), que presenta el producto, y al [Manual de usuario](MANUAL-USUARIO.md), que explica cómo se usa.
+
+---
+
+## Contenido
+
+1. [Resumen del sistema](#1-resumen-del-sistema)
+2. [Arquitectura](#2-arquitectura)
+3. [Stack técnico](#3-stack-técnico)
+4. [Puesta en marcha](#4-puesta-en-marcha)
+5. [Estructura del código](#5-estructura-del-código)
+6. [Formato de la tablatura](#6-formato-de-la-tablatura)
+7. [Flujos principales](#7-flujos-principales)
+8. [Lector de Guitar Pro](#8-lector-de-guitar-pro)
+9. [Audio](#9-audio)
+10. [Datos guardados](#10-datos-guardados)
+11. [Interfaz](#11-interfaz)
+12. [Pruebas](#12-pruebas)
+13. [Publicar una versión](#13-publicar-una-versión)
+14. [Guías de extensión](#14-guías-de-extensión)
+15. [Convenciones](#15-convenciones)
+16. [Decisiones técnicas](#16-decisiones-técnicas)
+17. [Limitaciones conocidas y hoja de ruta](#17-limitaciones-conocidas-y-hoja-de-ruta)
+18. [Solución de problemas](#18-solución-de-problemas)
+
+---
+
+## 1. Resumen del sistema
+
+OtamaTab toma una melodía escrita para guitarra (a mano o desde un archivo de Guitar Pro) y la convierte en una **tab para Otamatone**: cada nota distinta de la melodía pasa a ser una marca numerada en el tallo, ordenadas de grave a aguda. Con eso ofrece:
+
+- **Tab:** la conversión, las marcas del tallo, la tab numerada, partes para practicar, reproducción con un sonido parecido al Otamatone, metrónomo, cuenta de entrada, transponer, compartir y exportar.
+- **Tocar yo:** la tab espera a que el usuario toque cada nota y avanza cuando la oye por el micrófono.
+- **Mis tabs:** tabs guardadas con su tempo, con buscador y orden.
+- **Afinador y Calibrar:** escuchan el Otamatone para pegar las marcas en el lugar correcto y para medir el rango real del instrumento.
+
+Todo ocurre **dentro del teléfono**: no hay servidor, cuentas ni permiso de internet. El único permiso es el micrófono, y el audio se analiza al momento sin grabarse.
+
+## 2. Arquitectura
+
+### 2.1 Vista general
+
+```text
+            ┌──────────────── MainActivity (una sola Activity) ────────────────┐
+            │  App(): estado global + navegación por pestañas (Screen)        │
+            │                                                                 │
+ Usuario ──►│  Screens.kt   TabScreen · MisTabsScreen · AfinadorScreen ·      │
+            │               CalibrarScreen        (Jetpack Compose)           │
+            │      │                 │                     │                  │
+            │      ▼                 ▼                     ▼                  │
+            │  Otamatone.kt     GuitarPro.kt       rememberPitch()            │
+            │  parse/convert    GP3–5, GP6, GP7/8  AudioRecord → detectPitch  │
+            │  parts/timeline                                                 │
+            │  synth/withClicks ──► play() ──► AudioTrack (streaming)         │
+            │                                                                 │
+            │  Store ──► SharedPreferences "otamatab" (tabs, tempos, rango)   │
+            └─────────────────────────────────────────────────────────────────┘
+```
+
+### 2.2 Capas y responsabilidades
+
+| Capa | Archivo | Qué hace | Depende de Android |
+|---|---|---|---|
+| Dominio | `Otamatone.kt` | Leer la tab, convertir a marcas, partes, línea de tiempo, sintetizador, clics, seguimiento de notas, detector de tono, compartir y transponer | No |
+| Importación | `GuitarPro.kt` | Leer archivos de Guitar Pro 3 a 8 y escribirlos como tab de texto | No (solo `javax.xml` y `java.util.zip`) |
+| Plataforma | `MainActivity.kt` | Activity, `Store`, estado global, permiso y lectura del micrófono, reproducción con `AudioTrack` | Sí |
+| Pantallas | `Screens.kt` | Las cuatro pantallas, diálogos y el modo práctica | Sí (Compose) |
+| Dibujo | `Art.kt`, `Style.kt` | Caras y tallo del Otamatone, colores, fuentes, botones e íconos | Sí (Compose) |
+
+### 2.3 Principios de diseño
+
+- **El dominio no conoce Android.** `Otamatone` y `GuitarPro` son Kotlin puro: se prueban con JUnit en la JVM, sin emulador.
+- **El texto es la fuente de verdad.** Todo (importar, transponer, compartir) termina en texto de tab. La pantalla vuelve a convertir el texto cada vez que cambia, así que no hay un segundo modelo que se desincronice.
+- **Sin dependencias extra.** Solo AndroidX Activity Compose y Material 3. El lector de Guitar Pro, el sintetizador y el detector de tono son propios.
+- **Lo mínimo que funcione.** Los límites conocidos se anotan en el código con comentarios `shortcut:` (ver [15. Convenciones](#15-convenciones)).
+
+## 3. Stack técnico
+
+| Pieza | Elección |
+|---|---|
+| Lenguaje | Kotlin, JDK 17 |
+| Interfaz | Jetpack Compose, Material 3 (BOM 2026.09.00), `activity-compose` 1.13.0 |
+| Compilación | Gradle con AGP 9.4.1, `compileSdk`/`targetSdk` 37, `minSdk` 26 |
+| Optimización | R8 (`isMinifyEnabled`, `isShrinkResources`) en la versión release |
+| Persistencia | `SharedPreferences` con JSON (`org.json`) |
+| Audio | `AudioTrack` en modo streaming (salida) y `AudioRecord` (micrófono), 44 100 Hz mono 16 bits |
+| Pruebas | JUnit 4 |
+| Fuentes | Nunito y Zen Maru Gothic, incluidas en la app (licencia OFL) |
+
+## 4. Puesta en marcha
+
+### 4.1 Requisitos
+
+- Android Studio reciente, que incluye el JDK 17 y el SDK de Android. Hace falta la API 37 instalada.
+- Para probar en un teléfono: Android 8.0 o superior con la depuración USB activada.
+
+### 4.2 Abrir y compilar
+
+**Desde Android Studio:** *File → Open*, elige la carpeta del proyecto y presiona ▶ (Run).
+
+**Desde la terminal** (en Windows usa `gradlew.bat`):
+
+```bash
+./gradlew assembleDebug        # APK de prueba: app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease      # APK optimizado: app/build/outputs/apk/release/app-release.apk
+./gradlew testDebugUnitTest    # pruebas
+```
+
+Android Studio crea `local.properties` con la ruta del SDK. Ese archivo es personal y está en `.gitignore`.
+
+### 4.3 Probar en el emulador
+
+Cualquier emulador con API 26 o superior sirve. Algunas recetas útiles con `adb`:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell pm grant com.otamatab android.permission.RECORD_AUDIO   # dar el micrófono sin el diálogo
+adb push app/src/test/resources/gp/serenade.gpx /sdcard/Download/  # un Guitar Pro para importar
+```
+
+Para cargar tabs de prueba sin escribirlas, en la versión **debug** se puede reemplazar el archivo de preferencias:
+
+```bash
+adb push otamatab.xml /data/local/tmp/
+adb shell "run-as com.otamatab sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/otamatab.xml shared_prefs/otamatab.xml'"
+```
+
+El formato del archivo está en [10. Datos guardados](#10-datos-guardados). `run-as` no funciona con la versión release.
+
+> El micrófono del emulador no recibe sonido real: Afinador, Calibrar y Tocar yo se pueden abrir pero no detectan notas. Pruébalos en un teléfono con un Otamatone.
+
+## 5. Estructura del código
+
+```
+app/src/main/java/com/otamatab/
+├── MainActivity.kt   Activity, Store (preferencias), App() con la navegación, rememberMic(),
+│                     rememberPitch() y play()
+├── Screens.kt        Menu, TabScreen (con el modo práctica y los diálogos), MisTabsScreen,
+│                     AfinadorScreen y CalibrarScreen
+├── Otamatone.kt      object Otamatone: parse, convert, parts, timeline, synth, withClicks,
+│                     Follow, detectPitch, shareText, transpose
+├── GuitarPro.kt      object GuitarPro: read() y los lectores GP3–5, GP6 (.gpx) y GP7/8 (.gp)
+├── Art.kt            Face (caras), tallo, StemMarks (vertical), StemLine (horizontal), MarkDot,
+│                     CalibStem y Gauge (medidor del afinador)
+└── Style.kt          Colores, colores de las marcas, fuentes, fondo de puntos, toyCard, ToyButton,
+                      íconos SVG y encabezado
+app/src/main/res/font/       Nunito y Zen Maru Gothic
+app/src/main/assets/licenses Licencias de las fuentes
+app/src/test/java/com/otamatab/
+├── OtamatoneTest.kt  Conversión, partes, seguimiento, sintetizador, clics, compartir y transponer
+└── GuitarProTest.kt  Los tres formatos, voces, acordes, tempo, secciones y cejilla
+app/src/test/resources/gp/   Archivos de Guitar Pro de prueba (origen en SOURCES.txt)
+docs/                        Manuales, banner, capturas y el script del banner
+```
+
+## 6. Formato de la tablatura
+
+La tab de texto es lo que el usuario escribe, lo que produce el importador y lo que se guarda y comparte. Se separa por espacios:
+
+| Elemento | Ejemplo | Significado |
+|---|---|---|
+| Nota | `e0`, `B3`, `G12` | Cuerda + traste. Cuerdas en afinación estándar: `E` (Mi2, MIDI 40), `A` 45, `D` 50, `G` 55, `B` 59, `e` 64 |
+| Mantener | `-` o `---` | Alarga la nota anterior un tiempo por cada guion |
+| Silencio | `.` o `...` | Un tiempo de silencio por cada punto |
+| Compás | `\|` | Separa compases |
+| Sección | `# Coro` | Línea completa: empieza una sección con nombre, que se vuelve una parte |
+| Comentario | `// texto` | Línea completa que se ignora (la usa el texto de Compartir) |
+
+Un salto de línea también cierra un compás. Cualquier otra palabra produce el error *No entiendo "…"*. Cada "tiempo" de la tab es un casillero (slot); cuántos casilleros forman un pulso lo dice `perBeat` (ver [9.1](#91-tempo)).
+
+## 7. Flujos principales
+
+### 7.1 Conversión (`Otamatone.convert`)
+
+1. `parse` convierte el texto en tokens (`Note(midi)`, `Hold`, `Rest`, `Bar`, `Newline`, `Section`).
+2. Se mueve toda la melodía por **octavas completas** para que su centro quede en el centro del rango calibrado (`low`–`high`, por defecto Do4–Do6, MIDI 60–84).
+3. Las marcas son las notas distintas, ordenadas de grave a aguda: la marca 1 es la más grave.
+4. La tab numerada reemplaza cada nota por el número de su marca.
+5. `fits` es falso si alguna nota queda fuera del rango calibrado; la pantalla muestra un aviso.
+
+`App()` vuelve a convertir cada vez que cambia el texto o el rango, con `remember(text, low, high)`.
+
+### 7.2 Partes (`Otamatone.parts`)
+
+- Si la tab tiene líneas `# Sección`, cada sección es una parte. Los compases antes de la primera forman "Inicio".
+- Si no, se agrupan de a 4 compases con etiquetas "c. 1–4", "c. 5–8"…
+- La parte elegida se reproduce sola; "Todo" reproduce la tab completa. `parts(tokens, 1)` se usa para contar compases.
+
+### 7.3 Reproducción (`play`)
+
+1. `timeline` reduce los tokens a pares (nota o silencio, casilleros).
+2. `synth` genera el audio de la melodía; sin "Melodía" se usa silencio del mismo largo.
+3. `withClicks` antepone la cuenta de entrada (4 pulsos, solo la primera vez; en bucle no se repite) y, con "Metrónomo", un clic en cada pulso.
+4. `AudioTrack` recibe el audio en pedazos. Cada 25 ms se lee `playbackHeadPosition`, de donde salen `onCount` (4, 3, 2, 1) y `onBeat` (el casillero que suena).
+5. La pantalla convierte el casillero en la nota resaltada con un arreglo precalculado (`soundAt`) y desplaza la lista hasta ella.
+
+La velocidad (50/75/100%) multiplica el BPM antes de llamar a `play`.
+
+### 7.4 Tocar yo (`Otamatone.Follow`)
+
+- `rememberPitch` lee el micrófono en bloques de 4 096 muestras (~93 ms) y entrega la frecuencia, o `null` si hay silencio.
+- `Follow.hear` avanza a la siguiente nota cuando oye la esperada **2 veces seguidas** a menos de **0,6 semitonos**.
+- Si la siguiente nota es igual a la anterior, primero exige una pausa (silencio u otra nota), para que una nota larga no cuente doble.
+
+### 7.5 Afinador y Calibrar
+
+- **Detector de tono (`detectPitch`):** variante de YIN. Ignora señales débiles (RMS < 0,01) y busca entre 70 y 1 500 Hz con interpolación parabólica.
+- **Afinador:** elige la marca más cercana a lo que oye (o la que toque el usuario) y muestra la desviación en cents. Dentro de ±15 cents cuenta como afinado y la cara sonríe.
+- **Calibrar:** el usuario toca la nota más grave y la más aguda de su Otamatone y presiona "Usar" en cada una; "Guardar" las deja en `low`/`high`. "De fábrica" vuelve a Do4–Do6.
+
+### 7.6 Transponer (`Otamatone.transpose`)
+
+Sube o baja cada nota del **texto** un semitono y la reescribe en la cuerda más aguda que puede tocarla. Como cambia el texto, guardar y compartir conservan el nuevo tono. Las líneas `#` y `//` no se tocan. No se puede bajar de Mi2 (cuerda `E` al aire).
+
+### 7.7 Compartir y exportar (`Otamatone.shareText`)
+
+El mensaje tiene un encabezado con el título y el BPM, las marcas, la tab numerada (todo como comentarios `//`) y al final la tab de guitarra. Como los comentarios se ignoran al leer, **el mensaje completo se puede pegar de vuelta** en OtamaTab. "Compartir" usa `Intent.ACTION_SEND`; "Exportar .txt" usa el selector de archivos de Android (`CreateDocument`).
+
+## 8. Lector de Guitar Pro
+
+`GuitarPro.read(bytes, voice, low)` reconoce el formato por los primeros bytes:
+
+| Formato | Cómo se reconoce | Cómo se lee |
+|---|---|---|
+| GP7/8 `.gp` | Empieza con `PK` (zip) | Se extrae `Content/score.gpif` (XML) |
+| GP6 `.gpx` | Empieza con `BCF` | Se descomprime BCFZ, se recorre el sistema de archivos BCFS en sectores de 0x1000 y se extrae `score.gpif` |
+| GP3, GP4, GP5 | Cualquier otro | Lector binario de la cabecera, pistas, compases y golpes |
+
+En todos los casos:
+
+- **Altura de cada nota** = afinación de la cuerda + traste, con la **cejilla** sumada a la afinación.
+- **Baterías** se descartan (por conjunto de instrumento, canal 10 o referencia `drm`).
+- **Voces y acordes:** se guardan todas las voces y todas las notas de cada acorde; `voice` elige la voz y `low` toma la nota más grave del acorde en vez de la más aguda.
+- **Ritmo:** toda la pista usa una sola grilla, de corcheas o semicorcheas según la nota más corta. Lo más rápido se ajusta a la grilla. `perBeat` queda en 2 o 4.
+- **Secciones:** los marcadores del archivo pasan a líneas `# Nombre`; sin marcadores, 4 compases por línea.
+- **Tempo:** el del archivo, limitado a 30–300 BPM.
+
+Un archivo corto o malformado lanza `IndexOutOfBoundsException` internamente, que `read` convierte en el mensaje *"El archivo está dañado o es de una versión que no conozco."*
+
+## 9. Audio
+
+### 9.1 Tempo
+
+El tempo se guarda como par `(bpm, perBeat)`. `bpm` cuenta **pulsos** y `perBeat` dice cuántos casilleros de la tab caben en uno. La reproducción usa `bpm × perBeat × velocidad` casilleros por minuto. Las tabs escritas a mano usan `perBeat = 1`; las importadas, 2 o 4.
+
+### 9.2 Sintetizador (`Otamatone.synth`)
+
+Imita la voz del Otamatone:
+
+- Onda de pulso angosta (ciclo 0,32), con un filtro resonante de estado variable que hace de "boca": se abre rápido al empezar cada nota y queda entreabierto.
+- Entrada desde 0,8 semitonos abajo, o deslizamiento desde la nota anterior cuando se tocan.
+- Vibrato de 5,6 Hz y 0,22 semitonos que entra a los 0,18 s.
+- Rampa de volumen de 12 ms al entrar y 25 ms al salir.
+
+### 9.3 Reproducción en streaming
+
+`AudioTrack` va en `MODE_STREAM` con un búfer de ~0,5 s: un búfer estático del tamaño de la canción falla en algunos teléfonos con temas largos. La canción completa se genera antes de empezar, así que un tema muy largo tarda uno o dos segundos en arrancar.
+
+## 10. Datos guardados
+
+Todo vive en `SharedPreferences` con el nombre `otamatab`, administrado por la clase `Store`:
+
+| Clave | Tipo | Contenido |
+|---|---|---|
+| `current` | String | Texto de la tab abierta en la pantalla Tab |
+| `bpm`, `perBeat` | Int | Tempo de la tab abierta |
+| `low`, `high` | Int | Rango calibrado en MIDI (por defecto 60 y 84) |
+| `tabs` | String (JSON) | Objeto nombre → texto de cada tab guardada |
+| `tempos` | String (JSON) | Objeto nombre → `[bpm, perBeat]` |
+| `dates` | String (JSON) | Objeto nombre → milisegundos del último guardado |
+
+Las tabs guardadas antes de que existieran `tempos` o `dates` se abren a 100 BPM y van al final en "Recientes".
+
+Ejemplo de archivo para cargar en el emulador:
+
+```xml
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="current">e0 e0 e1 e3 | e3 e1 e0 B3</string>
+    <int name="bpm" value="90" />
+    <int name="perBeat" value="1" />
+    <string name="tabs">{&quot;Mi melodía&quot;:&quot;e0 e1 e3&quot;}</string>
+    <string name="tempos">{&quot;Mi melodía&quot;:[90,1]}</string>
+    <string name="dates">{&quot;Mi melodía&quot;:1000}</string>
+</map>
+```
+
+## 11. Interfaz
+
+### 11.1 Navegación y estado
+
+- Una sola Activity con cuatro pestañas (`enum class Screen`) y un menú inferior. El botón atrás vuelve a Tab.
+- El estado global (texto, nombre, rango, tempo, tabs guardadas) vive en `App()` y se pasa a cada pantalla con lambdas.
+- El manifiesto declara `configChanges` para rotación y tamaño, así el modo práctica gira a horizontal **sin reiniciar la Activity ni cortar el audio**.
+
+### 11.2 Estilo
+
+- `Style.kt` define los colores (azul marino, crema, naranja, rosa…) y los siete colores de las marcas, que se repiten en ciclo.
+- `toyCard` y `ToyButton` dan el aspecto de juguete: bordes gruesos y sombra sólida.
+- Los íconos son trazos SVG en `Icons` y se dibujan con `SvgIcon`: no hay archivos de imagen.
+- Las caras del Otamatone (`Face`) se dibujan con trazos en `Art.kt`, en cinco colores (`Edition`).
+
+### 11.3 Rendimiento en canciones largas
+
+- La tab se dibuja con `LazyColumn` (vista Filas) y `LazyRow` (vista Línea y modo práctica): solo existe lo que se ve.
+- Lo que depende de cada token (largo de cada nota, silencios seguidos, qué nota suena en cada casillero, líneas) se calcula en una pasada con `remember(toks)`.
+- La lista se desplaza sola hasta la nota que suena con `animateScrollToItem`.
+
+### 11.4 Accesibilidad
+
+- Todos los botones de opción (menú inferior, partes, Filas/Línea, Bucle, Metrónomo, Melodía, velocidad, Recientes/A–Z, marcas del afinador y opciones de importación) declaran `selected` para los lectores de pantalla.
+- El campo de la tab ("Tab de guitarra"), el buscador ("Buscar tab") y los botones redondos tienen descripción.
+
+## 12. Pruebas
+
+### 12.1 Estrategia
+
+Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque ahí está la lógica que se puede romper sin que se note. Las pantallas se prueban a mano en el emulador.
+
+### 12.2 Qué cubren
+
+- **`OtamatoneTest` (12):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones, seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer, y transponer.
+- **`GuitarProTest` (11):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos).
+
+Los archivos de `app/src/test/resources/gp/` vienen de los datos de prueba de alphaTab; el detalle está en `SOURCES.txt`.
+
+### 12.3 Comandos
+
+```bash
+./gradlew testDebugUnitTest                            # todas
+./gradlew testDebugUnitTest --tests '*GuitarProTest*'  # una clase
+```
+
+Los resultados quedan en `app/build/test-results/testDebugUnitTest/` y el informe en `app/build/reports/tests/`.
+
+## 13. Publicar una versión
+
+1. Sube `versionCode` (un número más) y `versionName` en `app/build.gradle.kts`.
+2. Corre las pruebas y compila: `./gradlew testDebugUnitTest assembleRelease`.
+3. Instala `app-release.apk` en un emulador o teléfono y revisa al menos: importar un Guitar Pro, escuchar y abrir las cuatro pantallas. R8 puede romper código que use reflexión.
+4. Haz commit y push.
+5. En GitHub: *Releases → Draft a new release*, etiqueta `vX.Y.Z`, notas en español y el APK renombrado a `OtamaTab.apk`. El README enlaza a `releases/latest`.
+
+> **Firma:** la versión release se firma con la llave de depuración de la máquina que compila (`signingConfig = signingConfigs.getByName("debug")`). Sirve para instalar desde GitHub, pero cada computador tiene su propia llave: un APK compilado en otra máquina **no se instala encima** del anterior sin desinstalar. Antes de Google Play hace falta una llave propia guardada fuera del repositorio.
+
+## 14. Guías de extensión
+
+### 14.1 Agregar un formato de importación
+
+1. Escribe un lector que devuelva `Pair<List<Raw>, Double>` (pistas y tempo), como `readGpif` o `readBinary`.
+2. Agrégalo al `when` de `GuitarPro.read`, reconociendo el formato por sus primeros bytes.
+3. `toTrack` se encarga del resto: voz, acordes, grilla, secciones y texto.
+4. Suma un archivo de prueba a `app/src/test/resources/gp/` y una prueba en `GuitarProTest`.
+
+### 14.2 Cambiar el sonido
+
+Todo está en `Otamatone.synth`. La prueba `synth` de `OtamatoneTest` comprueba que los silencios queden en cero y que el volumen no sature: córrela después de cambiar algo. Para escucharlo sin teléfono, escribe el `ShortArray` a un `.wav` desde una prueba.
+
+### 14.3 Agregar una pantalla
+
+1. Agrega un valor a `enum class Screen` con su etiqueta e ícono.
+2. Crea el `@Composable` en `Screens.kt` y agrégalo al `when (screen)` de `App()`.
+3. Si necesita datos guardados, agrégalos a `Store`.
+
+### 14.4 Guardar un dato nuevo
+
+Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lectura con valor por defecto, para que las instalaciones anteriores sigan funcionando, y limpieza en `deleteTab` si es por tab.
+
+## 15. Convenciones
+
+- **Idioma:** la interfaz y los mensajes de error están en español; el código, los nombres y los comentarios, en inglés.
+- **Comentarios:** solo explican el porqué que el código no muestra, en una línea.
+- **Atajos conocidos:** cuando algo tiene un límite aceptado se anota con `// shortcut: <el límite>, <cuándo mejorarlo>`. Hoy hay cuatro: la grilla única de ritmo, la cejilla parcial, las secciones largas y la firma de la versión release.
+- **Errores para el usuario:** se lanzan como `IllegalArgumentException` con un mensaje en español; la pantalla los muestra en el diálogo "Ups".
+- **Sin dependencias nuevas** para lo que se resuelve en pocas líneas.
+
+## 16. Decisiones técnicas
+
+| Decisión | Por qué |
+|---|---|
+| Kotlin nativo con Compose | Acceso directo y de baja latencia al micrófono y al audio, sin capas intermedias. |
+| Lector de Guitar Pro propio | Las librerías existentes son grandes o para otras plataformas; solo hacen falta notas, ritmo, tempo, afinación y marcadores. |
+| La tab de texto como formato único | Una sola representación que el usuario puede leer, editar, guardar y compartir; importar y transponer solo producen texto. |
+| Centrar por octavas en vez de transponer libremente | Mantiene la melodía en su tonalidad y solo la mueve a donde el Otamatone la puede tocar. |
+| Marcas = notas distintas de la canción | El Otamatone no tiene trastes: el usuario pega solo las marcas que la canción usa. |
+| `SharedPreferences` + JSON | Pocas tabs de texto corto; una base de datos no aportaría nada. |
+| Audio en streaming | Un búfer estático grande falla en algunos teléfonos con canciones largas. |
+| Release firmada con la llave de depuración | Permite publicar el APK en GitHub sin manejar una llave secreta. Se cambia antes de Google Play. |
+
+## 17. Limitaciones conocidas y hoja de ruta
+
+**Limitaciones:**
+
+- La grilla de ritmo es una por pista: tresillos y notas de 1/32 o más cortas se aproximan.
+- La cejilla parcial de Guitar Pro se ignora.
+- Una sección muy larga queda como una sola parte.
+- La canción se genera completa antes de sonar.
+- La búsqueda de Mis tabs distingue acentos ("cancion" no encuentra "Canción").
+- El sonido, Tocar yo y la versión optimizada con R8 están probados en el emulador, no en un teléfono real con un Otamatone.
+
+**Próximos pasos:**
+
+- Probar el sonido y Tocar yo en un teléfono real.
+- Compartir directo desde Mis tabs.
+- Recuperar el tempo al pegar una tab compartida (hoy se pierde, porque va en un comentario).
+- Llave de firma propia y publicación en Google Play.
+
+## 18. Solución de problemas
+
+| Síntoma | Causa probable | Qué hacer |
+|---|---|---|
+| *"No entiendo "…""* al escribir una tab | Una palabra que no es nota, `-`, `.` ni `\|` | Revisa la nota: cuerda en `EADGBe` (la `e` minúscula es la aguda) y traste de 0 a 99. |
+| *"El archivo está dañado o es de una versión que no conozco."* | Archivo cortado, protegido o de un formato no soportado | Ábrelo en Guitar Pro y guárdalo de nuevo como `.gp` o `.gp5`. |
+| *"El archivo no tiene instrumentos con notas."* | Solo tiene batería o pistas vacías | Elige otro archivo. |
+| Aviso "La melodía es más amplia que tu rango calibrado" | La melodía abarca más de lo que el Otamatone alcanza | Usa otra voz, la nota grave de los acordes o una parte de la canción. |
+| El APK nuevo no se instala encima del anterior | Fue compilado en otra máquina, con otra llave de firma | Desinstala la versión anterior (se pierden las tabs) o compila siempre en el mismo computador. |
+| Afinador o Tocar yo no detectan nada | Sin permiso de micrófono, o en el emulador | Da el permiso en Ajustes de Android; prueba en un teléfono real. |
+| `run-as: package not debuggable` | Se instaló la versión release | Instala `app-debug.apk` para cargar preferencias de prueba. |
+| Las pruebas fallan tras tocar `synth` | Saturación o ruido en los silencios | Revisa la prueba `synth` de `OtamatoneTest`, que indica el valor que se salió del rango. |

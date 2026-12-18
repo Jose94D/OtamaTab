@@ -1,0 +1,114 @@
+package com.otamatab
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.sin
+
+class OtamatoneTest {
+    @Test
+    fun transposesBySemitonesAndKeepsTheRest() {
+        val text = "// hola\n# Coro\nE0 A2 - | e3 . B1"
+        assertEquals("// hola\n# Coro\nE1 A3 - | e4 . B2", Otamatone.transpose(text, 1))
+        assertEquals(text, Otamatone.transpose(Otamatone.transpose(text, 1), -1))
+        val notes = { t: String -> Otamatone.parse(t).filterIsInstance<Otamatone.Tok.Note>().map { it.midi } }
+        assertEquals(notes(text).map { it + 5 }, notes(Otamatone.transpose(text, 5)))
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { Otamatone.transpose(text, -1) }
+    }
+
+    @Test
+    fun aSharedTabCanBePastedBack() {
+        val guitar = "e0 e1 | e3 -\n# Coro\nB3 ."
+        val r = Otamatone.convert(guitar)
+        val msg = Otamatone.shareText("Prueba", 90, r, guitar)
+        assert(msg.startsWith("// OtamaTab · Prueba · 90 BPM"))
+        assert("1 = " in msg)
+        assertEquals(r.tokens, Otamatone.convert(msg).tokens)
+    }
+
+    @Test
+    fun countInComesBeforeTheSong() {
+        val song = ShortArray(10000) { 100 }
+        val out = Otamatone.withClicks(song, beat = 5000, countIn = 4, metronome = false, rate = 44100)
+        assertEquals(30000, out.size)
+        assertEquals(true, (0 until 50).any { out[it].toInt() != 0 })        // first click
+        assertEquals(0, out[4000].toInt())                                     // quiet between clicks
+        assertEquals(100, out[29000].toInt())                                  // song untouched without metronome
+        val ticked = Otamatone.withClicks(song, beat = 5000, countIn = 0, metronome = true, rate = 44100)
+        assertEquals(true, (5010 until 5060).any { ticked[it].toInt() != 100 }) // click on the song's 2nd beat
+    }
+
+    @Test
+    fun synthKeepsRestsSilentAndStaysInRange() {
+        val pcm = Otamatone.synth(listOf(72 to 2, null to 1, 79 to 1, 84 to 3), beat = 4410, rate = 44100)
+        assertEquals(7 * 4410, pcm.size)
+        assertEquals(0, (2 * 4410 until 3 * 4410).maxOf { kotlin.math.abs(pcm[it].toInt()) })
+        val peak = pcm.maxOf { kotlin.math.abs(it.toInt()) }
+        assertEquals(true, peak in 3000..32000)
+    }
+
+    @Test
+    fun followWaitsForTheRightNoteAndABreakBetweenRepeats() {
+        val f = Otamatone.Follow(listOf(60, 60, 62))
+        f.hear(62f); f.hear(62f)
+        assertEquals(0, f.at)  // wrong note
+        f.hear(60.3f); assertEquals(0, f.at)
+        f.hear(59.8f); assertEquals(1, f.at)  // held twice, a bit out of tune
+        f.hear(60f); f.hear(60f)
+        assertEquals(1, f.at)  // still the same press: repeat needs a break
+        f.hear(null); f.hear(60f); f.hear(60f)
+        assertEquals(2, f.at)
+        f.hear(62f); f.hear(62f)
+        assertEquals(true, f.done)
+    }
+
+    @Test
+    fun splitsIntoPartsOfFourBars() {
+        val parts = Otamatone.parts(Otamatone.parse("e0 | e1 | e3 |\n e0 - | B3 | | B1"), barsPer = 4)
+        assertEquals(2, parts.size)
+        assertEquals(4, parts[0].tokens.count { it is Otamatone.Tok.Note })
+        assertEquals(3, parts[0].tokens.count { it == Otamatone.Tok.Bar })
+        assertEquals(listOf(Otamatone.Tok.Note(59 + 3), Otamatone.Tok.Bar, Otamatone.Tok.Note(59 + 1)), parts[1].tokens)
+        assertEquals("c. 5–6", parts[1].label)
+    }
+
+    @Test
+    fun splitsBySectionsWhenTheTabHasThem() {
+        val parts = Otamatone.parts(Otamatone.parse("e0 | e1\n# Coro\ne3 | e0 | B3\n e1\n# Puente\nB1"))
+        assertEquals(listOf("Inicio", "Coro", "Puente"), parts.map { it.label })
+        assertEquals(4, parts[1].tokens.count { it is Otamatone.Tok.Note })
+    }
+
+    @Test fun convertsTabToMarksAndShiftsOctave() {
+        // G2 = A3, G1 = G#3, G4 = B3 -> moved up one octave
+        val r = Otamatone.convert(". G2 G2 | G2 G2 G1 .\n. G4 G4 | G4 G2 G2 --")
+        assertEquals(listOf("Sol#4", "La4", "Si4"), r.marks.map(Otamatone::noteName))
+        assertEquals(". 2 2 | 2 2 1 .\n. 3 3 | 3 2 2 - -", r.tab)
+    }
+
+    @Test fun usesCalibratedRange() {
+        // Range G4..G5 (67..79): melody A3..B3 must move up one octave and fit.
+        val r = Otamatone.convert("G2 G4", low = 67, high = 79)
+        assertEquals(listOf(69, 71), r.marks)
+        assertEquals(true, r.fits)
+        // Two octaves of melody cannot fit in a one-octave range.
+        assertEquals(false, Otamatone.convert("E0 e0 e12", low = 67, high = 79).fits)
+    }
+
+    @Test fun timelineMergesHolds() {
+        val t = Otamatone.timeline(Otamatone.parse("e0 -- . B1"))
+        assertEquals(listOf(64 to 3, null to 1, 60 to 1), t)
+    }
+
+    @Test(expected = IllegalArgumentException::class) fun rejectsGarbage() {
+        Otamatone.convert("G2 X9")
+    }
+
+    @Test fun detectsSinePitch() {
+        val rate = 44100
+        val x = FloatArray(4096) { (0.5 * sin(2 * PI * 440.0 * it / rate)).toFloat() }
+        assertEquals(440f, Otamatone.detectPitch(x, rate)!!, 2f)
+        assertNull(Otamatone.detectPitch(FloatArray(4096), rate))
+    }
+}

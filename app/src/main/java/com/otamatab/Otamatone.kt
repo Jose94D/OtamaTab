@@ -1,0 +1,256 @@
+package com.otamatab
+
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.min
+import kotlin.math.PI
+import kotlin.math.log2
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/** Converts guitar tab (string + fret) into numbered Otamatone stem marks. Pure Kotlin, no Android. */
+object Otamatone {
+    // Standard tuning, MIDI numbers. Lowercase e = high E string.
+    private val OPEN = mapOf('E' to 40, 'A' to 45, 'D' to 50, 'G' to 55, 'B' to 59, 'e' to 64)
+    private val NAMES = listOf("Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si")
+    private val NOTE = Regex("^([EADGBe])(\\d{1,2})$")
+
+    // Default range of a standard Otamatone (C4..C6), used until the user calibrates.
+    const val LOW = 60
+    const val HIGH = 84
+
+    sealed interface Tok {
+        data class Note(val midi: Int) : Tok
+        data object Hold : Tok
+        data object Rest : Tok
+        data object Bar : Tok
+        data object Newline : Tok
+        /** "# Coro" line: a named section, used as a practice part. */
+        data class Section(val name: String) : Tok
+    }
+
+    /** fits = false when the melody is wider than the instrument range even after shifting octaves. */
+    data class Result(val marks: List<Int>, val tab: String, val tokens: List<Tok>, val fits: Boolean)
+
+    fun noteName(midi: Int) = NAMES[midi % 12] + (midi / 12 - 1)
+
+    fun parse(text: String): List<Tok> = buildList {
+        for (line in text.lines()) {
+            if (line.trimStart().startsWith("//")) continue  // comment, e.g. the header of a shared tab
+            if (line.trimStart().startsWith("#")) { add(Tok.Section(line.trim().removePrefix("#").trim())); continue }
+            for (t in line.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+                val m = NOTE.matchEntire(t)
+                when {
+                    m != null -> add(Tok.Note(OPEN.getValue(m.groupValues[1][0]) + m.groupValues[2].toInt()))
+                    t.all { it == '-' } -> repeat(t.length) { add(Tok.Hold) }
+                    t.all { it == '.' } -> repeat(t.length) { add(Tok.Rest) }
+                    t == "|" -> add(Tok.Bar)
+                    else -> throw IllegalArgumentException("No entiendo \"$t\". Usa cuerda+traste (ej. G2, e0), -, . o |")
+                }
+            }
+            add(Tok.Newline)
+        }
+    }
+
+    fun convert(text: String, low: Int = LOW, high: Int = HIGH): Result {
+        require(low < high) { "La nota más grave debe ser menor que la más aguda." }
+        val parsed = parse(text)
+        val notes = parsed.filterIsInstance<Tok.Note>().map { it.midi }
+        require(notes.isNotEmpty()) { "Escribe al menos una nota." }
+        // Move by whole octaves so the melody's center sits at the center of the Otamatone range.
+        val shift = 12 * (((low + high) / 2.0 - (notes.min() + notes.max()) / 2.0) / 12).roundToInt()
+        val tokens = parsed.map { if (it is Tok.Note) Tok.Note(it.midi + shift) else it }
+        val marks = notes.map { it + shift }.distinct().sorted()
+        val tab = buildString {
+            for (t in tokens) when (t) {
+                is Tok.Note -> append(marks.indexOf(t.midi) + 1).append(' ')
+                Tok.Hold -> append("- ")
+                Tok.Rest -> append(". ")
+                Tok.Bar -> append("| ")
+                Tok.Newline -> { while (isNotEmpty() && last() == ' ') setLength(length - 1); append('\n') }
+                is Tok.Section -> append("# ").append(t.name).append('\n')
+            }
+        }.trim()
+        return Result(marks, tab, tokens, marks.first() >= low && marks.last() <= high)
+    }
+
+    /**
+     * The message for "Compartir" / "Exportar": the Otamatone tab and its marks for people, then the guitar tab.
+     * Everything but the guitar tab is a // comment, so the whole message can be pasted back into OtamaTab.
+     */
+    fun shareText(title: String, bpm: Int, r: Result, guitar: String): String = buildString {
+        appendLine("// OtamaTab · ${title.ifBlank { "Mi tab" }} · $bpm BPM")
+        appendLine("// Marcas: " + r.marks.mapIndexed { i, m -> "${i + 1} = ${noteName(m)}" }.joinToString(" · "))
+        appendLine("// Tab para Otamatone:")
+        r.tab.trim().lines().forEach { appendLine("// $it") }
+        appendLine("// Tab de guitarra (pega este mensaje entero en OtamaTab para abrirla):")
+        append(guitar.trim())
+    }
+
+    /**
+     * Moves every note of a guitar tab [n] semitones, rewriting it as string+fret (on the highest string that can
+     * play it). The text is changed, so saving and sharing keep the new key. Comments and "# sections" stay.
+     */
+    fun transpose(text: String, n: Int): String = text.lines().joinToString("\n") { line ->
+        if (line.trimStart().startsWith("#") || line.trimStart().startsWith("//")) line
+        else line.replace(Regex("(?<=^|\\s)([EADGBe])(\\d{1,2})(?=\\s|$)")) { m ->
+            val midi = OPEN.getValue(m.groupValues[1][0]) + m.groupValues[2].toInt() + n
+            require(midi >= 40) { "No se puede bajar más: la nota más grave ya es Mi2 (cuerda E al aire)." }
+            val (s, open) = OPEN.entries.sortedByDescending { it.value }.first { it.value <= midi }
+            require(midi - open <= 99) { "No se puede subir más." }
+            "$s${midi - open}"
+        }
+    }
+
+    class Part(val label: String, val tokens: List<Tok>)
+
+    /**
+     * Splits a tab into practice parts: by its "# Section" lines when it has them, else every [barsPer] bars.
+     * A line break also ends a bar. Bars before the first section form "Inicio".
+     */
+    fun parts(tokens: List<Tok>, barsPer: Int = 4): List<Part> {
+        class B(val section: String?, val toks: MutableList<Tok> = mutableListOf())
+        val bars = mutableListOf(B(null))
+        for (t in tokens) when (t) {
+            Tok.Bar, Tok.Newline -> if (bars.last().toks.isNotEmpty()) bars += B(null)
+            is Tok.Section -> if (bars.last().toks.isEmpty()) bars[bars.lastIndex] = B(t.name) else bars += B(t.name)
+            else -> bars.last().toks += t
+        }
+        fun join(group: List<B>) = group.flatMapIndexed { i, b -> if (i == 0) b.toks else listOf(Tok.Bar) + b.toks }
+        if (bars.any { it.section != null }) {
+            // shortcut: a long section stays one part; split it every 8 bars if people find that too long.
+            val groups = mutableListOf<Pair<String, MutableList<B>>>()
+            for (b in bars) if (b.section != null || groups.isEmpty()) groups += (b.section ?: "Inicio") to mutableListOf(b) else groups.last().second += b
+            return groups.mapNotNull { (name, g) -> g.filter { it.toks.isNotEmpty() }.takeIf { it.isNotEmpty() }?.let { Part(name.ifEmpty { "Sección" }, join(it)) } }
+        }
+        val full = bars.filter { it.toks.isNotEmpty() }
+        return full.chunked(barsPer).mapIndexed { i, g -> Part("c. ${i * barsPer + 1}–${i * barsPer + g.size}", join(g)) }
+    }
+
+    /** (midi or null for silence, beats) for playback. */
+    fun timeline(tokens: List<Tok>): List<Pair<Int?, Int>> {
+        val out = mutableListOf<Pair<Int?, Int>>()
+        for (t in tokens) when (t) {
+            is Tok.Note -> out += t.midi to 1
+            Tok.Rest -> out += null to 1
+            Tok.Hold -> if (out.isEmpty()) out += null to 1 else out[out.lastIndex] = out.last().let { it.first to it.second + 1 }
+            else -> {}
+        }
+        return out
+    }
+
+    fun midiOf(freq: Float) = 69 + 12 * log2(freq / 440f)
+    fun freqOf(midi: Int) = 440.0 * Math.pow(2.0, (midi - 69) / 12.0)
+
+    /** YIN-style pitch detector. Returns Hz, or null when quiet or unpitched. */
+    /**
+     * Otamatone-like voice: a buzzy pulse through a resonant "mouth" filter that opens on each note (the wah),
+     * a short scoop up into the note, a slide from the previous note when they touch, and vibrato that comes in late.
+     * [beat] = samples per timeline slot.
+     */
+    fun synth(timeline: List<Pair<Int?, Int>>, beat: Int, rate: Int): ShortArray {
+        val pcm = ShortArray(timeline.sumOf { it.second } * beat)
+        var pos = 0
+        var phase = 0.0
+        var lp = 0.0; var bp = 0.0  // filter state
+        var prev: Double? = null    // pitch (MIDI) of the note right before, for the slide
+        for ((midi, beats) in timeline) {
+            val len = beats * beat
+            if (midi == null) { pos += len; prev = null; lp = 0.0; bp = 0.0; continue }
+            val from = prev ?: (midi - 0.8)          // slide from the last note, or a small scoop from below
+            val glide = rate * (if (prev != null) 0.045 else 0.06)
+            for (k in 0 until len) {
+                val t = k.toDouble() / rate
+                val g = min(1.0, k / glide)
+                val vib = min(1.0, maxOf(0.0, (t - 0.18) / 0.25)) * 0.22 * sin(2 * PI * 5.6 * t)
+                val note = from + (midi - from) * (1 - (1 - g) * (1 - g)) + vib
+                val hz = 440.0 * 2.0.pow((note - 69) / 12)
+                phase = (phase + hz / rate) % 1.0
+                val pulse = if (phase < 0.32) 1.0 else -0.47  // narrow pulse, zero mean
+                // Mouth: opens fast, then settles half-closed.
+                val open = min(1.0, t / 0.05) * (0.55 + 0.45 * kotlin.math.exp(-t / 0.18))
+                val fc = min(4500.0, hz * (1.5 + 5.0 * open))
+                val f = 2 * sin(PI * fc / rate)
+                lp += f * bp
+                val hp = pulse - lp - 0.35 * bp
+                bp += f * hp
+                val amp = min(1.0, k / (rate * 0.012)) * min(1.0, (len - k) / (rate * 0.025))
+                pcm[pos + k] = (amp * 5200 * (lp + 0.3 * bp)).coerceIn(-32000.0, 32000.0).toInt().toShort()
+            }
+            prev = midi.toDouble()
+            pos += len
+        }
+        return pcm
+    }
+
+    /**
+     * Puts [countIn] beats of clicks before [pcm] and, with [metronome], a click on every beat of the song too.
+     * [beat] = samples per beat. The first click of the count is higher so you hear where it starts.
+     */
+    fun withClicks(pcm: ShortArray, beat: Int, countIn: Int, metronome: Boolean, rate: Int): ShortArray {
+        val pre = countIn * beat
+        val out = ShortArray(pre + pcm.size)
+        pcm.copyInto(out, pre)
+        val beats = if (metronome) (out.size + beat - 1) / beat else countIn
+        val len = rate / 30  // ~33 ms tick
+        for (b in 0 until beats) {
+            val hz = if (b == 0) 2000.0 else 1400.0
+            val at = b * beat
+            for (k in 0 until min(len, out.size - at)) {
+                val tick = 7000 * kotlin.math.exp(-k / (len / 5.0)) * sin(2 * PI * hz * k / rate)
+                out[at + k] = (out[at + k] + tick).coerceIn(-32000.0, 32000.0).toInt().toShort()
+            }
+        }
+        return out
+    }
+
+    /**
+     * "Sigue la nota": waits for the player. [hear] takes each mic reading (MIDI, null when quiet) and moves to the
+     * next note once the expected one is heard [need] times in a row, within [tolerance] semitones.
+     * The same note twice in a row needs a break (silence or another pitch) in between.
+     */
+    class Follow(private val notes: List<Int>, private val need: Int = 2, private val tolerance: Float = 0.6f) {
+        var at = 0; private set
+        val done get() = at >= notes.size
+        private var hits = 0
+        private var armed = true
+        fun hear(midi: Float?) {
+            if (done) return
+            if (midi == null || abs(midi - notes[at]) > tolerance) { hits = 0; armed = true; return }
+            if (!armed || ++hits < need) return
+            hits = 0
+            at++
+            armed = done || notes[at] != notes[at - 1]
+        }
+    }
+
+    fun detectPitch(x: FloatArray, rate: Int): Float? {
+        var energy = 0.0
+        for (v in x) energy += v * v
+        if (sqrt(energy / x.size) < 0.01) return null
+        val minLag = rate / 1500
+        val maxLag = rate / 70
+        val n = x.size - maxLag
+        if (n <= 0) return null
+        val c = FloatArray(maxLag + 1) { 1f }
+        var running = 0.0
+        for (lag in 1..maxLag) {
+            var s = 0.0
+            for (i in 0 until n) { val d = x[i] - x[i + lag]; s += d * d }
+            running += s
+            c[lag] = if (running == 0.0) 1f else (s * lag / running).toFloat()
+        }
+        var lag = minLag
+        while (lag < maxLag) {
+            if (c[lag] < 0.15f) {
+                while (lag + 1 < maxLag && c[lag + 1] < c[lag]) lag++
+                val den = c[lag - 1] - 2 * c[lag] + c[lag + 1]
+                val better = if (abs(den) > 1e-9f) lag + (c[lag - 1] - c[lag + 1]) / (2 * den) else lag.toFloat()
+                return rate / better
+            }
+            lag++
+        }
+        return null
+    }
+}

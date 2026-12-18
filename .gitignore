@@ -1,0 +1,11 @@
+# Gradle y Android Studio
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+local.properties
+
+# Archivos generados: el APK va en Releases, no en el repositorio
+*.apk
+*.wav

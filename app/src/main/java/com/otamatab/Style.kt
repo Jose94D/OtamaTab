@@ -1,0 +1,157 @@
+package com.otamatab
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+// Palette from the canvas mockup.
+val Navy = Color(0xFF1E2A78)
+val Cream = Color(0xFFFFF4E0)
+val CreamDot = Color(0xFFF6DDB4)
+val Orange = Color(0xFFF0531C)
+val OrangeDark = Color(0xFFC23A0C)
+val Yellow = Color(0xFFFFC93C)
+val Pink = Color(0xFFF48BB4)
+val Muted = Color(0xFF4A5490)
+val Lilac = Color(0xFFC9CCE3)
+val Teal = Color(0xFF1BA39C)
+val TealDark = Color(0xFF0E7069)
+val Track = Color(0xFFF3E3C7)
+val MagentaMark = Color(0xFFE0457B)
+
+private val MARK = listOf(Orange, Color(0xFFE8A800), Teal, MagentaMark, Color(0xFF3D5AFE), Color(0xFF8E44AD), Color(0xFF2E7D32))
+private val TINT = listOf(Color(0xFFFFE4D9), Color(0xFFFFF1C2), Color(0xFFD6F3F0), Color(0xFFFBDCE7), Color(0xFFDDE3FF), Color(0xFFEBDDF5), Color(0xFFDDF0DE))
+fun markColor(i: Int) = MARK[i % MARK.size]
+fun markTint(i: Int) = TINT[i % TINT.size]
+
+// Rounded display font for titles (like the toy's packaging), Nunito for body text. Both OFL, licenses in assets/licenses.
+val ZenMaru = FontFamily(Font(R.font.zen_maru_bold, FontWeight.Bold), Font(R.font.zen_maru_black, FontWeight.Black))
+val Nunito = FontFamily(
+    listOf(FontWeight.Medium, FontWeight.Bold, FontWeight.ExtraBold, FontWeight.Black).map {
+        Font(R.font.nunito, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
+    }
+)
+
+val Title = TextStyle(fontFamily = ZenMaru, fontWeight = FontWeight.Black, fontSize = 20.sp, color = Navy)
+val Body = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Navy)
+
+/** Cream background with the little dot pattern of the toy packaging. */
+fun Modifier.dots() = drawBehind {
+    drawRect(Cream)
+    val step = 18.dp.toPx()
+    val r = 1.2.dp.toPx()
+    var y = step / 2
+    while (y < size.height) {
+        var x = step / 2
+        while (x < size.width) { drawCircle(CreamDot, r, Offset(x, y)); x += step }
+        y += step
+    }
+}
+
+/** White card with a thick navy border and a hard navy shadow underneath. */
+fun Modifier.toyCard(radius: Dp = 24.dp, shadow: Dp = 5.dp, bg: Color = Color.White) =
+    padding(bottom = shadow)
+        .drawBehind {
+            drawRoundRect(Navy, Offset(0f, shadow.toPx()), size, CornerRadius(radius.toPx()))
+            drawRoundRect(bg, cornerRadius = CornerRadius(radius.toPx()))
+            val w = 3.dp.toPx()
+            drawRoundRect(Navy, Offset(w / 2, w / 2), size.copy(size.width - w, size.height - w), CornerRadius(radius.toPx() - w / 2), style = Stroke(w))
+        }
+
+/** Pill button built on Surface so it keeps button semantics and a 44dp+ target. */
+@Composable
+fun ToyButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    bg: Color = Yellow,
+    fg: Color = Navy,
+    border: Color? = Navy,
+    height: Dp = 48.dp,
+    shape: Shape = RoundedCornerShape(50),
+    enabled: Boolean = true,
+    icon: String? = null,
+    iconFill: Boolean = false,
+) {
+    Surface(
+        onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = maxOf(height, 44.dp)),
+        shape = shape, color = if (enabled) bg else bg.copy(alpha = 0.4f),
+        border = border?.let { BorderStroke(2.5.dp, it) },
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            if (icon != null) { SvgIcon(icon, fg, 18.dp, fill = iconFill); if (text.isNotEmpty()) Spacer(Modifier.width(6.dp)) }
+            if (text.isNotEmpty()) Text(text, style = Body.copy(color = fg, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp))
+        }
+    }
+}
+
+/** Draws a 24x24 SVG path (same paths as the mockup's icons). */
+@Composable
+fun SvgIcon(d: String, color: Color, size: Dp = 22.dp, fill: Boolean = false, stroke: Float = 2.4f) {
+    val path = remember(d) { PathParser().parsePathString(d).toPath() }
+    Canvas(Modifier.size(size)) {
+        scale(this.size.width / 24f, pivot = Offset.Zero) {
+            drawPath(path, color, style = if (fill) Fill else Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+object Icons {
+    const val NOTE = "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0M20 16a3 3 0 1 1-6 0a3 3 0 0 1 6 0"
+    const val BOOKMARK = "M6 3h12v18l-6-4-6 4z"
+    const val MIC = "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"
+    const val SLIDERS = "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"
+    const val PLAY = "M7 4.5v15l12.5-7.5z"
+    const val STOP = "M6 6h12v12H6z"
+    const val PLUS = "M12 5v14M5 12h14"
+    const val CHEVRON = "M9 5l7 7-7 7"
+    const val DOWN = "M12 4v16M5 13l7 7 7-7"
+    const val UP = "M12 20V4M5 11l7-7 7 7"
+    const val CHECK = "M4 12l5 5L20 6"
+}
+
+/** Navy band at the top of every screen, with rounded bottom corners and a pink rim. */
+@Composable
+fun Header(content: @Composable RowScope.() -> Unit) {
+    Box(Modifier.fillMaxWidth().drawBehind {
+        val r = 28.dp.toPx()
+        val rim = 5.dp.toPx()
+        drawRoundRect(Pink, Offset(0f, -r), size.copy(height = size.height + r), CornerRadius(r))
+        drawRoundRect(Navy, Offset(0f, -r), size.copy(height = size.height + r - rim), CornerRadius(r))
+    }) {
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 23.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = content,
+        )
+    }
+}
+
+@Composable
+fun HeaderTitle(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, style = Title.copy(color = Cream, fontSize = 26.sp))

@@ -14,13 +14,13 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 <p align="center">
   <img src="docs/capturas/tab.png" width="210" alt="Pantalla Tab: la tab para Otamatone en filas con las secciones Verso, Coro y Final, la marca 5 resaltada mientras suena, y los controles de tempo, bucle, metrónomo, melodía, velocidad y Tocar yo">
   <img src="docs/capturas/importar.png" width="210" alt="Importar un Guitar Pro: elegir el instrumento (Lead, Rhythm, Bass, Keyboard) y si en los acordes se toca la nota aguda o la grave">
-  <img src="docs/capturas/tocar-yo.png" width="210" alt="Tocar yo: la tab espera a que toques cada nota en el Otamatone">
-  <img src="docs/capturas/compartir.png" width="210" alt="Compartir: el menú de Android con el texto de la tab, las marcas y la tab para Otamatone">
+  <img src="docs/capturas/tocar-yo.png" width="210" alt="Tocar yo: la tab espera la marca 3 (Mi5), resaltada en la sección Verso, con el botón Parar">
+  <img src="docs/capturas/compartir.png" width="210" alt="Compartir: el menú de Android con el texto de la tab, sus marcas y la tab para Otamatone por secciones">
 </p>
 <p align="center">
-  <img src="docs/capturas/mis-tabs.png" width="210" alt="Mis tabs con el buscador, el orden Recientes o A–Z y una tab con sus marcas, rango y tempo">
-  <img src="docs/capturas/afinador.png" width="210" alt="Afinador: objetivo Do5 en la marca 1, con el medidor de grave a agudo">
-  <img src="docs/capturas/calibrar.png" width="210" alt="Calibrar: medir con el micrófono la nota de cada marca del tallo">
+  <img src="docs/capturas/mis-tabs.png" width="210" alt="Mis tabs: buscador, orden Recientes o A–Z y tres tabs guardadas con sus marcas, rango y tempo">
+  <img src="docs/capturas/afinador.png" width="210" alt="Afinador: marcas 1 a 6 arriba, objetivo Do5 en la marca 1 y el medidor de grave a agudo">
+  <img src="docs/capturas/calibrar.png" width="210" alt="Calibrar: el tallo con las marcas de arriba y abajo, la nota que se oye y los ajustes de nota grave y aguda">
 </p>
 <p align="center">
   <img src="docs/capturas/modo-practica.png" width="700" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 4 resaltada en el tallo y en la tab, Tocar yo arriba, y abajo tempo, bucle, metrónomo, melodía y velocidad">

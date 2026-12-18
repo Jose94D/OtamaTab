@@ -178,7 +178,7 @@ fun TabScreen(
             Column(Modifier.fillMaxWidth().toyCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(name.ifEmpty { "Tu tab de guitarra" }, style = Title.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
                 if (!editing) result.getOrNull()?.let { r ->
-                    Text("${r.tokens.count { it is Otamatone.Tok.Note }} notas · ${Otamatone.parts(r.tokens, 1).size} compases · $bpm BPM", style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold))
+                    Text("${r.tokens.count { it is Otamatone.Tok.Note }} notas · ${Otamatone.bars(r.tokens)} compases · $bpm BPM", style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold))
                 }
                 if (editing) BasicTextField(
                     text, onText,

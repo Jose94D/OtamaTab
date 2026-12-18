@@ -1,7 +1,7 @@
 # Manual de usuario
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.4 · Android 8.0 o superior
+Versión del documento: diciembre de 2026 · app 0.1.5 · Android 8.0 o superior
 
 Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
 
@@ -152,7 +152,7 @@ Si ves el aviso *"La melodía es más amplia que tu rango calibrado"*, algunas n
 - **Escuchar** toca la canción con un sonido parecido al Otamatone. La nota que suena se agranda en la tab y en el tallo, y la tab avanza sola. **Detener** la para.
 - Antes de empezar suena una **cuenta de entrada** de cuatro pulsos: el botón muestra 4, 3, 2, 1.
 - **BPM − / +** cambia el tempo; las tabs guardadas recuerdan el suyo.
-- **Partes:** arriba de las marcas, elige **Todo** o una parte (una sección, o grupos de 4 compases si la tab no tiene secciones). Escuchar toca solo esa parte.
+- **Partes:** arriba de las marcas, elige **Todo** o una parte (una sección, o grupos de 4 compases si la tab no tiene secciones). Una sección de más de 8 compases se divide en trozos parejos: un coro de 12 compases aparece como **Coro 1** y **Coro 2**, de 6 cada uno. Escuchar toca solo esa parte.
 - **Bucle** repite la parte sin parar, ideal para un pasaje difícil. La cuenta de entrada suena solo la primera vez.
 - **Metrónomo** agrega un clic en cada pulso.
 - **Melodía** apagada deja de sonar la guía, pero la tab sigue avanzando: así tocas tú encima, con el metrónomo si quieres.

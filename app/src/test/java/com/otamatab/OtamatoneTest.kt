@@ -87,6 +87,15 @@ class OtamatoneTest {
         val parts = Otamatone.parts(Otamatone.parse("e0 | e1\n# Coro\ne3 | e0 | B3\n e1\n# Puente\nB1"))
         assertEquals(listOf("Inicio", "Coro", "Puente"), parts.map { it.label })
         assertEquals(4, parts[1].tokens.count { it is Otamatone.Tok.Note })
+        assertEquals(7, Otamatone.bars(Otamatone.parse("e0 | e1\n# Coro\ne3 | e0 | B3\n e1\n# Puente\nB1")))
+    }
+
+    @Test
+    fun splitsALongSectionIntoEvenPieces() {
+        val coro = (1..9).joinToString(" | ") { "e$it" }
+        val parts = Otamatone.parts(Otamatone.parse("# Intro\ne0 | e1\n# Coro\n$coro"))
+        assertEquals(listOf("Intro", "Coro 1", "Coro 2"), parts.map { it.label })
+        assertEquals(listOf(2, 5, 4), parts.map { p -> p.tokens.count { it is Otamatone.Tok.Note } })
     }
 
     @Test fun convertsTabToMarksAndShiftsOctave() {

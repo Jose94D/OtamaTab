@@ -118,9 +118,10 @@ object Otamatone {
 
     /**
      * Splits a tab into practice parts: by its "# Section" lines when it has them, else every [barsPer] bars.
-     * A line break also ends a bar. Bars before the first section form "Inicio".
+     * A line break also ends a bar. Bars before the first section form "Inicio". A section longer than [maxBars]
+     * is cut into even pieces ("Coro 1", "Coro 2"…), so 9 bars become 5 + 4, not 8 + 1.
      */
-    fun parts(tokens: List<Tok>, barsPer: Int = 4): List<Part> {
+    fun parts(tokens: List<Tok>, barsPer: Int = 4, maxBars: Int = 8): List<Part> {
         class B(val section: String?, val toks: MutableList<Tok> = mutableListOf())
         val bars = mutableListOf(B(null))
         for (t in tokens) when (t) {
@@ -130,14 +131,25 @@ object Otamatone {
         }
         fun join(group: List<B>) = group.flatMapIndexed { i, b -> if (i == 0) b.toks else listOf(Tok.Bar) + b.toks }
         if (bars.any { it.section != null }) {
-            // shortcut: a long section stays one part; split it every 8 bars if people find that too long.
             val groups = mutableListOf<Pair<String, MutableList<B>>>()
             for (b in bars) if (b.section != null || groups.isEmpty()) groups += (b.section ?: "Inicio") to mutableListOf(b) else groups.last().second += b
-            return groups.mapNotNull { (name, g) -> g.filter { it.toks.isNotEmpty() }.takeIf { it.isNotEmpty() }?.let { Part(name.ifEmpty { "Sección" }, join(it)) } }
+            return groups.flatMap { (name, g) ->
+                val full = g.filter { it.toks.isNotEmpty() }
+                val label = name.ifEmpty { "Sección" }
+                val pieces = (full.size + maxBars - 1) / maxBars
+                when (pieces) {
+                    0 -> emptyList()
+                    1 -> listOf(Part(label, join(full)))
+                    else -> full.chunked((full.size + pieces - 1) / pieces).mapIndexed { i, c -> Part("$label ${i + 1}", join(c)) }
+                }
+            }
         }
         val full = bars.filter { it.toks.isNotEmpty() }
         return full.chunked(barsPer).mapIndexed { i, g -> Part("c. ${i * barsPer + 1}–${i * barsPer + g.size}", join(g)) }
     }
+
+    /** Number of bars, whatever the sections. */
+    fun bars(tokens: List<Tok>) = parts(tokens.filter { it !is Tok.Section }, 1).size
 
     /** (midi or null for silence, beats) for playback. */
     fun timeline(tokens: List<Tok>): List<Pair<Int?, Int>> {

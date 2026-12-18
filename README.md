@@ -51,7 +51,7 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 - **Importar Guitar Pro** 3, 4, 5, 6 (`.gpx`) y 7/8 (`.gp`): eliges el instrumento, la voz y si en los acordes se toca la nota aguda o la grave. Se respetan la afinación de cada pista, la cejilla y el tempo real de la canción, y las secciones del archivo pasan a ser partes. Las baterías se descartan solas.
 - **Calibración:** la app mide con el micrófono qué nota da cada marca de tu tallo, y la tab se arma con esas marcas.
 - **Escuchar** con un sonido parecido al Otamatone, con su "boca" que se abre, deslizamiento entre notas y vibrato. La nota que suena se resalta en la tab y en el tallo, y la tab avanza sola.
-- **Practicar por partes:** partes de 4 compases o por sección, bucle, velocidad 50/75/100%, tempo ajustable, cuenta de entrada, metrónomo y opción de silenciar la melodía para tocar encima.
+- **Practicar por partes:** partes de 4 compases o por sección (las secciones de más de 8 compases se dividen en trozos parejos), bucle, velocidad 50/75/100%, tempo ajustable, cuenta de entrada, metrónomo y opción de silenciar la melodía para tocar encima.
 - **Tocar yo:** la tab espera a que toques cada nota en el Otamatone y avanza cuando la oye.
 - **Transponer** de a un semitono desde la pantalla.
 - **Guardar** tabs con su tempo, buscarlas y ordenarlas, y **respaldarlas** en un archivo para recuperarlas en otro teléfono.
@@ -61,7 +61,6 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 **Próximos pasos:**
 
 - Probar el sonido y "Tocar yo" en un celular real.
-- Dividir las secciones muy largas en partes.
 - Ritmo más preciso al importar Guitar Pro (tresillos y notas muy rápidas).
 
 ## Privacidad

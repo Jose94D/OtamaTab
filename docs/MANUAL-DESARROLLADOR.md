@@ -1,7 +1,7 @@
 # Manual del desarrollador
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.4 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
+Versión del documento: diciembre de 2026 · app 0.1.5 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
 
 Este manual explica cómo está construida la app, por qué se tomaron sus decisiones técnicas y cómo trabajar en ella con seguridad: compilarla, entender sus flujos, probarla, publicarla y extenderla. Complementa al [README](../README.md), que presenta el producto, y al [Manual de usuario](MANUAL-USUARIO.md), que explica cómo se usa.
 
@@ -187,9 +187,9 @@ Un salto de línea también cierra un compás. Cualquier otra palabra produce el
 
 ### 7.2 Partes (`Otamatone.parts`)
 
-- Si la tab tiene líneas `# Sección`, cada sección es una parte. Los compases antes de la primera forman "Inicio".
+- Si la tab tiene líneas `# Sección`, cada sección es una parte. Los compases antes de la primera forman "Inicio". Una sección de más de `maxBars` (8) compases se corta en trozos parejos con número: 9 compases dan "Coro 1" (5) y "Coro 2" (4), no 8 + 1.
 - Si no, se agrupan de a 4 compases con etiquetas "c. 1–4", "c. 5–8"…
-- La parte elegida se reproduce sola; "Todo" reproduce la tab completa. `parts(tokens, 1)` se usa para contar compases.
+- La parte elegida se reproduce sola; "Todo" reproduce la tab completa. `Otamatone.bars` cuenta los compases (sin las secciones) para el resumen de una tab importada.
 
 ### 7.3 Reproducción (`play`)
 
@@ -336,7 +336,7 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 
 ### 12.2 Qué cubren
 
-- **`OtamatoneTest` (13):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones, seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, y búsqueda sin acentos (`plain`).
+- **`OtamatoneTest` (14):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, y búsqueda sin acentos (`plain`).
 - **`GuitarProTest` (11):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos).
 
 Los archivos de `app/src/test/resources/gp/` vienen de los datos de prueba de alphaTab; el detalle está en `SOURCES.txt`.
@@ -387,7 +387,7 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 
 - **Idioma:** la interfaz y los mensajes de error están en español; el código, los nombres y los comentarios, en inglés.
 - **Comentarios:** solo explican el porqué que el código no muestra, en una línea.
-- **Atajos conocidos:** cuando algo tiene un límite aceptado se anota con `// shortcut: <el límite>, <cuándo mejorarlo>`. Hoy hay cuatro: la grilla única de ritmo, la cejilla parcial, las secciones largas y la firma de la versión release.
+- **Atajos conocidos:** cuando algo tiene un límite aceptado se anota con `// shortcut: <el límite>, <cuándo mejorarlo>`. Hoy hay tres: la grilla única de ritmo, la cejilla parcial y la firma de la versión release.
 - **Errores para el usuario:** se lanzan como `IllegalArgumentException` con un mensaje en español; la pantalla los muestra en el diálogo "Ups".
 - **Sin dependencias nuevas** para lo que se resuelve en pocas líneas.
 
@@ -410,14 +410,12 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 
 - La grilla de ritmo es una por pista: tresillos y notas de 1/32 o más cortas se aproximan.
 - La cejilla parcial de Guitar Pro se ignora.
-- Una sección muy larga queda como una sola parte.
 - La canción se genera completa antes de sonar.
 - El sonido, Tocar yo y la versión optimizada con R8 están probados en el emulador, no en un teléfono real con un Otamatone.
 
 **Próximos pasos:**
 
 - Probar el sonido y Tocar yo en un teléfono real.
-- Secciones largas divididas en partes.
 - Grilla de ritmo por compás para tresillos y notas rápidas.
 - Llave de firma propia y publicación en Google Play.
 

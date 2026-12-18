@@ -116,7 +116,7 @@ private class Store(context: Context) {
         edit("tempos") { t ->
             names.forEach { n ->
                 // A broken tempo would crash Mis tabs later, so only a sane one is kept.
-                val a = tempos.optJSONArray(n)?.takeIf { it.length() == 2 && it.optInt(0) in 10..400 && it.optInt(1) in 1..8 }
+                val a = tempos.optJSONArray(n)?.takeIf { it.length() == 2 && it.optInt(0) in 10..400 && it.optInt(1) in 1..12 }
                 if (a != null) t.put(n, a) else t.remove(n)
             }
         }

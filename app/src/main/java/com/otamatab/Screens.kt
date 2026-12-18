@@ -289,13 +289,15 @@ fun TabScreen(
                     }
                 }
                 Column(Modifier.fillMaxWidth().toyCard(shadow = 0.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Fine grids (triplets, 32nds) have many slots per beat, so each slot draws narrower.
+                    val slot = 22f * 4 / maxOf(4, perBeat)
                     // One drawn token. A note carries its holds as one bar, so a hold never wraps alone.
                     @Composable
                     fun Cell(k: Int) = when (val t = toks[k]) {
                         is Otamatone.Tok.Note -> Row(verticalAlignment = Alignment.CenterVertically) {
                             val i = r.marks.indexOf(t.midi)
                             MarkDot(i, 34.dp, filled = true, active = k == sounding)
-                            if (holdsAfter[k] > 0) Box(Modifier.padding(start = 2.dp).size((holdsAfter[k] * 22 - 2).dp, 8.dp).background(markColor(i), RoundedCornerShape(4.dp)))
+                            if (holdsAfter[k] > 0) Box(Modifier.padding(start = 2.dp).size((holdsAfter[k] * slot - 2).dp, 8.dp).background(markColor(i), RoundedCornerShape(4.dp)))
                         }
                         Otamatone.Tok.Hold -> Box(Modifier.size(20.dp, 8.dp).background(Lilac, RoundedCornerShape(4.dp)))
                         Otamatone.Tok.Rest -> if (restRun[k] <= 1) Box(Modifier.size(10.dp).background(Lilac, CircleShape))

@@ -56,7 +56,7 @@ class GuitarProTest {
     fun keepsTheRealTempo() {
         val t = read("serenade.gp").first()
         assertEquals(94, t.bpm)
-        assertEquals(4, t.perBeat)
+        assertEquals(12, t.perBeat)  // the lead mixes 16ths with 16th triplets ("B3 - B4 - B3 -")
     }
 
     @Test
@@ -73,7 +73,15 @@ class GuitarProTest {
     fun readsGp5FirstVoiceOnly() = assertEquals("E1 - E2 - E3 - E4 - | A3 ------- | .. G0 - .. G0 -", read("Voices.gp5").single().text)
 
     @Test
-    fun readsGp7WithTuplets() = assertEquals("A3 A3 - A3 .... | A1 - A1 A1 - A1 A1 -", read("tuplets.gp").single().text)
+    fun readsGp7WithTuplets() {
+        // Quarter-note triplets get even slots on a grid of 3 per quarter, instead of 1-2-1 on 8ths.
+        val t = read("tuplets.gp").single()
+        assertEquals(3, t.perBeat)
+        assertEquals("A3 - A3 - A3 - ...... | A1 - A1 -- A1 - A1 -- A1 -", t.text)
+    }
+
+    @Test
+    fun plainRhythmsKeepACoarseGrid() = assertEquals(2, read("serenade.gp").first { it.name == "Bass" }.perBeat)
 
     @Test
     fun listsInstrumentsAndSkipsDrums() {

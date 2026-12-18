@@ -1,7 +1,7 @@
 # Manual del desarrollador
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.5 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
+Versión del documento: diciembre de 2026 · app 0.1.6 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
 
 Este manual explica cómo está construida la app, por qué se tomaron sus decisiones técnicas y cómo trabajar en ella con seguridad: compilarla, entender sus flujos, probarla, publicarla y extenderla. Complementa al [README](../README.md), que presenta el producto, y al [Manual de usuario](MANUAL-USUARIO.md), que explica cómo se usa.
 
@@ -219,7 +219,7 @@ Sube o baja cada nota del **texto** un semitono y la reescribe en la cuerda más
 
 ### 7.7 Compartir y exportar (`Otamatone.shareText`)
 
-El mensaje tiene un encabezado con el título y el tempo (`// OtamaTab · Título · 94 BPM`, más ` · 2 casillas por pulso` cuando `perBeat` > 1), las marcas, la tab numerada (todo como comentarios `//`) y al final la tab de guitarra. Como los comentarios se ignoran al leer, **el mensaje completo se puede pegar de vuelta** en OtamaTab. "Compartir" (en Tab y en cada tarjeta de Mis tabs) usa `Intent.ACTION_SEND` a través de `shareTab`; "Exportar .txt" usa el selector de archivos de Android (`CreateDocument`).
+El mensaje tiene un encabezado con el título y el tempo (`// OtamaTab · Título · 94 BPM`, más ` · 2 casillas por pulso` cuando `perBeat` > 1; se acepta hasta 12), las marcas, la tab numerada (todo como comentarios `//`) y al final la tab de guitarra. Como los comentarios se ignoran al leer, **el mensaje completo se puede pegar de vuelta** en OtamaTab. "Compartir" (en Tab y en cada tarjeta de Mis tabs) usa `Intent.ACTION_SEND` a través de `shareTab`; "Exportar .txt" usa el selector de archivos de Android (`CreateDocument`).
 
 Al cambiar el texto de la tab, `App()` busca ese encabezado con `Otamatone.sharedTempo`. Si aparece uno nuevo (distinto al del texto anterior), aplica su tempo. Así, pegar un mensaje trae su tempo, pero seguir escribiendo en él no pisa el BPM que el usuario haya cambiado después.
 
@@ -248,7 +248,7 @@ En todos los casos:
 - **Altura de cada nota** = afinación de la cuerda + traste, con la **cejilla** sumada a la afinación.
 - **Baterías** se descartan (por conjunto de instrumento, canal 10 o referencia `drm`).
 - **Voces y acordes:** se guardan todas las voces y todas las notas de cada acorde; `voice` elige la voz y `low` toma la nota más grave del acorde en vez de la más aguda.
-- **Ritmo:** toda la pista usa una sola grilla, de corcheas o semicorcheas según la nota más corta. Lo más rápido se ajusta a la grilla. `perBeat` queda en 2 o 4.
+- **Ritmo:** toda la pista usa una sola grilla: la más gruesa de 2, 3, 4, 6, 8 o 12 casilleros por negra en la que todas las notas empiezan y terminan exactamente (corcheas, tresillos de corchea, semicorcheas, tresillos de semicorchea, fusas, o semicorcheas mezcladas con tresillos). Si ninguna es exacta (tresillos de fusa, semifusas), se usa la de menor error. Ese número queda como `perBeat`. En pantalla, cada casillero se dibuja más angosto cuando `perBeat` > 4, para que las notas largas no se salgan de la fila.
 - **Secciones:** los marcadores del archivo pasan a líneas `# Nombre`; sin marcadores, 4 compases por línea.
 - **Tempo:** el del archivo, limitado a 30–300 BPM.
 
@@ -258,7 +258,7 @@ Un archivo corto o malformado lanza `IndexOutOfBoundsException` internamente, qu
 
 ### 9.1 Tempo
 
-El tempo se guarda como par `(bpm, perBeat)`. `bpm` cuenta **pulsos** y `perBeat` dice cuántos casilleros de la tab caben en uno. La reproducción usa `bpm × perBeat × velocidad` casilleros por minuto. Las tabs escritas a mano usan `perBeat = 1`; las importadas, 2 o 4.
+El tempo se guarda como par `(bpm, perBeat)`. `bpm` cuenta **pulsos** y `perBeat` dice cuántos casilleros de la tab caben en uno. La reproducción usa `bpm × perBeat × velocidad` casilleros por minuto. Las tabs escritas a mano usan `perBeat = 1`; las importadas, entre 2 y 12 (ver [8](#8-lector-de-guitar-pro)).
 
 ### 9.2 Sintetizador (`Otamatone.synth`)
 
@@ -337,7 +337,7 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 ### 12.2 Qué cubren
 
 - **`OtamatoneTest` (14):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, y búsqueda sin acentos (`plain`).
-- **`GuitarProTest` (11):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos).
+- **`GuitarProTest` (12):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos parejos en una grilla de 3, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos).
 
 Los archivos de `app/src/test/resources/gp/` vienen de los datos de prueba de alphaTab; el detalle está en `SOURCES.txt`.
 
@@ -387,7 +387,7 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 
 - **Idioma:** la interfaz y los mensajes de error están en español; el código, los nombres y los comentarios, en inglés.
 - **Comentarios:** solo explican el porqué que el código no muestra, en una línea.
-- **Atajos conocidos:** cuando algo tiene un límite aceptado se anota con `// shortcut: <el límite>, <cuándo mejorarlo>`. Hoy hay tres: la grilla única de ritmo, la cejilla parcial y la firma de la versión release.
+- **Atajos conocidos:** cuando algo tiene un límite aceptado se anota con `// shortcut: <el límite>, <cuándo mejorarlo>`. Hoy hay tres: figuras más finas que la grilla de 12, la cejilla parcial y la firma de la versión release.
 - **Errores para el usuario:** se lanzan como `IllegalArgumentException` con un mensaje en español; la pantalla los muestra en el diálogo "Ups".
 - **Sin dependencias nuevas** para lo que se resuelve en pocas líneas.
 
@@ -408,7 +408,7 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 
 **Limitaciones:**
 
-- La grilla de ritmo es una por pista: tresillos y notas de 1/32 o más cortas se aproximan.
+- La grilla de ritmo es una por pista y llega a 12 casilleros por negra: tresillos de fusa y semifusas se aproximan. Un solo tresillo afina la grilla de toda la pista, lo que alarga el texto de la tab.
 - La cejilla parcial de Guitar Pro se ignora.
 - La canción se genera completa antes de sonar.
 - El sonido, Tocar yo y la versión optimizada con R8 están probados en el emulador, no en un teléfono real con un Otamatone.
@@ -416,7 +416,6 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 **Próximos pasos:**
 
 - Probar el sonido y Tocar yo en un teléfono real.
-- Grilla de ritmo por compás para tresillos y notas rápidas.
 - Llave de firma propia y publicación en Google Play.
 
 ## 18. Solución de problemas

@@ -1,7 +1,7 @@
 # Manual de usuario
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.5 · Android 8.0 o superior
+Versión del documento: diciembre de 2026 · app 0.1.6 · Android 8.0 o superior
 
 Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
 
@@ -225,8 +225,8 @@ Revisa que OtamaTab tenga permiso de micrófono (Ajustes de Android → Apps →
 **Al abrir un Guitar Pro dice que el archivo está dañado.**
 Ábrelo en Guitar Pro (o en un programa compatible) y guárdalo de nuevo como `.gp` o `.gp5`.
 
-**El ritmo importado no es exacto.**
-La app ajusta el ritmo a corcheas o semicorcheas; los tresillos y las notas muy rápidas quedan aproximadas. La melodía y el orden de las notas sí se respetan.
+**¿El ritmo importado es exacto?**
+Sí, para corcheas, semicorcheas, fusas y tresillos (también mezclados). Solo figuras muy poco comunes, como tresillos de fusas, se aproximan a la nota más cercana. Si una canción tiene tresillos, sus notas largas se dibujan con barras más cortas: la duración relativa sigue siendo la correcta.
 
 **¿Puedo usarla con otro instrumento?**
 Sirve para cualquier instrumento sin trastes al que le pegues marcas, pero la calibración y el sonido están pensados para el Otamatone.

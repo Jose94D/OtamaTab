@@ -5,6 +5,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -41,6 +42,9 @@ object GuitarPro {
         return tracks
     }
 
+    /** Tab slots per quarter note, coarsest first. */
+    private val GRIDS = listOf(2, 3, 4, 6, 8, 12)
+
     private val OPEN = listOf('e' to 64, 'B' to 59, 'G' to 55, 'D' to 50, 'A' to 45, 'E' to 40)
 
     private class One(val len: Double, val midi: Int?, val tie: Boolean)
@@ -64,8 +68,13 @@ object GuitarPro {
         // Whole-octave shift so every note can be written on a standard-tuned string; convert() re-centres later.
         val low = notes.minOf { it.midi!! }
         val shift = if (low < 40) 12 * ((40 - low + 11) / 12) else 0
-        // shortcut: one grid for the whole track (8th, or 16th if needed); 32nds and faster snap to the grid.
-        val unit = notes.minOf { it.len }.coerceIn(0.25, 0.5)
+        // The coarsest grid (slots per quarter note) where every note starts and ends exactly: 8ths, 8th triplets,
+        // 16ths, 16th triplets, 32nds, or 12 for 16ths mixed with triplets.
+        // shortcut: anything finer (32nd triplets, 64ths) snaps to the closest of these; add 24 if such files show up.
+        val times = raw.bars.flatMap { b -> b.evs.runningFold(0.0) { t, e -> t + e.len } }
+        fun off(per: Int) = times.sumOf { abs(it * per - (it * per).roundToInt()) }
+        val per = GRIDS.firstOrNull { off(it) < 1e-6 } ?: GRIDS.minBy { off(it) }
+        val unit = 1.0 / per
         val used = raw.bars.indices.filter { b -> raw.bars[b].evs.any { it.midi != null } }
         val bars = raw.bars.subList(used.first(), used.last() + 1)
         // A section the trimmed lead-in started still names the first bar kept.

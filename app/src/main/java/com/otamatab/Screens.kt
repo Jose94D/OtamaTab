@@ -749,6 +749,7 @@ private fun RangeRow(label: String, value: Int, set: (Int) -> Unit, heard: Float
         RoundStep("−", "Bajar nota $label") { set((value - 1).coerceAtLeast(24)) }
         Text(Otamatone.noteName(value), Modifier.width(56.dp), style = Title.copy(fontSize = 20.sp, textAlign = TextAlign.Center))
         RoundStep("+", "Subir nota $label") { set((value + 1).coerceAtMost(108)) }
-        ToyButton("Usar", { heard?.let { set(Otamatone.midiOf(it).roundToInt()) } }, Modifier.weight(1f), bg = color, fg = Color.White, border = null, height = 44.dp, enabled = heard != null)
+        // Both rows say "Usar", so the screen reader also hears which note it sets.
+        ToyButton("Usar", { heard?.let { set(Otamatone.midiOf(it).roundToInt()) } }, Modifier.weight(1f).semantics { contentDescription = "Usar la nota que oigo como nota ${label.lowercase()}" }, bg = color, fg = Color.White, border = null, height = 44.dp, enabled = heard != null)
     }
 }

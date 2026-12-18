@@ -21,4 +21,13 @@ class UpdateTest {
         assertEquals("Solo texto.", Update.notes("Solo texto."))
         assertEquals("", Update.notes(""))
     }
+
+    @Test fun laterWaitsADayForTheSameVersion() {
+        val day = 24 * 60 * 60 * 1000L
+        assertTrue(Update.waiting("0.1.9", "0.1.9", 0, day - 1))
+        assertFalse(Update.waiting("0.1.9", "0.1.9", 0, day))       // a day later it asks again
+        assertFalse(Update.waiting("0.1.10", "0.1.9", 0, 1))        // a newer version is offered at once
+        assertFalse(Update.waiting("0.1.9", null, 0, 1))
+        assertFalse(Update.waiting("0.1.9", "0.1.9", day, 0))       // clock moved back: ask
+    }
 }

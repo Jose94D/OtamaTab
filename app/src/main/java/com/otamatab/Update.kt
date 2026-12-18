@@ -38,6 +38,10 @@ object Update {
 
     class Release(val version: String, val apk: String, val notes: String)
 
+    /** After "Más tarde", the same [version] waits a day; a newer one is offered right away. */
+    fun waiting(version: String, laterVersion: String?, laterAt: Long, now: Long) =
+        version == laterVersion && now - laterAt in 0 until 24 * 60 * 60 * 1000L
+
     /** The release notes' first section as plain text: Markdown marks removed, later sections (like "Instalar") dropped. */
     fun notes(body: String): String {
         val lines = body.lines().map { it.trim() }
@@ -100,14 +104,20 @@ fun UpdateCheck() {
     var found by remember { mutableStateOf<Update.Release?>(null) }
     var progress by remember { mutableStateOf<Float?>(null) }  // null until the download starts
     var failed by remember { mutableStateOf(false) }
+    val prefs = remember { context.getSharedPreferences("otamatab", Context.MODE_PRIVATE) }
     LaunchedEffect(Unit) {
         val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: return@LaunchedEffect
-        found = withContext(Dispatchers.IO) { Update.check(current) }
+        val r = withContext(Dispatchers.IO) { Update.check(current) } ?: return@LaunchedEffect
+        if (!Update.waiting(r.version, prefs.getString("laterVersion", null), prefs.getLong("laterAt", 0), System.currentTimeMillis())) found = r
+    }
+    fun later() {
+        found?.let { prefs.edit().putString("laterVersion", it.version).putLong("laterAt", System.currentTimeMillis()).apply() }
+        found = null; progress = null
     }
     val release = found ?: return
     val version = release.version
     AlertDialog(
-        onDismissRequest = { if (progress == null) found = null },
+        onDismissRequest = { if (progress == null) later() },
         title = { Text("Hay una versión nueva") },
         text = {
             Text(
@@ -135,7 +145,7 @@ fun UpdateCheck() {
             }) { Text(if (failed) "Reintentar" else "Actualizar") }
         },
         dismissButton = {
-            TextButton(enabled = progress == null || failed, onClick = { found = null; progress = null }) { Text("Más tarde") }
+            TextButton(enabled = progress == null || failed, onClick = ::later) { Text("Más tarde") }
         },
     )
 }

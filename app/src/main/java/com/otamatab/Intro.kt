@@ -62,7 +62,7 @@ fun Intro(onDone: () -> Unit) {
         Modifier
             .fillMaxSize()
             .dots()
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDone)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Saltar la animación", onClick = onDone)
             .clearAndSetSemantics { contentDescription = "OtamaTab" }
             .graphicsLayer { alpha = 1f - phase(t, .88f, .12f) },
         verticalArrangement = Arrangement.Center,

@@ -1,7 +1,7 @@
 # Manual del desarrollador
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.8 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
+Versión del documento: diciembre de 2026 · app 0.1.9 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
 
 Este manual explica cómo está construida la app, por qué se tomaron sus decisiones técnicas y cómo trabajar en ella con seguridad: compilarla, entender sus flujos, probarla, publicarla y extenderla. Complementa al [README](../README.md), que presenta el producto, y al [Manual de usuario](MANUAL-USUARIO.md), que explica cómo se usa.
 
@@ -156,7 +156,7 @@ app/src/main/assets/licenses Licencias de las fuentes
 app/src/test/java/com/otamatab/
 ├── OtamatoneTest.kt  Conversión, partes, seguimiento, sintetizador, clics, compartir y transponer
 ├── GuitarProTest.kt  Los tres formatos, voces, acordes, tempo, secciones y cejilla
-└── UpdateTest.kt     Comparación de versiones y novedades del release
+└── UpdateTest.kt     Comparación de versiones, novedades del release y "Más tarde"
 app/src/test/resources/gp/   Archivos de Guitar Pro de prueba (origen en SOURCES.txt)
 docs/                        Manuales, banner, capturas y el script del banner
 ```
@@ -298,6 +298,7 @@ Todo vive en `SharedPreferences` con el nombre `otamatab`, administrado por la c
 | `tabs` | String (JSON) | Objeto nombre → texto de cada tab guardada |
 | `tempos` | String (JSON) | Objeto nombre → `[bpm, perBeat]` |
 | `dates` | String (JSON) | Objeto nombre → milisegundos del último guardado |
+| `laterVersion`, `laterAt` | String, Long | Versión a la que se le dijo "Más tarde" y cuándo; esa versión no se vuelve a ofrecer en 24 horas (`Update.waiting`) |
 
 Las tabs guardadas antes de que existieran `tempos` o `dates` se abren a 100 BPM y van al final en "Recientes".
 
@@ -339,7 +340,7 @@ Ejemplo de archivo para cargar en el emulador:
 ### 11.4 Accesibilidad
 
 - Todos los botones de opción (menú inferior, partes, Filas/Línea, Bucle, Metrónomo, Melodía, velocidad, Recientes/A–Z, marcas del afinador y opciones de importación) declaran `selected` para los lectores de pantalla.
-- El campo de la tab ("Tab de guitarra"), el buscador ("Buscar tab") y los botones redondos tienen descripción.
+- El campo de la tab ("Tab de guitarra"), el buscador ("Buscar tab") y los botones redondos tienen descripción. Los dos "Usar" de Calibrar dicen qué nota fijan, la pulsación larga de las tarjetas se anuncia como "Borrar" y la animación de apertura como "Saltar la animación". Para revisar que ningún control quede sin nombre: `uiautomator dump` en cada pantalla y buscar nodos `clickable` sin `text` ni `content-desc` propio o de sus hijos.
 
 ## 12. Pruebas
 
@@ -350,7 +351,7 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 ### 12.2 Qué cubren
 
 - **`OtamatoneTest` (14):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, y búsqueda sin acentos (`plain`).
-- **`UpdateTest` (2):** que `newer` compare las versiones como números y no como texto, y que `notes` deje solo la primera sección en texto simple.
+- **`UpdateTest` (3):** que `newer` compare las versiones como números y no como texto, que `notes` deje solo la primera sección en texto simple, y que después de "Más tarde" la misma versión espere un día pero una más nueva se ofrezca al tiro.
 - **`GuitarProTest` (13):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos y quintillos exactos en una grilla de 15, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos; con `PartialCapoFret` en todas las cuerdas, que no cambian).
 
 Los archivos de `app/src/test/resources/gp/` vienen de los datos de prueba de alphaTab; el detalle está en `SOURCES.txt`.

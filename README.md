@@ -38,7 +38,7 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 
 - **Tab:** pegas o importas la tablatura y aparece la tab para Otamatone, con las marcas del tallo, la nota que suena resaltada y la vista en filas o en una sola línea.
 - **Compartir:** manda la tab como texto por cualquier app (WhatsApp, correo, Drive…), con las marcas, la tab para Otamatone y la de guitarra para pegarla en OtamaTab.
-- **Mis tabs:** buscador por nombre, orden por recientes o alfabético, en cada tarjeta las marcas, el rango y el tempo, y respaldo de todas las tabs en un archivo.
+- **Mis tabs:** buscador por nombre, orden por recientes o alfabético, en cada tarjeta las marcas, el rango, el tempo y un botón para compartirla, y respaldo de todas las tabs en un archivo.
 - **Afinador y Calibrar:** escuchan el Otamatone por el micrófono para afinarlo y para medir dónde cae cada nota en tu tallo.
 - **Modo práctica:** pantalla horizontal con el tallo acostado, una parte a la vez y los controles a mano.
 - **Interfaz:** Material 3 con colores y caras de Otamatone, fuentes redondeadas Nunito y Zen Maru Gothic incluidas en la app.
@@ -61,7 +61,8 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 **Próximos pasos:**
 
 - Probar el sonido y "Tocar yo" en un celular real.
-- Compartir directo desde Mis tabs.
+- Buscar sin distinguir acentos y dividir las secciones muy largas en partes.
+- Ritmo más preciso al importar Guitar Pro (tresillos y notas muy rápidas).
 
 ## Privacidad
 

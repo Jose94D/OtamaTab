@@ -1,7 +1,7 @@
 # Manual de usuario
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.2 · Android 8.0 o superior
+Versión del documento: diciembre de 2026 · app 0.1.3 · Android 8.0 o superior
 
 Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
 
@@ -188,6 +188,7 @@ Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada 
   - **Buscar por nombre…** filtra mientras escribes.
   - **Recientes** pone primero lo último que guardaste; **A–Z**, en orden alfabético.
   - Toca una tarjeta para abrirla en Tab.
+  - El botón redondo con el ícono de compartir manda esa tab sin abrirla (ver [Compartir y exportar](#11-compartir-y-exportar)).
   - **Mantén presionada** una tarjeta para borrarla (se pide confirmación y no se puede deshacer).
   - **Nueva** abre una tab vacía.
 - **Respaldar** guarda todas tus tabs, con su tempo, en un archivo `.json` donde elijas (Descargas, Drive…). **Restaurar** abre ese archivo y vuelve a agregar las tabs, en este u otro teléfono. Si ya tienes una tab con el mismo nombre, se reemplaza por la del respaldo; las demás no se tocan.
@@ -198,7 +199,7 @@ Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada 
 
 <img src="capturas/compartir.png" width="230" align="right" alt="Menú de Android para compartir la tab con otras apps">
 
-Debajo del Modo práctica están:
+Debajo del Modo práctica están los botones siguientes. También puedes compartir una tab guardada directo desde su tarjeta en **Mis tabs**.
 
 - **Compartir:** manda la tab como texto por WhatsApp, correo, Drive o cualquier app. El mensaje lleva el nombre, el tempo, las marcas, la tab para Otamatone y, al final, la tab de guitarra.
 - **Exportar .txt:** guarda ese mismo texto como archivo en el teléfono.

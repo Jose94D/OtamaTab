@@ -1,7 +1,7 @@
 # Manual del desarrollador
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.2 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
+Versión del documento: diciembre de 2026 · app 0.1.3 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
 
 Este manual explica cómo está construida la app, por qué se tomaron sus decisiones técnicas y cómo trabajar en ella con seguridad: compilarla, entender sus flujos, probarla, publicarla y extenderla. Complementa al [README](../README.md), que presenta el producto, y al [Manual de usuario](MANUAL-USUARIO.md), que explica cómo se usa.
 
@@ -219,7 +219,7 @@ Sube o baja cada nota del **texto** un semitono y la reescribe en la cuerda más
 
 ### 7.7 Compartir y exportar (`Otamatone.shareText`)
 
-El mensaje tiene un encabezado con el título y el tempo (`// OtamaTab · Título · 94 BPM`, más ` · 2 casillas por pulso` cuando `perBeat` > 1), las marcas, la tab numerada (todo como comentarios `//`) y al final la tab de guitarra. Como los comentarios se ignoran al leer, **el mensaje completo se puede pegar de vuelta** en OtamaTab. "Compartir" usa `Intent.ACTION_SEND`; "Exportar .txt" usa el selector de archivos de Android (`CreateDocument`).
+El mensaje tiene un encabezado con el título y el tempo (`// OtamaTab · Título · 94 BPM`, más ` · 2 casillas por pulso` cuando `perBeat` > 1), las marcas, la tab numerada (todo como comentarios `//`) y al final la tab de guitarra. Como los comentarios se ignoran al leer, **el mensaje completo se puede pegar de vuelta** en OtamaTab. "Compartir" (en Tab y en cada tarjeta de Mis tabs) usa `Intent.ACTION_SEND` a través de `shareTab`; "Exportar .txt" usa el selector de archivos de Android (`CreateDocument`).
 
 Al cambiar el texto de la tab, `App()` busca ese encabezado con `Otamatone.sharedTempo`. Si aparece uno nuevo (distinto al del texto anterior), aplica su tempo. Así, pegar un mensaje trae su tempo, pero seguir escribiendo en él no pisa el BPM que el usuario haya cambiado después.
 
@@ -418,7 +418,8 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 **Próximos pasos:**
 
 - Probar el sonido y Tocar yo en un teléfono real.
-- Compartir directo desde Mis tabs.
+- Búsqueda sin acentos y secciones largas divididas en partes.
+- Grilla de ritmo por compás para tresillos y notas rápidas.
 - Llave de firma propia y publicación en Google Play.
 
 ## 18. Solución de problemas

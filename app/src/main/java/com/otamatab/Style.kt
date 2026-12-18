@@ -134,6 +134,7 @@ object Icons {
     const val DOWN = "M12 4v16M5 13l7 7 7-7"
     const val UP = "M12 20V4M5 11l7-7 7 7"
     const val CHECK = "M4 12l5 5L20 6"
+    const val SHARE = "M18 2a3 3 0 1 1 0 6a3 3 0 0 1 0-6M6 9a3 3 0 1 1 0 6a3 3 0 0 1 0-6M18 16a3 3 0 1 1 0 6a3 3 0 0 1 0-6M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"
 }
 
 /** Navy band at the top of every screen, with rounded bottom corners and a pink rim. */

@@ -162,7 +162,7 @@ private fun App() {
                     tempo = tempo, onTempo = ::setTempo,
                 )
                 Screen.Mis -> MisTabsScreen(
-                    saved, low, high, tempoOf = { store.tempoOf(it).first }, dateOf = store::dateOf,
+                    saved, low, high, tempoOf = store::tempoOf, dateOf = store::dateOf,
                     onOpen = { n, t -> text = t; store.current = t; name = n; setTempo(store.tempoOf(n)); screen = Screen.Tab },
                     onNew = { text = ""; store.current = ""; name = ""; setTempo(100 to 1); screen = Screen.Tab },
                     onDelete = { store.deleteTab(it); saved = store.tabs() },

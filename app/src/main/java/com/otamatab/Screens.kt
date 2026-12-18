@@ -436,11 +436,7 @@ fun TabScreen(
                 ToyButton("Modo práctica", { practice = true }, Modifier.fillMaxWidth(), height = 56.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val msg = { Otamatone.shareText(name, bpm, r, text, perBeat) }
-                    ToyButton("Compartir", {
-                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(Intent.EXTRA_SUBJECT, "OtamaTab · ${name.ifBlank { "Mi tab" }}").putExtra(Intent.EXTRA_TEXT, msg())
-                        context.startActivity(Intent.createChooser(send, "Compartir tab"))
-                    }, Modifier.weight(1f), bg = Color.White, height = 48.dp)
+                    ToyButton("Compartir", { shareTab(context, name, msg()) }, Modifier.weight(1f), bg = Color.White, height = 48.dp)
                     ToyButton("Exportar .txt", { exporting = msg(); export.launch("${name.ifBlank { "tab" }}.txt") }, Modifier.weight(1f), bg = Color.White, height = 48.dp)
                 }
             }
@@ -507,12 +503,19 @@ fun TabScreen(
     }
 }
 
+/** Opens Android's share sheet with the text of a tab (see [Otamatone.shareText]). */
+private fun shareTab(context: android.content.Context, name: String, msg: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(Intent.EXTRA_SUBJECT, "OtamaTab · ${name.ifBlank { "Mi tab" }}").putExtra(Intent.EXTRA_TEXT, msg)
+    context.startActivity(Intent.createChooser(send, "Compartir tab"))
+}
+
 // ---------- Mis tabs ----------
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MisTabsScreen(
-    saved: Map<String, String>, low: Int, high: Int, tempoOf: (String) -> Int, dateOf: (String) -> Long,
+    saved: Map<String, String>, low: Int, high: Int, tempoOf: (String) -> Pair<Int, Int>, dateOf: (String) -> Long,
     onOpen: (String, String) -> Unit, onNew: () -> Unit, onDelete: (String) -> Unit,
     onBackup: () -> String, onRestore: (json: String) -> Int,
 ) {
@@ -576,11 +579,9 @@ fun MisTabsScreen(
             val mouths = listOf(Mouth.Open, Mouth.Closed, Mouth.Smile)
             shown.forEach { (n, t) ->
                 val i = saved.keys.indexOf(n)  // same face and colour whatever the order
-                val bpm = tempoOf(n)
-                val meta = remember(t, low, high, bpm) { runCatching { Otamatone.convert(t, low, high) } }.fold(
-                    { "${it.marks.size} marcas · ${Otamatone.noteName(it.marks.first())}–${Otamatone.noteName(it.marks.last())} · $bpm BPM" },
-                    { "Tiene errores" },
-                )
+                val (bpm, perBeat) = tempoOf(n)
+                val r = remember(t, low, high) { runCatching { Otamatone.convert(t, low, high) } }.getOrNull()
+                val meta = r?.let { "${it.marks.size} marcas · ${Otamatone.noteName(it.marks.first())}–${Otamatone.noteName(it.marks.last())}\n$bpm BPM" } ?: "Tiene errores"
                 Row(
                     Modifier.fillMaxWidth().toyCard(shadow = 4.dp)
                         .combinedClickable(onClickLabel = "Abrir", onLongClickLabel = "Borrar", onLongClick = { confirm = n }) { onOpen(n, t) }
@@ -594,6 +595,10 @@ fun MisTabsScreen(
                         Text(n, style = Title.copy(fontSize = 17.sp))
                         Text(meta, style = Body.copy(fontSize = 13.sp, color = Muted))
                     }
+                    if (r != null) Surface(
+                        onClick = { shareTab(context, n, Otamatone.shareText(n, bpm, r, t, perBeat)) },
+                        Modifier.size(44.dp).semantics { contentDescription = "Compartir $n" }, shape = CircleShape, color = Cream, border = BorderStroke(2.dp, Navy),
+                    ) { Box(contentAlignment = Alignment.Center) { SvgIcon(Icons.SHARE, Navy, 20.dp, stroke = 2.4f) } }
                     Box(Modifier.size(44.dp).background(Yellow, CircleShape).border(2.dp, Navy, CircleShape), contentAlignment = Alignment.Center) { SvgIcon(Icons.CHEVRON, Navy, 18.dp, stroke = 3f) }
                 }
             }

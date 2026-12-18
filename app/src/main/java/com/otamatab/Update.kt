@@ -2,11 +2,16 @@ package com.otamatab
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,14 +36,26 @@ object Update {
         return false
     }
 
-    /** (version, APK link) of the latest release when it is newer than this app; null otherwise or offline. */
-    fun check(current: String): Pair<String, String>? = runCatching {
+    class Release(val version: String, val apk: String, val notes: String)
+
+    /** The release notes' first section as plain text: Markdown marks removed, later sections (like "Instalar") dropped. */
+    fun notes(body: String): String {
+        val lines = body.lines().map { it.trim() }
+        val start = lines.indexOfFirst { it.isNotBlank() && !it.startsWith("#") }
+        if (start < 0) return ""
+        val end = lines.drop(start).indexOfFirst { it.startsWith("#") }.let { if (it < 0) lines.size else start + it }
+        return lines.subList(start, end).joinToString("\n").replace("**", "").replace("`", "")
+            .replace(Regex("(?m)^[-*] "), "• ").trim()
+    }
+
+    /** The latest release when it is newer than this app; null otherwise or offline. */
+    fun check(current: String): Release? = runCatching {
         val o = JSONObject(open(LATEST).inputStream.bufferedReader().use { it.readText() })
         val tag = o.getString("tag_name")
         val assets = o.getJSONArray("assets")
         val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
             .first { it.getString("name").endsWith(".apk") }.getString("browser_download_url")
-        if (newer(tag, current)) tag.trimStart('v') to apk else null
+        if (newer(tag, current)) Release(tag.trimStart('v'), apk, notes(o.optString("body"))) else null
     }.getOrNull()
 
     /** Downloads the APK to [to], reporting progress 0..1. */
@@ -80,14 +97,15 @@ object Update {
 fun UpdateCheck() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var found by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var found by remember { mutableStateOf<Update.Release?>(null) }
     var progress by remember { mutableStateOf<Float?>(null) }  // null until the download starts
     var failed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: return@LaunchedEffect
         found = withContext(Dispatchers.IO) { Update.check(current) }
     }
-    val (version, url) = found ?: return
+    val release = found ?: return
+    val version = release.version
     AlertDialog(
         onDismissRequest = { if (progress == null) found = null },
         title = { Text("Hay una versión nueva") },
@@ -96,8 +114,12 @@ fun UpdateCheck() {
                 when {
                     failed -> "No pude descargar la versión $version. Revisa tu conexión e inténtalo de nuevo."
                     progress != null -> "Descargando la versión $version… ${(progress!! * 100).toInt()}%"
-                    else -> "OtamaTab $version ya está disponible. Al actualizar, tus tabs y tu calibración se mantienen."
-                }
+                    else -> "OtamaTab $version ya está disponible." +
+                        (if (release.notes.isNotEmpty()) "\n\nNovedades:\n${release.notes}" else "") +
+                        "\n\nAl actualizar, tus tabs y tu calibración se mantienen."
+                },
+                // Long notes scroll inside the dialog instead of pushing the buttons off screen.
+                Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
             )
         },
         confirmButton = {
@@ -106,7 +128,7 @@ fun UpdateCheck() {
                 scope.launch {
                     val apk = File(context.cacheDir, "update/OtamaTab.apk")
                     val ok = withContext(Dispatchers.IO) {
-                        runCatching { Update.download(url, apk) { p -> progress = p } }.isSuccess
+                        runCatching { Update.download(release.apk, apk) { p -> progress = p } }.isSuccess
                     }
                     if (ok) { found = null; progress = null; Update.install(context, apk) } else failed = true
                 }

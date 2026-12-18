@@ -96,7 +96,7 @@ object Otamatone {
 
     /** The (BPM, slots per beat) written in the header of a shared tab, or null when the text has none. */
     fun sharedTempo(text: String): Pair<Int, Int>? = SHARED.find(text)?.let { m ->
-        m.groupValues[1].toInt().coerceIn(30, 300) to (m.groupValues[2].toIntOrNull() ?: 1).coerceIn(1, 12)
+        m.groupValues[1].toInt().coerceIn(30, 300) to (m.groupValues[2].toIntOrNull() ?: 1).coerceIn(1, GuitarPro.MAX_PER_BEAT)
     }
 
     /**

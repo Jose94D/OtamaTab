@@ -53,7 +53,7 @@ fun Face(width: Dp, body: Edition = Edition.Rosa, mouth: Mouth = Mouth.Closed, m
     }
 }
 
-private fun DrawScope.drawFace(body: Edition, mouth: Mouth) {
+internal fun DrawScope.drawFace(body: Edition, mouth: Mouth) {
     drawOval(Color.Black.copy(alpha = 0.08f), Offset(4f, 20f), Size(112f, 80f))
     val head = Path().apply {
         moveTo(6f, 56f)
@@ -82,7 +82,7 @@ private fun DrawScope.drawFace(body: Edition, mouth: Mouth) {
 }
 
 /** Stem + flag of the classic Otamatone, body colored with the black sensor strip. */
-private fun DrawScope.drawStem(cx: Float, top: Float, bottom: Float, dp: Float) {
+internal fun DrawScope.drawStem(cx: Float, top: Float, bottom: Float, dp: Float) {
     val flag = Path().apply {
         moveTo(cx, top + 8 * dp)
         quadraticTo(cx + 22 * dp, top + 4 * dp, cx + 30 * dp, top + 18 * dp)

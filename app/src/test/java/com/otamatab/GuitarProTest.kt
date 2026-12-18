@@ -32,24 +32,40 @@ class GuitarProTest {
 
     @Test
     fun theCapoRaisesEveryNote() {
-        // serenade.gp with its capo moved from 0 to fret 2.
+        // serenade.gp with its capo moved from 0 to fret 2: frets count from the capo.
+        val diff = midis(read("serenade.gp").first()).zip(midis(edited("CapoFret", "Fret", 2))) { a, b -> b - a }.distinct()
+        assertEquals(1, diff.size)
+        assertEquals(2, Math.floorMod(diff.single(), 12))
+    }
+
+    @Test
+    fun aPartialCapoKeepsThePitch() {
+        // Guitar Pro writes absolute frets under a partial capo, so a partial capo on every string changes nothing.
+        val partial = GuitarPro.read(edited("PartialCapoFret", "Fret", 3, "PartialCapoStringFlags" to "63"))
+        assertEquals(midis(read("serenade.gp").first()), midis(partial.first()))
+    }
+
+    private fun midis(t: GuitarPro.Track) = Otamatone.parse(t.text).filterIsInstance<Otamatone.Tok.Note>().map { it.midi }
+    private fun midis(gp: ByteArray) = midis(GuitarPro.read(gp).first())
+
+    /** serenade.gp with the value of property [name] (inside its <[tag]>) set to [value]; [flags] also sets a <Flags> property. */
+    private fun edited(name: String, tag: String, value: Int, flags: Pair<String, String>? = null): ByteArray {
         val original = javaClass.getResource("/gp/serenade.gp")!!.readBytes()
         val tmp = java.io.File.createTempFile("serenade", ".gp").apply { deleteOnExit(); writeBytes(original) }
         val out = java.io.ByteArrayOutputStream()
         java.util.zip.ZipOutputStream(out).use { z ->
             java.util.zip.ZipFile(tmp).use { zip -> zip.entries().toList().forEach { e ->
                 var data = zip.getInputStream(e).readBytes()
-                if (e.name == "Content/score.gpif") data = String(data).replace(Regex("(name=\"CapoFret\">\\s*<Fret>)0")) { it.groupValues[1] + "2" }.toByteArray()
+                if (e.name == "Content/score.gpif") {
+                    var x = String(data).replace(Regex("(name=\"$name\">\\s*<$tag>)0")) { it.groupValues[1] + value }
+                    if (flags != null) x = x.replace(Regex("(name=\"${flags.first}\">\\s*<Flags>)0")) { it.groupValues[1] + flags.second }
+                    check(Regex("name=\"$name\">\\s*<$tag>$value<").containsMatchIn(x)) { "$name was not set" }
+                    data = x.toByteArray()
+                }
                 z.putNextEntry(java.util.zip.ZipEntry(e.name)); z.write(data); z.closeEntry()
             } }
         }
-        fun midis(t: GuitarPro.Track) = Otamatone.parse(t.text).filterIsInstance<Otamatone.Tok.Note>().map { it.midi }
-        val plain = midis(read("serenade.gp").first())
-        val capo = midis(GuitarPro.read(out.toByteArray()).first())
-        assertEquals(plain.size, capo.size)
-        val diff = plain.zip(capo) { a, b -> b - a }.distinct()
-        assertEquals(1, diff.size)
-        assertEquals(2, Math.floorMod(diff.single(), 12))
+        return out.toByteArray()
     }
 
     @Test
@@ -76,8 +92,10 @@ class GuitarProTest {
     fun readsGp7WithTuplets() {
         // Quarter-note triplets get even slots on a grid of 3 per quarter, instead of 1-2-1 on 8ths.
         val t = read("tuplets.gp").single()
-        assertEquals(3, t.perBeat)
-        assertEquals("A3 - A3 - A3 - ...... | A1 - A1 -- A1 - A1 -- A1 -", t.text)
+        // Quarter-note triplets, then five notes in one 4/4 bar (quintuplets): 15 slots per beat holds both exactly.
+        assertEquals(15, t.perBeat)
+        val triplet = "A3 ---------"; val quintuplet = "A1 -----------"
+        assertEquals("$triplet $triplet $triplet ${".".repeat(30)} | " + List(5) { quintuplet }.joinToString(" "), t.text)
     }
 
     @Test

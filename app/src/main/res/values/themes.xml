@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cream behind Android's own splash too, so it flows into the opening animation. -->
+    <style name="Theme.OtamaTab" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/cream</item>
+    </style>
+    <color name="cream">#FFF4E0</color>
+</resources>

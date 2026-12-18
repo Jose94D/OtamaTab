@@ -1,7 +1,7 @@
 # Manual de usuario
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.7 · Android 8.0 o superior
+Versión del documento: diciembre de 2026 · app 0.1.8 · Android 8.0 o superior
 
 Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
 
@@ -31,6 +31,8 @@ El Otamatone no tiene trastes ni teclas: la nota depende de dónde presionas el 
 
 OtamaTab toma una melodía de guitarra y te dice **dónde pegar marcas en el tallo** y **en qué orden tocarlas**. Cada nota distinta de la canción es una marca numerada: la **1** es la más grave (arriba, cerca de la cabeza) y la última es la más aguda (abajo, cerca de la cara).
 
+Al abrirla, una animación corta arma el Otamatone y canta; tócala para saltarla.
+
 La app tiene cuatro pantallas en el menú de abajo:
 
 | Pantalla | Para qué sirve |
@@ -46,7 +48,7 @@ La app tiene cuatro pantallas en el menú de abajo:
 2. Ábrelo. La primera vez Android pide permitir "instalar apps desconocidas" para el navegador o la app de archivos: acéptalo y vuelve atrás.
 3. Presiona **Instalar**.
 
-**Para actualizar**, no hace falta volver a GitHub. Al abrir la app, si hay una versión nueva aparece el aviso **"Hay una versión nueva"**:
+**Para actualizar**, no hace falta volver a GitHub. Al abrir la app, si hay una versión nueva aparece el aviso **"Hay una versión nueva"** con sus novedades:
 
 1. Presiona **Actualizar**. La app descarga la versión nueva.
 2. La primera vez Android dice que no puede instalar apps de este origen: toca **Configuración**, activa **Permitir de esta fuente** y vuelve atrás.

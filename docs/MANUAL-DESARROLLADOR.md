@@ -1,7 +1,7 @@
 # Manual del desarrollador
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.7 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
+Versión del documento: diciembre de 2026 · app 0.1.8 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
 
 Este manual explica cómo está construida la app, por qué se tomaron sus decisiones técnicas y cómo trabajar en ella con seguridad: compilarla, entender sus flujos, probarla, publicarla y extenderla. Complementa al [README](../README.md), que presenta el producto, y al [Manual de usuario](MANUAL-USUARIO.md), que explica cómo se usa.
 
@@ -145,7 +145,8 @@ app/src/main/java/com/otamatab/
 ├── Otamatone.kt      object Otamatone: parse, convert, parts, timeline, synth, withClicks,
 │                     Follow, detectPitch, shareText, transpose
 ├── GuitarPro.kt      object GuitarPro: read() y los lectores GP3–5, GP6 (.gpx) y GP7/8 (.gp)
-├── Update.kt         object Update (newer, check, download, install) y el diálogo UpdateCheck
+├── Update.kt         object Update (newer, notes, check, download, install) y el diálogo UpdateCheck
+├── Intro.kt          Animación de apertura (Intro)
 ├── Art.kt            Face (caras), tallo, StemMarks (vertical), StemLine (horizontal), MarkDot,
 │                     CalibStem y Gauge (medidor del afinador)
 └── Style.kt          Colores, colores de las marcas, fuentes, fondo de puntos, toyCard, ToyButton,
@@ -155,7 +156,7 @@ app/src/main/assets/licenses Licencias de las fuentes
 app/src/test/java/com/otamatab/
 ├── OtamatoneTest.kt  Conversión, partes, seguimiento, sintetizador, clics, compartir y transponer
 ├── GuitarProTest.kt  Los tres formatos, voces, acordes, tempo, secciones y cejilla
-└── UpdateTest.kt     Comparación de versiones
+└── UpdateTest.kt     Comparación de versiones y novedades del release
 app/src/test/resources/gp/   Archivos de Guitar Pro de prueba (origen en SOURCES.txt)
 docs/                        Manuales, banner, capturas y el script del banner
 ```
@@ -221,7 +222,7 @@ Sube o baja cada nota del **texto** un semitono y la reescribe en la cuerda más
 
 ### 7.7 Compartir y exportar (`Otamatone.shareText`)
 
-El mensaje tiene un encabezado con el título y el tempo (`// OtamaTab · Título · 94 BPM`, más ` · 2 casillas por pulso` cuando `perBeat` > 1; se acepta hasta 12), las marcas, la tab numerada (todo como comentarios `//`) y al final la tab de guitarra. Como los comentarios se ignoran al leer, **el mensaje completo se puede pegar de vuelta** en OtamaTab. "Compartir" (en Tab y en cada tarjeta de Mis tabs) usa `Intent.ACTION_SEND` a través de `shareTab`; "Exportar .txt" usa el selector de archivos de Android (`CreateDocument`).
+El mensaje tiene un encabezado con el título y el tempo (`// OtamaTab · Título · 94 BPM`, más ` · 2 casillas por pulso` cuando `perBeat` > 1; se acepta hasta 24), las marcas, la tab numerada (todo como comentarios `//`) y al final la tab de guitarra. Como los comentarios se ignoran al leer, **el mensaje completo se puede pegar de vuelta** en OtamaTab. "Compartir" (en Tab y en cada tarjeta de Mis tabs) usa `Intent.ACTION_SEND` a través de `shareTab`; "Exportar .txt" usa el selector de archivos de Android (`CreateDocument`).
 
 Al cambiar el texto de la tab, `App()` busca ese encabezado con `Otamatone.sharedTempo`. Si aparece uno nuevo (distinto al del texto anterior), aplica su tempo. Así, pegar un mensaje trae su tempo, pero seguir escribiendo en él no pisa el BPM que el usuario haya cambiado después.
 
@@ -237,9 +238,13 @@ En Mis tabs, "Respaldar" escribe `Store.backup()` en un archivo que el usuario e
 
 ### 7.9 Buscar actualizaciones (`Update`)
 
-Al abrir la app, `UpdateCheck()` pide `api.github.com/repos/Jose94D/OtamaTab/releases/latest` y compara su `tag_name` con el `versionName` instalado (`Update.newer`, número por número, así `0.1.10` > `0.1.9`). Si es más nueva, muestra el diálogo. "Actualizar" descarga el primer `.apk` adjunto a `cacheDir/update/` y lo abre con `ACTION_VIEW` a través de un `FileProvider` (`res/xml/files.xml` solo expone esa carpeta). Android pide el permiso de instalar desde OtamaTab (`REQUEST_INSTALL_PACKAGES`) y confirma la actualización. Sin conexión o con cualquier error, el chequeo no muestra nada.
+Al abrir la app, `UpdateCheck()` pide `api.github.com/repos/Jose94D/OtamaTab/releases/latest` y compara su `tag_name` con el `versionName` instalado (`Update.newer`, número por número, así `0.1.10` > `0.1.9`). Si es más nueva, muestra el diálogo con las novedades: `Update.notes` toma la primera sección del texto del release (hasta el siguiente título `##`, así "Instalar" queda fuera) y le quita las marcas de Markdown. "Actualizar" descarga el primer `.apk` adjunto a `cacheDir/update/` y lo abre con `ACTION_VIEW` a través de un `FileProvider` (`res/xml/files.xml` solo expone esa carpeta). Android pide el permiso de instalar desde OtamaTab (`REQUEST_INSTALL_PACKAGES`) y confirma la actualización. Sin conexión o con cualquier error, el chequeo no muestra nada.
 
 Depende de que cada release tenga la etiqueta `vX.Y.Z` y el APK adjunto, y de que el APK esté firmado con la misma llave que la versión instalada (ver la nota de firma en 13).
+
+### 7.10 Animación de apertura (`Intro`)
+
+`setContent` muestra `Intro` antes de `App()` (un `rememberSaveable`, así no se repite al girar ni al volver a la app). Un solo `Animatable` de 0 a 1 en 3,2 s mueve toda la escena y cada parte toma su tramo con `phase`: la cara aparece con un rebote, crece el tallo (`drawStem`), caen cinco marcas con su anillo, la boca canta (`drawFace` con `Mouth.Open`) mientras salen dos notas, y suben el nombre y el lema. Un toque la salta; con las animaciones del sistema desactivadas termina al instante. El tema `Theme.OtamaTab` pone el fondo crema también en la pantalla de inicio de Android, para que no haya un salto de color. Es el mismo esquema que la intro de RecetarioCafe.
 
 ## 8. Lector de Guitar Pro
 
@@ -253,10 +258,10 @@ Depende de que cada release tenga la etiqueta `vX.Y.Z` y el APK adjunto, y de qu
 
 En todos los casos:
 
-- **Altura de cada nota** = afinación de la cuerda + traste, con la **cejilla** sumada a la afinación.
+- **Altura de cada nota** = afinación de la cuerda + traste, con la **cejilla** sumada a la afinación (Guitar Pro cuenta los trastes desde la cejilla, igual que alphaTab). La **cejilla parcial** no cambia nada: para las cuerdas que tapa, Guitar Pro escribe los trastes absolutos, contados desde la cejuela (así lo dice su documentación de [afinación](https://www.guitar-pro.com/docs/gp8/score/track-settings/track-tuning)).
 - **Baterías** se descartan (por conjunto de instrumento, canal 10 o referencia `drm`).
 - **Voces y acordes:** se guardan todas las voces y todas las notas de cada acorde; `voice` elige la voz y `low` toma la nota más grave del acorde en vez de la más aguda.
-- **Ritmo:** toda la pista usa una sola grilla: la más gruesa de 2, 3, 4, 6, 8 o 12 casilleros por negra en la que todas las notas empiezan y terminan exactamente (corcheas, tresillos de corchea, semicorcheas, tresillos de semicorchea, fusas, o semicorcheas mezcladas con tresillos). Si ninguna es exacta (tresillos de fusa, semifusas), se usa la de menor error. Ese número queda como `perBeat`. En pantalla, cada casillero se dibuja más angosto cuando `perBeat` > 4, para que las notas largas no se salgan de la fila.
+- **Ritmo:** toda la pista usa una sola grilla: la más gruesa, de 2 a 24 casilleros por negra (`GuitarPro.MAX_PER_BEAT`), en la que todas las notas empiezan y terminan exactamente: 2 para corcheas, 3 para tresillos, 4 para semicorcheas, 12 para semicorcheas con tresillos, 5, 10 o 20 para quintillos, 16 para semifusas, 24 para tresillos de fusa… Solo lo que no cabe en ninguna (garrapateas, septillos de fusa) se aproxima a la de menor error. Ese número queda como `perBeat`. En pantalla, cada casillero se dibuja más angosto cuando `perBeat` > 4, para que las notas largas no se salgan de la fila.
 - **Secciones:** los marcadores del archivo pasan a líneas `# Nombre`; sin marcadores, 4 compases por línea.
 - **Tempo:** el del archivo, limitado a 30–300 BPM.
 
@@ -345,8 +350,8 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 ### 12.2 Qué cubren
 
 - **`OtamatoneTest` (14):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, y búsqueda sin acentos (`plain`).
-- **`UpdateTest` (1):** que `newer` compare las versiones como números y no como texto.
-- **`GuitarProTest` (12):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos parejos en una grilla de 3, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos).
+- **`UpdateTest` (2):** que `newer` compare las versiones como números y no como texto, y que `notes` deje solo la primera sección en texto simple.
+- **`GuitarProTest` (13):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos y quintillos exactos en una grilla de 15, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos; con `PartialCapoFret` en todas las cuerdas, que no cambian).
 
 Los archivos de `app/src/test/resources/gp/` vienen de los datos de prueba de alphaTab; el detalle está en `SOURCES.txt`.
 
@@ -367,7 +372,18 @@ Los resultados quedan en `app/build/test-results/testDebugUnitTest/` y el inform
 4. Haz commit y push.
 5. En GitHub: *Releases → Draft a new release*, etiqueta `vX.Y.Z`, notas en español y el APK renombrado a `OtamaTab.apk`. El README enlaza a `releases/latest`, y las apps instaladas ven la nueva versión en ese mismo enlace la próxima vez que se abren: no publiques como *latest* un release sin el APK.
 
-> **Firma:** la versión release se firma con la llave de depuración de la máquina que compila (`signingConfig = signingConfigs.getByName("debug")`). Sirve para instalar desde GitHub, pero cada computador tiene su propia llave: un APK compilado en otra máquina **no se instala encima** del anterior sin desinstalar. Antes de Google Play hace falta una llave propia guardada fuera del repositorio.
+> **Firma:** los teléfonos solo aceptan una actualización firmada con **la misma llave** que la versión instalada, y una llave perdida no se puede volver a crear. Por eso la llave vive fuera del repositorio y `keystore.properties` (en la raíz, ignorado por git) dice dónde está:
+>
+> ```properties
+> storeFile=C:/Users/<usuario>/.android/debug.keystore
+> storePassword=android
+> keyAlias=androiddebugkey
+> keyPassword=android
+> ```
+>
+> Hasta la 0.1.8 los releases se firman con la llave de depuración de la máquina de desarrollo (huella SHA-256 `85:2E:6B:6B:…:88:AD`), así que el archivo apunta a ella. **Respalda esa llave** (pendrive, nube o gestor de contraseñas): con ella y estas cuatro líneas se puede compilar en cualquier computador. Sin `keystore.properties`, `assembleRelease` deja un `app-release-unsigned.apk` que no se instala, en vez de firmar en silencio con otra llave. Comprueba la huella con `apksigner verify --print-certs`.
+>
+> Para Google Play hace falta otra llave (Play no acepta llaves de depuración), y las instalaciones desde Play y desde GitHub no podrán actualizarse entre sí.
 
 ## 14. Guías de extensión
 
@@ -396,7 +412,7 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 
 - **Idioma:** la interfaz y los mensajes de error están en español; el código, los nombres y los comentarios, en inglés.
 - **Comentarios:** solo explican el porqué que el código no muestra, en una línea.
-- **Atajos conocidos:** cuando algo tiene un límite aceptado se anota con `// shortcut: <el límite>, <cuándo mejorarlo>`. Hoy hay tres: figuras más finas que la grilla de 12, la cejilla parcial y la firma de la versión release.
+- **Atajos conocidos:** cuando algo tiene un límite aceptado se anota con `// shortcut: <el límite>, <cuándo mejorarlo>`. Hoy no queda ninguno.
 - **Errores para el usuario:** se lanzan como `IllegalArgumentException` con un mensaje en español; la pantalla los muestra en el diálogo "Ups".
 - **Sin dependencias nuevas** para lo que se resuelve en pocas líneas.
 
@@ -411,14 +427,14 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 | Marcas = notas distintas de la canción | El Otamatone no tiene trastes: el usuario pega solo las marcas que la canción usa. |
 | `SharedPreferences` + JSON | Pocas tabs de texto corto; una base de datos no aportaría nada. |
 | Audio en streaming | Un búfer estático grande falla en algunos teléfonos con canciones largas. |
-| Release firmada con la llave de depuración | Permite publicar el APK en GitHub sin manejar una llave secreta. Se cambia antes de Google Play. |
+| Release firmada con la llave de depuración, declarada en `keystore.properties` | Cambiar de llave obligaría a desinstalar. Basta con respaldarla; Google Play necesitará una propia. |
 
 ## 17. Limitaciones conocidas y hoja de ruta
 
 **Limitaciones:**
 
-- La grilla de ritmo es una por pista y llega a 12 casilleros por negra: tresillos de fusa y semifusas se aproximan. Un solo tresillo afina la grilla de toda la pista, lo que alarga el texto de la tab.
-- La cejilla parcial de Guitar Pro se ignora.
+- La grilla de ritmo es una por pista y llega a 24 casilleros por negra: solo se aproximan figuras más cortas aún. Una sola figura rara (un quintillo) afina la grilla de toda la pista, lo que alarga el texto de la tab.
+- La cejilla parcial se interpreta según la documentación de Guitar Pro, sin un archivo real que la use para comprobarlo.
 - La canción se genera completa antes de sonar.
 - El sonido, Tocar yo y la versión optimizada con R8 están probados en el emulador, no en un teléfono real con un Otamatone.
 
@@ -435,7 +451,8 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 | *"El archivo está dañado o es de una versión que no conozco."* | Archivo cortado, protegido o de un formato no soportado | Ábrelo en Guitar Pro y guárdalo de nuevo como `.gp` o `.gp5`. |
 | *"El archivo no tiene instrumentos con notas."* | Solo tiene batería o pistas vacías | Elige otro archivo. |
 | Aviso "La melodía es más amplia que tu rango calibrado" | La melodía abarca más de lo que el Otamatone alcanza | Usa otra voz, la nota grave de los acordes o una parte de la canción. |
-| El APK nuevo no se instala encima del anterior | Fue compilado en otra máquina, con otra llave de firma | Desinstala la versión anterior (se pierden las tabs) o compila siempre en el mismo computador. |
+| El APK nuevo no se instala encima del anterior | Fue firmado con otra llave | Revisa `keystore.properties` y la huella con `apksigner verify --print-certs`. Si la llave se perdió, solo queda desinstalar (respalda las tabs antes). |
+| `assembleRelease` deja `app-release-unsigned.apk` | Falta `keystore.properties` | Créalo como dice [13. Publicar una versión](#13-publicar-una-versión). |
 | Afinador o Tocar yo no detectan nada | Sin permiso de micrófono, o en el emulador | Da el permiso en Ajustes de Android; prueba en un teléfono real. |
 | `run-as: package not debuggable` | Se instaló la versión release | Instala `app-debug.apk` para cargar preferencias de prueba. |
 | Las pruebas fallan tras tocar `synth` | Saturación o ruido en los silencios | Revisa la prueba `synth` de `OtamatoneTest`, que indica el valor que se salió del rango. |

@@ -1,5 +1,6 @@
 package com.otamatab
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,5 +13,12 @@ class UpdateTest {
         assertFalse(Update.newer("v0.1.6", "0.1.6"))
         assertFalse(Update.newer("v0.1.5", "0.1.6"))
         assertFalse(Update.newer("v0.1", "0.1.0"))
+    }
+
+    @Test fun notesKeepOnlyTheFirstSectionAsPlainText() {
+        val body = "## Novedades\r\n\r\n- **Aviso:** con `Actualizar` se instala.\r\n- Otra cosa.\r\n\r\n## Instalar\r\n\r\nDescarga el APK."
+        assertEquals("• Aviso: con Actualizar se instala.\n• Otra cosa.", Update.notes(body))
+        assertEquals("Solo texto.", Update.notes("Solo texto."))
+        assertEquals("", Update.notes(""))
     }
 }

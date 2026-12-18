@@ -62,7 +62,10 @@ class MainActivity : ComponentActivity() {
                     bodySmall = t.bodySmall.copy(fontFamily = Nunito),
                     labelLarge = t.labelLarge.copy(fontFamily = Nunito, fontWeight = FontWeight.ExtraBold),
                 ),
-            ) { App() }
+            ) {
+                var intro by rememberSaveable { mutableStateOf(true) }
+                if (intro) Intro { intro = false } else App()
+            }
         }
     }
 }
@@ -116,7 +119,7 @@ private class Store(context: Context) {
         edit("tempos") { t ->
             names.forEach { n ->
                 // A broken tempo would crash Mis tabs later, so only a sane one is kept.
-                val a = tempos.optJSONArray(n)?.takeIf { it.length() == 2 && it.optInt(0) in 10..400 && it.optInt(1) in 1..12 }
+                val a = tempos.optJSONArray(n)?.takeIf { it.length() == 2 && it.optInt(0) in 10..400 && it.optInt(1) in 1..GuitarPro.MAX_PER_BEAT }
                 if (a != null) t.put(n, a) else t.remove(n)
             }
         }

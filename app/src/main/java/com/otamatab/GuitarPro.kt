@@ -42,8 +42,9 @@ object GuitarPro {
         return tracks
     }
 
-    /** Tab slots per quarter note, coarsest first. */
-    private val GRIDS = listOf(2, 3, 4, 6, 8, 12)
+    /** Tab slots per quarter note, coarsest first: 24 covers 64ths (16), 32nd triplets with 32nds (24) and quintuplets (5, 10, 20). */
+    const val MAX_PER_BEAT = 24
+    private val GRIDS = (2..MAX_PER_BEAT).toList()
 
     private val OPEN = listOf('e' to 64, 'B' to 59, 'G' to 55, 'D' to 50, 'A' to 45, 'E' to 40)
 
@@ -68,9 +69,9 @@ object GuitarPro {
         // Whole-octave shift so every note can be written on a standard-tuned string; convert() re-centres later.
         val low = notes.minOf { it.midi!! }
         val shift = if (low < 40) 12 * ((40 - low + 11) / 12) else 0
-        // The coarsest grid (slots per quarter note) where every note starts and ends exactly: 8ths, 8th triplets,
-        // 16ths, 16th triplets, 32nds, or 12 for 16ths mixed with triplets.
-        // shortcut: anything finer (32nd triplets, 64ths) snaps to the closest of these; add 24 if such files show up.
+        // The coarsest grid (slots per quarter note) where every note starts and ends exactly: 2 for 8ths, 3 for 8th
+        // triplets, 4 for 16ths, 12 for 16ths mixed with triplets, 5 for quintuplets… Only figures no grid up to 24 can
+        // hold (128ths, septuplets of 32nds) snap to the closest one.
         val times = raw.bars.flatMap { b -> b.evs.runningFold(0.0) { t, e -> t + e.len } }
         fun off(per: Int) = times.sumOf { abs(it * per - (it * per).roundToInt()) }
         val per = GRIDS.firstOrNull { off(it) < 1e-6 } ?: GRIDS.minBy { off(it) }
@@ -198,7 +199,8 @@ object GuitarPro {
 
         val raws = root.kid("Tracks")?.kids("Track").orEmpty().mapIndexed { ti, track ->
             val staff = track.kid("Staves")?.kid("Staff") ?: track  // GP7 keeps these on the staff, GP6 on the track
-            // Frets count from the capo, so it raises every string. shortcut: partial capos are ignored.
+            // Frets count from the capo, so it raises every string. A partial capo changes nothing: Guitar Pro writes
+            // absolute frets for the strings under it (its own docs say partial-capo frets are absolute).
             val capo = staff.prop("CapoFret")?.text("Fret")?.toIntOrNull() ?: 0
             val tuning = ids(staff.prop("Tuning")?.text("Pitches")).map { it + capo }
             fun pitch(n: Element): Int? {

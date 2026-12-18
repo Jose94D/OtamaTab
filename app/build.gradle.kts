@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -11,8 +13,8 @@ android {
         applicationId = "com.otamatab"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.1.7"
+        versionCode = 9
+        versionName = "0.1.8"
     }
 
     compileOptions {
@@ -22,13 +24,25 @@ android {
 
     buildFeatures { compose = true }
 
+    // The key that signs every release lives outside the repo; keystore.properties (gitignored) says where.
+    // Phones only accept an update signed with the same key, so that file and its keystore must be backed up.
+    val keys = rootProject.file("keystore.properties").takeIf { it.exists() }
+        ?.let { f -> Properties().apply { f.inputStream().use { load(it) } } }
+    if (keys != null) signingConfigs.create("release") {
+        storeFile = file(keys.getProperty("storeFile"))
+        storePassword = keys.getProperty("storePassword")
+        keyAlias = keys.getProperty("keyAlias")
+        keyPassword = keys.getProperty("keyPassword")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // shortcut: signed with the local debug key so it installs without a keystore; use a real release key before Google Play.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without keystore.properties the APK comes out unsigned: never silently signed with another machine's key,
+            // which phones would refuse as an update.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 }

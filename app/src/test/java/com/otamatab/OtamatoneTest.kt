@@ -25,6 +25,9 @@ class OtamatoneTest {
         assert(msg.startsWith("// OtamaTab · Prueba · 90 BPM"))
         assert("1 = " in msg)
         assertEquals(r.tokens, Otamatone.convert(msg).tokens)
+        assertEquals(90 to 1, Otamatone.sharedTempo(msg))
+        assertEquals(94 to 4, Otamatone.sharedTempo(Otamatone.shareText("A · B", 94, r, guitar, perBeat = 4)))
+        assertEquals(null, Otamatone.sharedTempo(guitar))
     }
 
     @Test

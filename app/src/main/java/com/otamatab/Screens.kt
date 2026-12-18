@@ -435,7 +435,7 @@ fun TabScreen(
                 }
                 ToyButton("Modo práctica", { practice = true }, Modifier.fillMaxWidth(), height = 56.dp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val msg = { Otamatone.shareText(name, bpm, r, text) }
+                    val msg = { Otamatone.shareText(name, bpm, r, text, perBeat) }
                     ToyButton("Compartir", {
                         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
                             .putExtra(Intent.EXTRA_SUBJECT, "OtamaTab · ${name.ifBlank { "Mi tab" }}").putExtra(Intent.EXTRA_TEXT, msg())
@@ -514,8 +514,30 @@ fun TabScreen(
 fun MisTabsScreen(
     saved: Map<String, String>, low: Int, high: Int, tempoOf: (String) -> Int, dateOf: (String) -> Long,
     onOpen: (String, String) -> Unit, onNew: () -> Unit, onDelete: (String) -> Unit,
+    onBackup: () -> String, onRestore: (json: String) -> Int,
 ) {
     var confirm by remember { mutableStateOf<String?>(null) }
+    var told by remember { mutableStateOf<Pair<String, String>?>(null) }  // (title, message) after a backup or restore
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val backup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val json = onBackup()
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)!!.use { it.write(json.toByteArray()) } } }
+                .onSuccess { told = "Listo" to "Guardé ${saved.size} ${if (saved.size == 1) "tab" else "tabs"} en el respaldo." }
+                .onFailure { told = "Ups" to "No pude guardar el respaldo." }
+        }
+    }
+    val restore = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)!!.use { String(it.readBytes()) } } }
+                .mapCatching { onRestore(it) }
+                .onSuccess { told = "Listo" to "Recuperé $it ${if (it == 1) "tab" else "tabs"}." }
+                .onFailure { told = "Ups" to ((it as? IllegalArgumentException)?.message ?: "No pude abrir ese archivo.") }
+        }
+    }
     var query by rememberSaveable { mutableStateOf("") }
     var byName by rememberSaveable { mutableStateOf(false) }  // false = most recently saved first
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -575,6 +597,11 @@ fun MisTabsScreen(
                     Box(Modifier.size(44.dp).background(Yellow, CircleShape).border(2.dp, Navy, CircleShape), contentAlignment = Alignment.Center) { SvgIcon(Icons.CHEVRON, Navy, 18.dp, stroke = 3f) }
                 }
             }
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (saved.isNotEmpty()) ToyButton("Respaldar", { backup.launch("OtamaTab-respaldo-${java.time.LocalDate.now()}.json") }, Modifier.weight(1f), bg = Color.White, height = 48.dp)
+                ToyButton("Restaurar", { restore.launch(arrayOf("*/*")) }, Modifier.weight(1f), bg = Color.White, height = 48.dp)
+            }
+            Text("Respaldar guarda todas tus tabs en un archivo; Restaurar las recupera en este u otro teléfono.", Modifier.fillMaxWidth(), style = Body.copy(fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center))
             if (saved.isNotEmpty()) Text("Mantén presionada una tab para borrarla.", Modifier.fillMaxWidth().padding(top = 8.dp), style = Body.copy(fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center))
         }
     }
@@ -585,6 +612,14 @@ fun MisTabsScreen(
             text = { Text("No se puede deshacer.") },
             confirmButton = { TextButton(onClick = { onDelete(n); confirm = null }) { Text("Borrar") } },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } },
+        )
+    }
+    told?.let { (title, msg) ->
+        AlertDialog(
+            onDismissRequest = { told = null },
+            title = { Text(title) },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { told = null }) { Text("Entendido") } },
         )
     }
 }

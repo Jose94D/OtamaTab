@@ -79,13 +79,20 @@ object Otamatone {
      * The message for "Compartir" / "Exportar": the Otamatone tab and its marks for people, then the guitar tab.
      * Everything but the guitar tab is a // comment, so the whole message can be pasted back into OtamaTab.
      */
-    fun shareText(title: String, bpm: Int, r: Result, guitar: String): String = buildString {
-        appendLine("// OtamaTab · ${title.ifBlank { "Mi tab" }} · $bpm BPM")
+    fun shareText(title: String, bpm: Int, r: Result, guitar: String, perBeat: Int = 1): String = buildString {
+        appendLine("// OtamaTab · ${title.ifBlank { "Mi tab" }} · $bpm BPM" + if (perBeat > 1) " · $perBeat casillas por pulso" else "")
         appendLine("// Marcas: " + r.marks.mapIndexed { i, m -> "${i + 1} = ${noteName(m)}" }.joinToString(" · "))
         appendLine("// Tab para Otamatone:")
         r.tab.trim().lines().forEach { appendLine("// $it") }
         appendLine("// Tab de guitarra (pega este mensaje entero en OtamaTab para abrirla):")
         append(guitar.trim())
+    }
+
+    private val SHARED = Regex("""^// OtamaTab · .* · (\d+) BPM(?: · (\d+) casillas por pulso)?$""", RegexOption.MULTILINE)
+
+    /** The (BPM, slots per beat) written in the header of a shared tab, or null when the text has none. */
+    fun sharedTempo(text: String): Pair<Int, Int>? = SHARED.find(text)?.let { m ->
+        m.groupValues[1].toInt().coerceIn(30, 300) to (m.groupValues[2].toIntOrNull() ?: 1).coerceIn(1, 8)
     }
 
     /**

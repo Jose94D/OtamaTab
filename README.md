@@ -38,7 +38,7 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 
 - **Tab:** pegas o importas la tablatura y aparece la tab para Otamatone, con las marcas del tallo, la nota que suena resaltada y la vista en filas o en una sola línea.
 - **Compartir:** manda la tab como texto por cualquier app (WhatsApp, correo, Drive…), con las marcas, la tab para Otamatone y la de guitarra para pegarla en OtamaTab.
-- **Mis tabs:** buscador por nombre, orden por recientes o alfabético, y en cada tarjeta las marcas, el rango y el tempo.
+- **Mis tabs:** buscador por nombre, orden por recientes o alfabético, en cada tarjeta las marcas, el rango y el tempo, y respaldo de todas las tabs en un archivo.
 - **Afinador y Calibrar:** escuchan el Otamatone por el micrófono para afinarlo y para medir dónde cae cada nota en tu tallo.
 - **Modo práctica:** pantalla horizontal con el tallo acostado, una parte a la vez y los controles a mano.
 - **Interfaz:** Material 3 con colores y caras de Otamatone, fuentes redondeadas Nunito y Zen Maru Gothic incluidas en la app.
@@ -54,15 +54,14 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 - **Practicar por partes:** partes de 4 compases o por sección, bucle, velocidad 50/75/100%, tempo ajustable, cuenta de entrada, metrónomo y opción de silenciar la melodía para tocar encima.
 - **Tocar yo:** la tab espera a que toques cada nota en el Otamatone y avanza cuando la oye.
 - **Transponer** de a un semitono desde la pantalla.
-- **Guardar** tabs con su tempo, buscarlas y ordenarlas.
-- **Compartir** la tab como texto (incluye la guitarra, así quien la recibe puede pegarla en la app) o **exportarla** a un `.txt`.
+- **Guardar** tabs con su tempo, buscarlas y ordenarlas, y **respaldarlas** en un archivo para recuperarlas en otro teléfono.
+- **Compartir** la tab como texto (incluye la guitarra, así quien la recibe puede pegarla en la app, con su tempo) o **exportarla** a un `.txt`.
 - **Canciones largas:** la tab solo dibuja lo que se ve y el audio se envía de a poco, así que temas de cientos de compases siguen fluidos.
 
 **Próximos pasos:**
 
 - Probar el sonido y "Tocar yo" en un celular real.
 - Compartir directo desde Mis tabs.
-- Recuperar el tempo al pegar una tab compartida.
 
 ## Privacidad
 

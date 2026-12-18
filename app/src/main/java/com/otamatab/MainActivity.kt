@@ -100,6 +100,30 @@ private class Store(context: Context) {
     fun deleteTab(name: String) { edit("tabs") { it.remove(name) }; edit("tempos") { it.remove(name) }; edit("dates") { it.remove(name) } }
     /** When a tab was last saved (0 for tabs saved before dates were kept). */
     fun dateOf(name: String): Long = JSONObject(p.getString("dates", "{}")!!).optLong(name, 0)
+    /** Every saved tab with its tempo and date, as one file for "Respaldar". */
+    fun backup(): String = JSONObject().put("otamatab", 1)
+        .put("tabs", obj("tabs")).put("tempos", obj("tempos")).put("dates", obj("dates")).toString(2)
+
+    /** Adds the tabs of a backup file (a tab with the same name is replaced) and returns how many. */
+    fun restore(json: String): Int {
+        val o = runCatching { JSONObject(json) }.getOrNull()
+        val tabs = o?.optJSONObject("tabs")
+        require(o != null && o.has("otamatab") && tabs != null) { "Ese archivo no es un respaldo de OtamaTab." }
+        val tempos = o.optJSONObject("tempos") ?: JSONObject()
+        val dates = o.optJSONObject("dates") ?: JSONObject()
+        val names = tabs.keys().asSequence().filter { it.isNotBlank() && tabs.opt(it) is String }.toList()
+        edit("tabs") { t -> names.forEach { t.put(it, tabs.getString(it)) } }
+        edit("tempos") { t ->
+            names.forEach { n ->
+                // A broken tempo would crash Mis tabs later, so only a sane one is kept.
+                val a = tempos.optJSONArray(n)?.takeIf { it.length() == 2 && it.optInt(0) in 10..400 && it.optInt(1) in 1..8 }
+                if (a != null) t.put(n, a) else t.remove(n)
+            }
+        }
+        edit("dates") { t -> names.forEach { t.put(it, dates.optLong(it, 0)) } }
+        return names.size
+    }
+    private fun obj(key: String) = JSONObject(p.getString(key, "{}")!!)
     private fun edit(key: String, f: (JSONObject) -> Unit) {
         val o = JSONObject(p.getString(key, "{}")!!)
         f(o)
@@ -126,7 +150,12 @@ private fun App() {
         Box(Modifier.weight(1f)) {
             when (screen) {
                 Screen.Tab -> TabScreen(
-                    text, { text = it; store.current = it }, result, low, high, name,
+                    text, {
+                        // Pasting a shared tab brings its tempo; typing in it afterwards leaves the BPM alone.
+                        val shared = Otamatone.sharedTempo(it)
+                        if (shared != null && shared != Otamatone.sharedTempo(text)) setTempo(shared)
+                        text = it; store.current = it
+                    }, result, low, high, name,
                     onSave = { n -> store.saveTab(n, text, tempo); saved = store.tabs(); name = n },
                     onRange = { screen = Screen.Calibrar },
                     onImport = { t, n -> text = t; store.current = t; name = n },
@@ -137,6 +166,8 @@ private fun App() {
                     onOpen = { n, t -> text = t; store.current = t; name = n; setTempo(store.tempoOf(n)); screen = Screen.Tab },
                     onNew = { text = ""; store.current = ""; name = ""; setTempo(100 to 1); screen = Screen.Tab },
                     onDelete = { store.deleteTab(it); saved = store.tabs() },
+                    onBackup = store::backup,
+                    onRestore = { json -> store.restore(json).also { saved = store.tabs() } },
                 )
                 Screen.Afinador -> AfinadorScreen(result.getOrNull()?.marks)
                 Screen.Calibrar -> CalibrarScreen(low, high) { l, h ->

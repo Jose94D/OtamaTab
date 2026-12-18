@@ -1,7 +1,7 @@
 # Manual de usuario
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.1 · Android 8.0 o superior
+Versión del documento: diciembre de 2026 · app 0.1.2 · Android 8.0 o superior
 
 Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
 
@@ -46,7 +46,7 @@ La app tiene cuatro pantallas en el menú de abajo:
 2. Ábrelo. La primera vez Android pide permitir "instalar apps desconocidas" para el navegador o la app de archivos: acéptalo y vuelve atrás.
 3. Presiona **Instalar**.
 
-**Para actualizar**, instala el `.apk` nuevo encima del anterior: tus tabs, tempos y calibración se conservan. No desinstales la app antes, porque desinstalar borra todo lo guardado.
+**Para actualizar**, instala el `.apk` nuevo encima del anterior: tus tabs, tempos y calibración se conservan. No desinstales la app antes, porque desinstalar borra todo lo guardado. Si vas a desinstalarla o cambiar de teléfono, primero haz un respaldo (ver [Guardar y Mis tabs](#10-guardar-y-mis-tabs)).
 
 ## 3. Antes de empezar: calibrar y marcar el tallo
 
@@ -190,6 +190,7 @@ Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada 
   - Toca una tarjeta para abrirla en Tab.
   - **Mantén presionada** una tarjeta para borrarla (se pide confirmación y no se puede deshacer).
   - **Nueva** abre una tab vacía.
+- **Respaldar** guarda todas tus tabs, con su tempo, en un archivo `.json` donde elijas (Descargas, Drive…). **Restaurar** abre ese archivo y vuelve a agregar las tabs, en este u otro teléfono. Si ya tienes una tab con el mismo nombre, se reemplaza por la del respaldo; las demás no se tocan.
 
 <br clear="right">
 
@@ -202,7 +203,7 @@ Debajo del Modo práctica están:
 - **Compartir:** manda la tab como texto por WhatsApp, correo, Drive o cualquier app. El mensaje lleva el nombre, el tempo, las marcas, la tab para Otamatone y, al final, la tab de guitarra.
 - **Exportar .txt:** guarda ese mismo texto como archivo en el teléfono.
 
-**Quien recibe el mensaje puede pegarlo completo** en el cuadro de la pantalla Tab: la app ignora las líneas que empiezan con `//` y abre la canción. El tempo no se recupera solo; ajústalo con BPM.
+**Quien recibe el mensaje puede pegarlo completo** en el cuadro de la pantalla Tab: la app ignora las líneas que empiezan con `//`, abre la canción y toma el tempo que trae el mensaje.
 
 <br clear="right">
 
@@ -234,4 +235,4 @@ Sirve para cualquier instrumento sin trastes al que le pegues marcas, pero la ca
 - La app no usa internet, no tiene cuentas y no manda datos a ningún lado.
 - El micrófono solo se usa en Afinador, Calibrar y Tocar yo. El sonido se analiza al momento y nunca se graba.
 - Los archivos de Guitar Pro se abren con el selector de archivos de Android: la app solo ve el archivo que eliges.
-- Tus tabs y tu calibración se guardan dentro del teléfono y se borran si desinstalas la app.
+- Tus tabs y tu calibración se guardan dentro del teléfono y se borran si desinstalas la app. El respaldo es un archivo que guardas tú, donde elijas.

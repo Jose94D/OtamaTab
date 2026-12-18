@@ -12,20 +12,22 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 
 <!-- Sin tabla: en una tabla GitHub ajusta cada columna al texto y las imágenes quedan de distinto tamaño. -->
 <p align="center">
-  <img src="docs/capturas/tab.png" width="280" alt="Pantalla Tab: la tab de guitarra, las partes de 4 compases y las marcas del tallo de Re4 a Mi5 con el control de tono">
-  <img src="docs/capturas/importar.png" width="280" alt="Importar un Guitar Pro: elegir el instrumento (Lead, Rhythm, Bass, Keyboard) y si en los acordes se toca la nota aguda o la grave">
-  <img src="docs/capturas/tocar-yo.png" width="280" alt="Tocar yo: la tab espera a que toques cada nota en el Otamatone">
+  <img src="docs/capturas/tab.png" width="210" alt="Pantalla Tab: la tab de guitarra, las partes de 4 compases y las marcas del tallo de Re4 a Mi5 con el control de tono">
+  <img src="docs/capturas/importar.png" width="210" alt="Importar un Guitar Pro: elegir el instrumento (Lead, Rhythm, Bass, Keyboard) y si en los acordes se toca la nota aguda o la grave">
+  <img src="docs/capturas/tocar-yo.png" width="210" alt="Tocar yo: la tab espera a que toques cada nota en el Otamatone">
+  <img src="docs/capturas/compartir.png" width="210" alt="Compartir: el menú de Android con el texto de la tab, las marcas y la tab para Otamatone">
 </p>
 <p align="center">
-  <img src="docs/capturas/mis-tabs.png" width="280" alt="Mis tabs con el buscador, el orden Recientes o A–Z y una tab con sus marcas, rango y tempo">
-  <img src="docs/capturas/afinador.png" width="280" alt="Afinador: objetivo Do5 en la marca 1, con el medidor de grave a agudo">
-  <img src="docs/capturas/calibrar.png" width="280" alt="Calibrar: medir con el micrófono la nota de cada marca del tallo">
+  <img src="docs/capturas/mis-tabs.png" width="210" alt="Mis tabs con el buscador, el orden Recientes o A–Z y una tab con sus marcas, rango y tempo">
+  <img src="docs/capturas/afinador.png" width="210" alt="Afinador: objetivo Do5 en la marca 1, con el medidor de grave a agudo">
+  <img src="docs/capturas/calibrar.png" width="210" alt="Calibrar: medir con el micrófono la nota de cada marca del tallo">
 </p>
 <p align="center">
   <img src="docs/capturas/modo-practica.png" width="700" alt="Modo práctica en horizontal: el tallo con la marca que suena, la parte 2 de 3 y los controles de tempo, bucle y velocidad">
 </p>
 
 - **Tab:** pegas o importas la tablatura y aparece la tab para Otamatone, con las marcas del tallo, la nota que suena resaltada y la vista en filas o en una sola línea.
+- **Compartir:** manda la tab como texto por cualquier app (WhatsApp, correo, Drive…), con las marcas, la tab para Otamatone y la de guitarra para pegarla en OtamaTab.
 - **Mis tabs:** buscador por nombre, orden por recientes o alfabético, y en cada tarjeta las marcas, el rango y el tempo.
 - **Afinador y Calibrar:** escuchan el Otamatone por el micrófono para afinarlo y para medir dónde cae cada nota en tu tallo.
 - **Modo práctica:** pantalla horizontal con el tallo acostado, una parte a la vez y los controles a mano.

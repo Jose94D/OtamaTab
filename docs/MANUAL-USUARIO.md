@@ -1,7 +1,7 @@
 # Manual de usuario
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.6 · Android 8.0 o superior
+Versión del documento: diciembre de 2026 · app 0.1.7 · Android 8.0 o superior
 
 Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
 
@@ -46,7 +46,15 @@ La app tiene cuatro pantallas en el menú de abajo:
 2. Ábrelo. La primera vez Android pide permitir "instalar apps desconocidas" para el navegador o la app de archivos: acéptalo y vuelve atrás.
 3. Presiona **Instalar**.
 
-**Para actualizar**, instala el `.apk` nuevo encima del anterior: tus tabs, tempos y calibración se conservan. No desinstales la app antes, porque desinstalar borra todo lo guardado. Si vas a desinstalarla o cambiar de teléfono, primero haz un respaldo (ver [Guardar y Mis tabs](#10-guardar-y-mis-tabs)).
+**Para actualizar**, no hace falta volver a GitHub. Al abrir la app, si hay una versión nueva aparece el aviso **"Hay una versión nueva"**:
+
+1. Presiona **Actualizar**. La app descarga la versión nueva.
+2. La primera vez Android dice que no puede instalar apps de este origen: toca **Configuración**, activa **Permitir de esta fuente** y vuelve atrás.
+3. Presiona **Actualizar** en el aviso de Android. Si aparece Google Play Protect, es porque la app no viene de Play Store: elige **Más detalles → Instalar sin analizar** o deja que la analice.
+
+**Más tarde** cierra el aviso; vuelve a aparecer la próxima vez que abras la app. Sin internet no aparece nada.
+
+También puedes actualizar a mano, instalando el `.apk` nuevo encima del anterior: tus tabs, tempos y calibración se conservan. No desinstales la app antes, porque desinstalar borra todo lo guardado. Si vas a desinstalarla o cambiar de teléfono, primero haz un respaldo (ver [Guardar y Mis tabs](#10-guardar-y-mis-tabs)).
 
 ## 3. Antes de empezar: calibrar y marcar el tallo
 
@@ -211,7 +219,7 @@ Debajo del Modo práctica están los botones siguientes. También puedes compart
 ## 12. Preguntas frecuentes
 
 **¿Necesito internet?**
-No. Solo para descargar la app.
+No. Solo para descargar la app y para el aviso de versión nueva.
 
 **¿Por qué la canción suena en otra octava que la original?**
 La app mueve la melodía por octavas completas para que quede en el centro de lo que tu Otamatone alcanza. Sigue siendo la misma canción en el mismo tono.
@@ -233,7 +241,7 @@ Sirve para cualquier instrumento sin trastes al que le pegues marcas, pero la ca
 
 ## 13. Privacidad
 
-- La app no usa internet, no tiene cuentas y no manda datos a ningún lado.
+- La app no tiene cuentas y no manda datos tuyos a ningún lado. Internet solo se usa para preguntarle a GitHub si hay una versión nueva y para descargarla si aceptas.
 - El micrófono solo se usa en Afinador, Calibrar y Tocar yo. El sonido se analiza al momento y nunca se graba.
 - Los archivos de Guitar Pro se abren con el selector de archivos de Android: la app solo ve el archivo que eliges.
 - Tus tabs y tu calibración se guardan dentro del teléfono y se borran si desinstalas la app. El respaldo es un archivo que guardas tú, donde elijas.

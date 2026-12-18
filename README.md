@@ -4,7 +4,7 @@
 
 App Android que convierte tablaturas de guitarra y archivos de **Guitar Pro** en tabs para **Otamatone**: cada nota pasa a ser una marca numerada en el tallo, ya calibrada para tu instrumento. Escuchas cómo suena, practicas por partes y la app te sigue con el micrófono mientras tocas.
 
-Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet. Las tabs, el tempo y la calibración se guardan en el dispositivo.
+Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y la calibración se guardan en el dispositivo. Internet solo se usa para avisar cuando hay una versión nueva y descargarla.
 
 > Para usar la app, el punto de partida es el [Manual de usuario](docs/MANUAL-USUARIO.md). Para trabajar en el código, el [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md).
 
@@ -39,6 +39,7 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 - **Tab:** pegas o importas la tablatura y aparece la tab para Otamatone, con las marcas del tallo, la nota que suena resaltada y la vista en filas o en una sola línea.
 - **Compartir:** manda la tab como texto por cualquier app (WhatsApp, correo, Drive…), con las marcas, la tab para Otamatone y la de guitarra para pegarla en OtamaTab.
 - **Mis tabs:** buscador por nombre (sin importar acentos ni mayúsculas), orden por recientes o alfabético, en cada tarjeta las marcas, el rango, el tempo y un botón para compartirla, y respaldo de todas las tabs en un archivo.
+- **Actualizaciones:** al abrir la app avisa si hay una versión nueva en GitHub, y con un botón la descarga e instala.
 - **Afinador y Calibrar:** escuchan el Otamatone por el micrófono para afinarlo y para medir dónde cae cada nota en tu tallo.
 - **Modo práctica:** pantalla horizontal con el tallo acostado, una parte a la vez y los controles a mano.
 - **Interfaz:** Material 3 con colores y caras de Otamatone, fuentes redondeadas Nunito y Zen Maru Gothic incluidas en la app.
@@ -65,7 +66,7 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 ## Privacidad
 
 - El micrófono solo se usa en Afinador, Calibrar y Tocar yo, y el audio se analiza al momento: nunca se graba ni sale del teléfono.
-- La app no pide permiso de internet.
+- Internet solo se usa al abrir la app, para preguntarle a GitHub si hay una versión nueva, y para descargarla si aceptas. No se envía ningún dato tuyo.
 - Los archivos de Guitar Pro se leen con el selector de archivos de Android: la app solo ve el archivo que eliges.
 
 ## Tecnología

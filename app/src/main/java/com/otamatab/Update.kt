@@ -1,0 +1,119 @@
+package com.otamatab
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** New versions are GitHub releases: the tag is the version and OtamaTab.apk is attached. */
+object Update {
+    private const val LATEST = "https://api.github.com/repos/Jose94D/OtamaTab/releases/latest"
+
+    /** True when [tag] ("v0.1.7") is a later version than [current] ("0.1.6"). */
+    fun newer(tag: String, current: String): Boolean {
+        fun parts(v: String) = v.trimStart('v', 'V').split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        val a = parts(tag); val b = parts(current)
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val d = a.getOrElse(i) { 0 } - b.getOrElse(i) { 0 }
+            if (d != 0) return d > 0
+        }
+        return false
+    }
+
+    /** (version, APK link) of the latest release when it is newer than this app; null otherwise or offline. */
+    fun check(current: String): Pair<String, String>? = runCatching {
+        val o = JSONObject(open(LATEST).inputStream.bufferedReader().use { it.readText() })
+        val tag = o.getString("tag_name")
+        val assets = o.getJSONArray("assets")
+        val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
+            .first { it.getString("name").endsWith(".apk") }.getString("browser_download_url")
+        if (newer(tag, current)) tag.trimStart('v') to apk else null
+    }.getOrNull()
+
+    /** Downloads the APK to [to], reporting progress 0..1. */
+    fun download(url: String, to: File, onProgress: (Float) -> Unit) {
+        val c = open(url)  // GitHub answers with a redirect to its file host, which HttpURLConnection follows.
+        val total = c.contentLengthLong
+        to.parentFile!!.mkdirs()
+        c.inputStream.use { input ->
+            to.outputStream().use { out ->
+                val buf = ByteArray(64 * 1024)
+                var done = 0L
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    out.write(buf, 0, n); done += n
+                    if (total > 0) onProgress(done.toFloat() / total)
+                }
+            }
+        }
+    }
+
+    /** Opens Android's installer; the first time it asks to allow installs from OtamaTab. */
+    fun install(context: Context, apk: File) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", apk)
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
+    private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 10_000; readTimeout = 20_000
+        if (responseCode !in 200..299) error("HTTP $responseCode")
+    }
+}
+
+/** On start, asks GitHub for a newer version and offers to download and install it. */
+@Composable
+fun UpdateCheck() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var found by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var progress by remember { mutableStateOf<Float?>(null) }  // null until the download starts
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: return@LaunchedEffect
+        found = withContext(Dispatchers.IO) { Update.check(current) }
+    }
+    val (version, url) = found ?: return
+    AlertDialog(
+        onDismissRequest = { if (progress == null) found = null },
+        title = { Text("Hay una versión nueva") },
+        text = {
+            Text(
+                when {
+                    failed -> "No pude descargar la versión $version. Revisa tu conexión e inténtalo de nuevo."
+                    progress != null -> "Descargando la versión $version… ${(progress!! * 100).toInt()}%"
+                    else -> "OtamaTab $version ya está disponible. Al actualizar, tus tabs y tu calibración se mantienen."
+                }
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = progress == null || failed, onClick = {
+                failed = false; progress = 0f
+                scope.launch {
+                    val apk = File(context.cacheDir, "update/OtamaTab.apk")
+                    val ok = withContext(Dispatchers.IO) {
+                        runCatching { Update.download(url, apk) { p -> progress = p } }.isSuccess
+                    }
+                    if (ok) { found = null; progress = null; Update.install(context, apk) } else failed = true
+                }
+            }) { Text(if (failed) "Reintentar" else "Actualizar") }
+        },
+        dismissButton = {
+            TextButton(enabled = progress == null || failed, onClick = { found = null; progress = null }) { Text("Más tarde") }
+        },
+    )
+}

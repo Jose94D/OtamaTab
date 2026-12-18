@@ -1,7 +1,7 @@
 # Manual del desarrollador
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.6 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
+Versión del documento: diciembre de 2026 · app 0.1.7 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
 
 Este manual explica cómo está construida la app, por qué se tomaron sus decisiones técnicas y cómo trabajar en ella con seguridad: compilarla, entender sus flujos, probarla, publicarla y extenderla. Complementa al [README](../README.md), que presenta el producto, y al [Manual de usuario](MANUAL-USUARIO.md), que explica cómo se usa.
 
@@ -39,7 +39,7 @@ OtamaTab toma una melodía escrita para guitarra (a mano o desde un archivo de G
 - **Mis tabs:** tabs guardadas con su tempo, con buscador y orden.
 - **Afinador y Calibrar:** escuchan el Otamatone para pegar las marcas en el lugar correcto y para medir el rango real del instrumento.
 
-Todo ocurre **dentro del teléfono**: no hay servidor, cuentas ni permiso de internet. El único permiso es el micrófono, y el audio se analiza al momento sin grabarse.
+Todo ocurre **dentro del teléfono**: no hay servidor ni cuentas. El micrófono se analiza al momento sin grabarse. Internet solo se usa para buscar una versión nueva en GitHub (ver 7.9).
 
 ## 2. Arquitectura
 
@@ -145,6 +145,7 @@ app/src/main/java/com/otamatab/
 ├── Otamatone.kt      object Otamatone: parse, convert, parts, timeline, synth, withClicks,
 │                     Follow, detectPitch, shareText, transpose
 ├── GuitarPro.kt      object GuitarPro: read() y los lectores GP3–5, GP6 (.gpx) y GP7/8 (.gp)
+├── Update.kt         object Update (newer, check, download, install) y el diálogo UpdateCheck
 ├── Art.kt            Face (caras), tallo, StemMarks (vertical), StemLine (horizontal), MarkDot,
 │                     CalibStem y Gauge (medidor del afinador)
 └── Style.kt          Colores, colores de las marcas, fuentes, fondo de puntos, toyCard, ToyButton,
@@ -153,7 +154,8 @@ app/src/main/res/font/       Nunito y Zen Maru Gothic
 app/src/main/assets/licenses Licencias de las fuentes
 app/src/test/java/com/otamatab/
 ├── OtamatoneTest.kt  Conversión, partes, seguimiento, sintetizador, clics, compartir y transponer
-└── GuitarProTest.kt  Los tres formatos, voces, acordes, tempo, secciones y cejilla
+├── GuitarProTest.kt  Los tres formatos, voces, acordes, tempo, secciones y cejilla
+└── UpdateTest.kt     Comparación de versiones
 app/src/test/resources/gp/   Archivos de Guitar Pro de prueba (origen en SOURCES.txt)
 docs/                        Manuales, banner, capturas y el script del banner
 ```
@@ -232,6 +234,12 @@ En Mis tabs, "Respaldar" escribe `Store.backup()` en un archivo que el usuario e
 ```
 
 `restore` exige la clave `otamatab` y un objeto `tabs`; si faltan, lanza *"Ese archivo no es un respaldo de OtamaTab."*. Agrega las tabs encima de las existentes (mismo nombre = se reemplaza) y descarta tempos fuera de rango, porque uno roto haría fallar Mis tabs al mostrarlo.
+
+### 7.9 Buscar actualizaciones (`Update`)
+
+Al abrir la app, `UpdateCheck()` pide `api.github.com/repos/Jose94D/OtamaTab/releases/latest` y compara su `tag_name` con el `versionName` instalado (`Update.newer`, número por número, así `0.1.10` > `0.1.9`). Si es más nueva, muestra el diálogo. "Actualizar" descarga el primer `.apk` adjunto a `cacheDir/update/` y lo abre con `ACTION_VIEW` a través de un `FileProvider` (`res/xml/files.xml` solo expone esa carpeta). Android pide el permiso de instalar desde OtamaTab (`REQUEST_INSTALL_PACKAGES`) y confirma la actualización. Sin conexión o con cualquier error, el chequeo no muestra nada.
+
+Depende de que cada release tenga la etiqueta `vX.Y.Z` y el APK adjunto, y de que el APK esté firmado con la misma llave que la versión instalada (ver la nota de firma en 13).
 
 ## 8. Lector de Guitar Pro
 
@@ -337,6 +345,7 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 ### 12.2 Qué cubren
 
 - **`OtamatoneTest` (14):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, y búsqueda sin acentos (`plain`).
+- **`UpdateTest` (1):** que `newer` compare las versiones como números y no como texto.
 - **`GuitarProTest` (12):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos parejos en una grilla de 3, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos).
 
 Los archivos de `app/src/test/resources/gp/` vienen de los datos de prueba de alphaTab; el detalle está en `SOURCES.txt`.
@@ -356,7 +365,7 @@ Los resultados quedan en `app/build/test-results/testDebugUnitTest/` y el inform
 2. Corre las pruebas y compila: `./gradlew testDebugUnitTest assembleRelease`.
 3. Instala `app-release.apk` en un emulador o teléfono y revisa al menos: importar un Guitar Pro, escuchar y abrir las cuatro pantallas. R8 puede romper código que use reflexión.
 4. Haz commit y push.
-5. En GitHub: *Releases → Draft a new release*, etiqueta `vX.Y.Z`, notas en español y el APK renombrado a `OtamaTab.apk`. El README enlaza a `releases/latest`.
+5. En GitHub: *Releases → Draft a new release*, etiqueta `vX.Y.Z`, notas en español y el APK renombrado a `OtamaTab.apk`. El README enlaza a `releases/latest`, y las apps instaladas ven la nueva versión en ese mismo enlace la próxima vez que se abren: no publiques como *latest* un release sin el APK.
 
 > **Firma:** la versión release se firma con la llave de depuración de la máquina que compila (`signingConfig = signingConfigs.getByName("debug")`). Sirve para instalar desde GitHub, pero cada computador tiene su propia llave: un APK compilado en otra máquina **no se instala encima** del anterior sin desinstalar. Antes de Google Play hace falta una llave propia guardada fuera del repositorio.
 

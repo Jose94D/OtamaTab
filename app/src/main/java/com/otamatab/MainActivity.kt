@@ -178,6 +178,7 @@ private fun App() {
         }
         Menu(screen) { screen = it }
     }
+    UpdateCheck()
 }
 
 /** Mic permission state plus a button-friendly way to ask for it. */

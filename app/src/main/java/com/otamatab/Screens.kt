@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -397,7 +398,7 @@ fun TabScreen(
                         val lineOf = remember(lines) { IntArray(toks.size).also { a -> lines.forEachIndexed { li, l -> l.forEach { a[it] = li } } } }
                         val at = sounding?.let { lineOf[it] } ?: -1
                         LaunchedEffect(at) { if (at >= 0) state.animateScrollToItem((at - 1).coerceAtLeast(0)) }
-                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 340.dp), state, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 340.dp), state, contentPadding = PaddingValues(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(lines) { _, line ->
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                                     line.forEach { Cell(it) }

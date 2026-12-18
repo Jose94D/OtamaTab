@@ -12,7 +12,7 @@ Funciona **100% dentro del teléfono**: sin servidor, sin cuentas y sin internet
 
 <!-- Sin tabla: en una tabla GitHub ajusta cada columna al texto y las imágenes quedan de distinto tamaño. -->
 <p align="center">
-  <img src="docs/capturas/tab.png" width="210" alt="Pantalla Tab: la tab de guitarra, las partes de 4 compases y las marcas del tallo de Re4 a Mi5 con el control de tono">
+  <img src="docs/capturas/tab.png" width="210" alt="Pantalla Tab: la tab para Otamatone en filas con las secciones Verso, Coro y Final, la marca 5 resaltada mientras suena, y los controles de tempo, bucle, metrónomo, melodía, velocidad y Tocar yo">
   <img src="docs/capturas/importar.png" width="210" alt="Importar un Guitar Pro: elegir el instrumento (Lead, Rhythm, Bass, Keyboard) y si en los acordes se toca la nota aguda o la grave">
   <img src="docs/capturas/tocar-yo.png" width="210" alt="Tocar yo: la tab espera a que toques cada nota en el Otamatone">
   <img src="docs/capturas/compartir.png" width="210" alt="Compartir: el menú de Android con el texto de la tab, las marcas y la tab para Otamatone">

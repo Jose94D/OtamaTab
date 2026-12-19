@@ -33,7 +33,7 @@ OtamaTab toma una melodía de guitarra y te dice **dónde pegar marcas en el tal
 
 Al abrirla, una animación corta arma el Otamatone y canta; tócala para saltarla.
 
-La app tiene cuatro pantallas en el menú de abajo:
+La app tiene cinco pantallas en el menú de abajo:
 
 | Pantalla | Para qué sirve |
 |---|---|
@@ -41,6 +41,7 @@ La app tiene cuatro pantallas en el menú de abajo:
 | **Mis tabs** | Las canciones que guardaste |
 | **Afinador** | Encontrar en el tallo el lugar exacto de cada marca |
 | **Calibrar** | Decirle a la app qué notas alcanza tu Otamatone |
+| **Acerca** | Ver la versión, buscar una más nueva y abrir el repositorio |
 
 **Tema e idioma.** La app sigue al teléfono: si tiene el tema oscuro activado, se ve oscura; si está en español, sale en español, y en cualquier otro idioma sale en inglés, con las notas como C, D, E en vez de Do, Re, Mi. Desde Android 13 puedes elegir el idioma solo para OtamaTab en Ajustes → Apps → OtamaTab → Idioma. Las tabs compartidas sirven entre teléfonos en español y en inglés.
 
@@ -57,6 +58,8 @@ La app tiene cuatro pantallas en el menú de abajo:
 3. Presiona **Actualizar** en el aviso de Android. Si aparece Google Play Protect, es porque la app no viene de Play Store: elige **Más detalles → Instalar sin analizar** o deja que la analice.
 
 **Más tarde** cierra el aviso y no vuelve a preguntar por esa versión durante un día. Si sale otra versión más nueva, avisa enseguida. Sin internet no aparece nada.
+
+Para revisar cuando quieras, abre **Acerca**: muestra la versión que tienes y, si hay una más nueva, el botón **Actualizar**.
 
 También puedes actualizar a mano, instalando el `.apk` nuevo encima del anterior: tus tabs, tempos y calibración se conservan. No desinstales la app antes, porque desinstalar borra todo lo guardado. Si vas a desinstalarla o cambiar de teléfono, primero haz un respaldo (ver [Guardar y Mis tabs](#10-guardar-y-mis-tabs)).
 
@@ -196,10 +199,10 @@ Una forma de practicar: elige una parte, ponla en **Bucle** al **50%**, escúcha
 
 Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada para tocar con el teléfono apoyado:
 
-- Arriba, el tallo acostado con las marcas; la que suena se agranda.
-- Al centro, la parte actual. Cambia de parte con **‹** y **›** junto a su nombre.
-- Abajo, los mismos controles: Escuchar, BPM, Bucle, Metrónomo, Melodía, velocidad y Tocar yo.
-- **‹** junto a "Modo práctica" vuelve a la pantalla normal.
+- En el encabezado, **‹** a la izquierda vuelve a la pantalla normal, **Tocar yo** hace que la tab te espere, y a la derecha cambias de parte con **‹** y **›**.
+- Debajo, el tallo acostado con las marcas; la que suena se agranda.
+- Al centro, la parte actual.
+- Abajo, los mismos controles: Escuchar, BPM, Bucle, Metrónomo, Melodía y velocidad.
 
 <img src="capturas/modo-practica.png" width="600" alt="Modo práctica en horizontal, con el tallo acostado arriba, la parte Coro al centro y los controles abajo">
 

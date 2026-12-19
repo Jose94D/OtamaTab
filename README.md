@@ -15,14 +15,14 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 <!-- Tira horizontal: GitHub deja deslizar de lado las tablas que no caben. Los &nbsp; bajo cada título fijan el ancho de la columna: sin ellos GitHub achica las imágenes para que la tabla quepa. -->
 <table>
   <tr>
-    <td><img src="docs/capturas/tab.png" width="230" alt="Pantalla Tab: la tab para Otamatone en filas con las secciones Verso, Coro y Final, la marca 5 resaltada mientras suena, y los controles de tempo, bucle, metrónomo, melodía, velocidad y Tocar yo"></td>
+    <td><img src="docs/capturas/tab.png" width="230" alt="Pantalla Tab: la tab para Otamatone en filas con las secciones Verso, Coro y Final, la marca 3 resaltada mientras suena, y los controles de tempo, bucle, metrónomo, melodía, velocidad y Tocar yo"></td>
     <td><img src="docs/capturas/importar.png" width="230" alt="Importar un Guitar Pro: elegir el instrumento (Lead, Rhythm, Bass, Keyboard) y si en los acordes se toca la nota aguda o la grave"></td>
     <td><img src="docs/capturas/compartir.png" width="230" alt="Compartir: el menú de Android con el texto de la tab, sus marcas y la tab para Otamatone por secciones"></td>
     <td><img src="docs/capturas/mis-tabs.png" width="230" alt="Mis tabs: buscador, orden Recientes o A–Z y tres tabs guardadas con sus marcas, rango y tempo"></td>
-    <td><img src="docs/capturas/afinador.png" width="230" alt="Afinador: marcas 1 a 6 arriba, objetivo Do5 en la marca 1 y el medidor de grave a agudo"></td>
+    <td><img src="docs/capturas/afinador.png" width="230" alt="Afinador: marcas 1 a 6 arriba, objetivo Do4 en la marca 1 y el medidor de grave a agudo"></td>
     <td><img src="docs/capturas/calibrar.png" width="230" alt="Calibrar: el tallo con las marcas de arriba y abajo, el interruptor Low, Mid o High, la nota que se oye y los ajustes de nota grave y aguda"></td>
     <td><img src="docs/capturas/modo-oscuro.png" width="230" alt="Pantalla Tab en modo oscuro: fondo azul noche, tarjetas oscuras y las mismas marcas de colores"></td>
-    <td><img src="docs/capturas/modo-practica.png" width="600" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 4 resaltada en el tallo y en la tab, Tocar yo arriba, y abajo tempo, bucle, metrónomo, melodía y velocidad"></td>
+    <td><img src="docs/capturas/modo-practica.png" width="600" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 3 resaltada en el tallo y en la tab, el encabezado con Tocar yo y el cambio de parte, y abajo tempo, bucle, metrónomo, melodía y velocidad"></td>
   </tr>
   <tr>
     <td align="center"><b>Tab</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
@@ -42,6 +42,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 - **Compartir:** manda la tab como texto por cualquier app (WhatsApp, correo, Drive…), con las marcas, la tab para Otamatone y la de guitarra para pegarla en OtamaTab.
 - **Mis tabs:** buscador por nombre (sin importar acentos ni mayúsculas), orden por recientes o alfabético, en cada tarjeta las marcas, el rango, el tempo y un botón para compartirla, y respaldo de todas las tabs en un archivo.
 - **Actualizaciones:** al abrir la app avisa si hay una versión nueva en GitHub, muestra sus novedades y con un botón la descarga e instala.
+- **Acerca de:** la versión instalada, si hay una más nueva para actualizar, el desarrollador y el enlace al repositorio.
 - **Animación de apertura:** el Otamatone se arma, canta y aparece el nombre; se salta con un toque.
 - **Afinador y Calibrar:** escuchan el Otamatone por el micrófono para afinarlo y para medir dónde cae cada nota en tu tallo.
 - **Modo práctica:** pantalla horizontal con el tallo acostado, una parte a la vez y los controles a mano.
@@ -115,7 +116,7 @@ El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Las pruebas se corr
 ```
 app/src/main/java/com/otamatab/
 ├── MainActivity.kt          Punto de entrada, navegación, almacenamiento, audio y micrófono
-├── Screens.kt               Pantallas: Tab, Mis tabs, Afinador y Calibrar
+├── Screens.kt               Pantallas: Tab, Mis tabs, Afinador, Calibrar y Acerca de
 ├── Otamatone.kt             Lector de tablaturas, conversión a marcas, partes, sintetizador, seguimiento, compartir y transponer
 ├── GuitarPro.kt             Lector de Guitar Pro 3 a 8
 ├── Art.kt                   Dibujo del Otamatone: caras, tallo y marcas

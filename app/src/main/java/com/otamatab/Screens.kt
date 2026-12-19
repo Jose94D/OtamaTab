@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -61,7 +62,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 enum class Screen(private val es: String, private val en: String, val icon: String) {
-    Tab("Tab", "Tab", Icons.NOTE), Mis("Mis tabs", "My tabs", Icons.BOOKMARK), Afinador("Afinador", "Tuner", Icons.MIC), Calibrar("Calibrar", "Calibrate", Icons.SLIDERS);
+    Tab("Tab", "Tab", Icons.NOTE), Mis("Mis tabs", "My tabs", Icons.BOOKMARK), Afinador("Afinador", "Tuner", Icons.MIC), Calibrar("Calibrar", "Calibrate", Icons.SLIDERS),
+    Acerca("Acerca", "About", Icons.INFO);
 
     val label get() = tr(es, en)
 }
@@ -83,7 +85,7 @@ fun Menu(current: Screen, onPick: (Screen) -> Unit) {
             ) {
                 Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     SvgIcon(s.icon, fg)
-                    Text(s.label, style = Body.copy(color = fg, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp))
+                    Text(s.label, style = Body.copy(color = fg, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp), maxLines = 1)
                 }
             }
         }
@@ -396,7 +398,7 @@ fun TabScreen(
                             }
                         }
                     } }
-                    val followRow: @Composable (Modifier) -> Unit = { m ->
+                    val followRow: @Composable (Modifier, Color) -> Unit = { m, hint ->
                         Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             ToyButton(
                                 if (following) tr("Parar", "Stop") else tr("Tocar yo", "Play along"), { job?.cancel(); following = !following; heard = null },
@@ -411,13 +413,13 @@ fun TabScreen(
                                             (heard?.let { tr(" · oigo ${Otamatone.noteName(Otamatone.midiOf(it).roundToInt())}", " · I hear ${Otamatone.noteName(Otamatone.midiOf(it).roundToInt())}") } ?: "")
                                     }
                                 },
-                                Modifier.weight(1f), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold),
+                                Modifier.weight(1f), style = Body.copy(fontSize = 13.sp, color = hint, fontWeight = FontWeight.Bold),
                             )
                         }
                     }
                     playRow(Modifier)
                     loopRow(Modifier)
-                    followRow(Modifier)
+                    followRow(Modifier, Muted)
                     Box(Modifier.fillMaxWidth().height(2.dp).background(Track))
                     if (horizontal) Line(Modifier.fillMaxWidth().padding(vertical = 10.dp))
                     else {
@@ -441,22 +443,27 @@ fun TabScreen(
                             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                             onDispose { if (before != null) activity.requestedOrientation = before }
                         }
-                        Column(Modifier.keepScreenOn().fillMaxSize().background(Page).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.keepScreenOn().fillMaxSize().dots()) {
+                            Header(compact = true) {
                                 RoundStep("‹", tr("Volver", "Back")) { practice = false }
-                                Text(name.ifBlank { tr("Modo práctica", "Practice mode") }, Modifier.widthIn(max = 220.dp), style = Title.copy(fontSize = 18.sp), maxLines = 1)
-                                followRow(Modifier.weight(1f))
-                                if (parts.size > 1) Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(name.ifBlank { tr("Modo práctica", "Practice mode") }, Modifier.widthIn(max = 220.dp), style = Title.copy(color = Cream, fontSize = 20.sp), maxLines = 1)
+                                followRow(Modifier.weight(1f), Lilac)
+                                if (parts.size > 1) Row(Modifier.border(2.dp, Cream, RoundedCornerShape(50)).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
                                     RoundStep("‹", tr("Parte anterior", "Previous part")) { job?.cancel(); part = (part - 1).coerceAtLeast(-1) }
-                                    Text(if (part < 0) tr("Toda la canción", "Whole song") else "${parts[part].label} · ${part + 1}/${parts.size}", Modifier.padding(horizontal = 6.dp), style = Body.copy(fontWeight = FontWeight.Black))
+                                    Text(if (part < 0) tr("Toda la canción", "Whole song") else "${parts[part].label} · ${part + 1}/${parts.size}", Modifier.padding(horizontal = 6.dp), style = Body.copy(color = Cream, fontWeight = FontWeight.Black))
                                     RoundStep("›", tr("Parte siguiente", "Next part")) { job?.cancel(); part = (part + 1).coerceAtMost(parts.size - 1) }
                                 }
                             }
-                            StemLine(r.marks, sounding?.let { r.marks.indexOf((toks[it] as Otamatone.Tok.Note).midi) } ?: -1, used)
-                            Box(Modifier.fillMaxWidth().weight(1f).toyCard(radius = 22.dp, shadow = 0.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                                Line(Modifier.fillMaxWidth())
+                            Column(
+                                Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                StemLine(r.marks, sounding?.let { r.marks.indexOf((toks[it] as Otamatone.Tok.Note).midi) } ?: -1, used)
+                                Box(Modifier.fillMaxWidth().weight(1f).toyCard(radius = 22.dp, shadow = 0.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
+                                    Line(Modifier.fillMaxWidth())
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { playRow(Modifier.weight(1f)); loopRow(Modifier.weight(1.65f)) }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { playRow(Modifier.weight(1f)); loopRow(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -803,5 +810,59 @@ private fun RangeRow(label: String, value: Int, set: (Int) -> Unit, heard: Float
         RoundStep("+", tr("Subir nota $label", "$label note up")) { set((value + 1).coerceAtMost(108)) }
         // Both rows say "Usar", so the screen reader also hears which note it sets.
         ToyButton(tr("Usar", "Use"), { heard?.let { set(Otamatone.midiOf(it).roundToInt()) } }, Modifier.weight(1f).semantics { contentDescription = tr("Usar la nota que oigo como nota ${label.lowercase()}", "Use the note I hear as the ${label.lowercase()} note") }, bg = color, fg = Color.White, border = null, height = 44.dp, enabled = heard != null)
+    }
+}
+
+// ---------- Acerca de ----------
+
+@Composable
+fun AcercaScreen() {
+    val context = LocalContext.current
+    val links = LocalUriHandler.current
+    val version = remember { Update.installed(context) }
+    var tries by remember { mutableIntStateOf(0) }
+    var latest by remember { mutableStateOf<Result<Update.Release?>?>(null) }  // null while asking; success(null) = up to date
+    var updating by remember { mutableStateOf(false) }
+    LaunchedEffect(tries) { latest = null; latest = withContext(Dispatchers.IO) { runCatching { Update.check(version) } } }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Header { HeaderTitle(tr("Acerca de", "About")) }
+        Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Face(110.dp, Edition.Rosa, Mouth.Smile)
+            Text("OtamaTab", style = Title.copy(fontSize = 28.sp))
+            AboutCard(tr("Versión", "Version"), version) {}
+            val release = latest?.getOrNull()
+            AboutCard(
+                tr("Actualizaciones", "Updates"),
+                when {
+                    latest == null -> tr("Buscando…", "Checking…")
+                    latest!!.isFailure -> tr("No pude revisar. ¿Hay internet?", "I couldn't check. Is there internet?")
+                    release == null -> tr("Tienes la última versión", "You have the latest version")
+                    else -> tr("Disponible: ${release.version}", "Available: ${release.version}")
+                },
+            ) {
+                if (release != null) ToyButton(tr("Actualizar", "Update"), { updating = true }, height = 44.dp)
+                else if (latest != null) ToyButton(tr("Revisar", "Check"), { tries++ }, bg = Soft, height = 44.dp)
+            }
+            fun open(url: String) { runCatching { links.openUri(url) } }  // a phone without a browser has nothing to open it
+            AboutCard(tr("Desarrollador", "Developer"), "Joseph (Jose94D)") {
+                ToyButton(tr("Perfil", "Profile"), { open("https://github.com/Jose94D") }, bg = Soft, height = 44.dp)
+            }
+            AboutCard(tr("Repositorio", "Repository"), "github.com/Jose94D/OtamaTab") {
+                ToyButton(tr("Abrir", "Open"), { open(Update.REPO) }, bg = Soft, height = 44.dp)
+            }
+            if (updating && release != null) UpdateDialog(release) { updating = false }
+        }
+    }
+}
+
+@Composable
+private fun AboutCard(label: String, value: String, action: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().toyCard(22.dp, 0.dp).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = Body.copy(fontSize = 12.sp, color = Muted, fontWeight = FontWeight.Bold))
+            Text(value, style = Body.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold))
+        }
+        action()
     }
 }

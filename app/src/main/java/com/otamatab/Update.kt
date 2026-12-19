@@ -23,6 +23,7 @@ import java.net.URL
 
 /** New versions are GitHub releases: the tag is the version and OtamaTab.apk is attached. */
 object Update {
+    const val REPO = "https://github.com/Jose94D/OtamaTab"
     private const val LATEST = "https://api.github.com/repos/Jose94D/OtamaTab/releases/latest"
 
     /** True when [tag] ("v0.1.7") is a later version than [current] ("0.1.6"). */
@@ -56,15 +57,17 @@ object Update {
             .replace(Regex("(?m)^[-*] "), "• ").trim()
     }
 
-    /** The latest release when it is newer than this app; null otherwise or offline. */
-    fun check(current: String): Release? = runCatching {
+    fun installed(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+
+    /** The latest release when it is newer than [current], else null. Throws when GitHub cannot be reached. */
+    fun check(current: String): Release? {
         val o = JSONObject(open(LATEST).inputStream.bufferedReader().use { it.readText() })
         val tag = o.getString("tag_name")
         val assets = o.getJSONArray("assets")
         val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
             .first { it.getString("name").endsWith(".apk") }.getString("browser_download_url")
-        if (newer(tag, current)) Release(tag.trimStart('v'), apk, notes(o.optString("body"))) else null
-    }.getOrNull()
+        return if (newer(tag, current)) Release(tag.trimStart('v'), apk, notes(o.optString("body"))) else null
+    }
 
     /** Downloads the APK to [to], reporting progress 0..1. */
     fun download(url: String, to: File, onProgress: (Float) -> Unit) {
@@ -104,24 +107,30 @@ object Update {
 @Composable
 fun UpdateCheck() {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var found by remember { mutableStateOf<Update.Release?>(null) }
-    var progress by remember { mutableStateOf<Float?>(null) }  // null until the download starts
-    var failed by remember { mutableStateOf(false) }
     val prefs = remember { context.getSharedPreferences("otamatab", Context.MODE_PRIVATE) }
     LaunchedEffect(Unit) {
-        val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: return@LaunchedEffect
-        val r = withContext(Dispatchers.IO) { Update.check(current) } ?: return@LaunchedEffect
+        val r = withContext(Dispatchers.IO) { runCatching { Update.check(Update.installed(context)) }.getOrNull() } ?: return@LaunchedEffect
         if (!Update.waiting(r.version, prefs.getString("laterVersion", null), prefs.getLong("laterAt", 0), System.currentTimeMillis())) found = r
     }
-    fun later() {
-        found?.let { prefs.edit().putString("laterVersion", it.version).putLong("laterAt", System.currentTimeMillis()).apply() }
-        found = null; progress = null
+    found?.let { r ->
+        UpdateDialog(r) { later ->
+            if (later) prefs.edit().putString("laterVersion", r.version).putLong("laterAt", System.currentTimeMillis()).apply()
+            found = null
+        }
     }
-    val release = found ?: return
+}
+
+/** What is new in [release], and the button that downloads and installs it. [onClose] gets true for "Más tarde". */
+@Composable
+fun UpdateDialog(release: Update.Release, onClose: (later: Boolean) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var progress by remember { mutableStateOf<Float?>(null) }  // null until the download starts
+    var failed by remember { mutableStateOf(false) }
     val version = release.version
     AlertDialog(
-        onDismissRequest = { if (progress == null) later() },
+        onDismissRequest = { if (progress == null) onClose(true) },
         title = { Text(tr("Hay una versión nueva", "There is a new version")) },
         text = {
             Text(
@@ -144,12 +153,12 @@ fun UpdateCheck() {
                     val ok = withContext(Dispatchers.IO) {
                         runCatching { Update.download(release.apk, apk) { p -> progress = p } }.isSuccess
                     }
-                    if (ok) { found = null; progress = null; Update.install(context, apk) } else failed = true
+                    if (ok) { onClose(false); Update.install(context, apk) } else failed = true
                 }
             }) { Text(if (failed) tr("Reintentar", "Retry") else tr("Actualizar", "Update")) }
         },
         dismissButton = {
-            TextButton(enabled = progress == null || failed, onClick = ::later) { Text(tr("Más tarde", "Later")) }
+            TextButton(enabled = progress == null || failed, onClick = { onClose(true) }) { Text(tr("Más tarde", "Later")) }
         },
     )
 }

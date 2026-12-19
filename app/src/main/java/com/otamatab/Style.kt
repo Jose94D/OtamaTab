@@ -146,13 +146,14 @@ object Icons {
     const val CHEVRON = "M9 5l7 7-7 7"
     const val DOWN = "M12 4v16M5 13l7 7 7-7"
     const val UP = "M12 20V4M5 11l7-7 7 7"
+    const val INFO = "M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18M12 11v5.5M12 7.2v.6"
     const val CHECK = "M4 12l5 5L20 6"
     const val SHARE = "M18 2a3 3 0 1 1 0 6a3 3 0 0 1 0-6M6 9a3 3 0 1 1 0 6a3 3 0 0 1 0-6M18 16a3 3 0 1 1 0 6a3 3 0 0 1 0-6M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"
 }
 
-/** Navy band at the top of every screen, with rounded bottom corners and a pink rim. */
+/** Navy band at the top of every screen, with rounded bottom corners and a pink rim. [compact] is for landscape, where height is scarce. */
 @Composable
-fun Header(content: @Composable RowScope.() -> Unit) {
+fun Header(compact: Boolean = false, content: @Composable RowScope.() -> Unit) {
     Box(Modifier.fillMaxWidth().drawBehind {
         val r = 28.dp.toPx()
         val rim = 5.dp.toPx()
@@ -160,7 +161,8 @@ fun Header(content: @Composable RowScope.() -> Unit) {
         drawRoundRect(Navy, Offset(0f, -r), size.copy(height = size.height + r - rim), CornerRadius(r))
     }) {
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 23.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .padding(start = 20.dp, end = 20.dp, top = if (compact) 4.dp else 14.dp, bottom = if (compact) 13.dp else 23.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = content,
         )
     }

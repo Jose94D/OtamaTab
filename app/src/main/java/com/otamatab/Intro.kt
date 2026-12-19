@@ -74,12 +74,6 @@ fun Intro(onDone: () -> Unit) {
             "OtamaTab", fontFamily = ZenMaru, fontWeight = FontWeight.Black, fontSize = 42.sp, color = Ink,
             modifier = Modifier.padding(top = 18.dp).graphicsLayer { alpha = title; translationY = (1f - title) * rise },
         )
-        val sub = phase(t, .66f, .2f)
-        Text(
-            tr("TUS CANCIONES EN EL TALLO", "YOUR SONGS ON THE STEM"), fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp,
-            letterSpacing = 4.sp, color = Muted,
-            modifier = Modifier.padding(top = 6.dp).graphicsLayer { alpha = sub; translationY = (1f - sub) * rise },
-        )
     }
 }
 

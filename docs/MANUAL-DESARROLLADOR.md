@@ -69,7 +69,7 @@ Todo ocurre **dentro del teléfono**: no hay servidor ni cuentas. El micrófono 
 | Dominio | `Otamatone.kt` | Leer la tab, convertir a marcas, partes, línea de tiempo, sintetizador, clics, seguimiento de notas, detector de tono, compartir y transponer | No |
 | Importación | `GuitarPro.kt` | Leer archivos de Guitar Pro 3 a 8 y escribirlos como tab de texto | No (solo `javax.xml` y `java.util.zip`) |
 | Plataforma | `MainActivity.kt` | Activity, `Store`, estado global, permiso y lectura del micrófono, reproducción con `AudioTrack` | Sí |
-| Pantallas | `Screens.kt` | Las cuatro pantallas, diálogos y el modo práctica | Sí (Compose) |
+| Pantallas | `Screens.kt` | Las cinco pantallas, diálogos y el modo práctica | Sí (Compose) |
 | Dibujo | `Art.kt`, `Style.kt` | Caras y tallo del Otamatone, colores, fuentes, botones e íconos | Sí (Compose) |
 
 ### 2.3 Principios de diseño
@@ -141,12 +141,12 @@ app/src/main/java/com/otamatab/
 ├── MainActivity.kt   Activity, Store (preferencias), App() con la navegación, rememberMic(),
 │                     rememberPitch() y play()
 ├── Screens.kt        Menu, TabScreen (con el modo práctica y los diálogos), MisTabsScreen,
-│                     AfinadorScreen y CalibrarScreen
+│                     AfinadorScreen, CalibrarScreen y AcercaScreen
 ├── Otamatone.kt      object Otamatone: tr() (textos en dos idiomas) y object Otamatone: parse,
 │                     convert, parts, timeline, synth, withClicks,
 │                     Follow, detectPitch, shareText, transpose
 ├── GuitarPro.kt      object GuitarPro: read() y los lectores GP3–5, GP6 (.gpx) y GP7/8 (.gp)
-├── Update.kt         object Update (newer, notes, check, download, install) y el diálogo UpdateCheck
+├── Update.kt         object Update (newer, notes, check, download, install) y los diálogos UpdateCheck y UpdateDialog
 ├── Intro.kt          Animación de apertura (Intro)
 ├── Art.kt            Face (caras), tallo, StemMarks (vertical), StemLine (horizontal), MarkDot,
 │                     CalibStem y Gauge (medidor del afinador)
@@ -243,11 +243,13 @@ En Mis tabs, "Respaldar" escribe `Store.backup()` en un archivo que el usuario e
 
 Al abrir la app, `UpdateCheck()` pide `api.github.com/repos/Jose94D/OtamaTab/releases/latest` y compara su `tag_name` con el `versionName` instalado (`Update.newer`, número por número, así `0.1.10` > `0.1.9`). Si es más nueva, muestra el diálogo con las novedades: `Update.notes` toma la primera sección del texto del release (hasta el siguiente título `##`, así "Instalar" queda fuera; en inglés, la sección `## What's new` si el release la trae, y si no, la misma en español) y le quita las marcas de Markdown. "Actualizar" descarga el primer `.apk` adjunto a `cacheDir/update/` y lo abre con `ACTION_VIEW` a través de un `FileProvider` (`res/xml/files.xml` solo expone esa carpeta). Android pide el permiso de instalar desde OtamaTab (`REQUEST_INSTALL_PACKAGES`) y confirma la actualización. Sin conexión o con cualquier error, el chequeo no muestra nada.
 
+`AcercaScreen` usa el mismo `Update.check` cada vez que se abre y el mismo `UpdateDialog`, pero muestra los tres casos: al día, versión disponible o sin conexión (`check` lanza el error y cada pantalla decide). No toma en cuenta "Más tarde".
+
 Depende de que cada release tenga la etiqueta `vX.Y.Z` y el APK adjunto, y de que el APK esté firmado con la misma llave que la versión instalada (ver la nota de firma en 13).
 
 ### 7.10 Animación de apertura (`Intro`)
 
-`setContent` muestra `Intro` antes de `App()` (un `rememberSaveable`, así no se repite al girar ni al volver a la app). Un solo `Animatable` de 0 a 1 en 3,2 s mueve toda la escena y cada parte toma su tramo con `phase`: la cara aparece con un rebote, crece el tallo (`drawStem`), caen cinco marcas con su anillo, la boca canta (`drawFace` con `Mouth.Open`) mientras salen dos notas, y suben el nombre y el lema. Un toque la salta; con las animaciones del sistema desactivadas termina al instante. El tema `Theme.OtamaTab` pone el color del fondo (`@color/page`, con su versión oscura en `values-night`) también en la pantalla de inicio de Android, para que no haya un salto de color. Es el mismo esquema que la intro de RecetarioCafe.
+`setContent` muestra `Intro` antes de `App()` (un `rememberSaveable`, así no se repite al girar ni al volver a la app). Un solo `Animatable` de 0 a 1 en 3,2 s mueve toda la escena y cada parte toma su tramo con `phase`: la cara aparece con un rebote, crece el tallo (`drawStem`), caen cinco marcas con su anillo, la boca canta (`drawFace` con `Mouth.Open`) mientras salen dos notas, y sube el nombre. Un toque la salta; con las animaciones del sistema desactivadas termina al instante. El tema `Theme.OtamaTab` pone el color del fondo (`@color/page`, con su versión oscura en `values-night`) también en la pantalla de inicio de Android, para que no haya un salto de color. Es el mismo esquema que la intro de RecetarioCafe.
 
 ## 8. Lector de Guitar Pro
 
@@ -324,7 +326,7 @@ Ejemplo de archivo para cargar en el emulador:
 
 ### 11.1 Navegación y estado
 
-- Una sola Activity con cuatro pestañas (`enum class Screen`) y un menú inferior. El botón atrás vuelve a Tab.
+- Una sola Activity con cinco pestañas (`enum class Screen`) y un menú inferior. El botón atrás vuelve a Tab.
 - El estado global (texto, nombre, rango, tempo, tabs guardadas) vive en `App()` y se pasa a cada pantalla con lambdas.
 - El manifiesto declara `configChanges` para rotación y tamaño, así el modo práctica gira a horizontal **sin reiniciar la Activity ni cortar el audio**. El tema y el idioma no están ahí: al cambiarlos, Android recrea la Activity y la app los toma.
 
@@ -337,6 +339,7 @@ Ejemplo de archivo para cargar en el emulador:
 - Las caras del Otamatone (`Face`) se dibujan con trazos en `Art.kt`, en cinco colores (`Edition`).
 
 - `Modifier.keepScreenOn()` mantiene la pantalla encendida mientras suena la canción, en Tocar yo y en el modo práctica. El modo práctica es un `Dialog` con su propia ventana, por eso lo lleva aparte.
+- `Header` es el encabezado de todas las pantallas; con `compact = true` ocupa menos alto, para el modo práctica en horizontal.
 
 ### 11.3 Rendimiento en canciones largas
 
@@ -380,7 +383,7 @@ Los resultados quedan en `app/build/test-results/testDebugUnitTest/` y el inform
 
 1. Sube `versionCode` (un número más) y `versionName` en `app/build.gradle.kts`.
 2. Corre las pruebas y compila: `./gradlew testDebugUnitTest assembleRelease`.
-3. Instala `app-release.apk` en un emulador o teléfono y revisa al menos: importar un Guitar Pro, escuchar y abrir las cuatro pantallas. R8 puede romper código que use reflexión.
+3. Instala `app-release.apk` en un emulador o teléfono y revisa al menos: importar un Guitar Pro, escuchar y abrir las cinco pantallas. R8 puede romper código que use reflexión.
 4. Haz commit y push.
 5. En GitHub: *Releases → Draft a new release*, etiqueta `vX.Y.Z`, notas con una sección `## Novedades`, otra `## What's new` en inglés y al final `## Instalar`, y el APK renombrado a `OtamaTab.apk`. El README enlaza a `releases/latest`, y las apps instaladas ven la nueva versión en ese mismo enlace la próxima vez que se abren: no publiques como *latest* un release sin el APK.
 

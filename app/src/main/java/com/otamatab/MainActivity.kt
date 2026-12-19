@@ -195,6 +195,7 @@ private fun App() {
                     onRestore = { json -> store.restore(json).also { saved = store.tabs() } },
                 )
                 Screen.Afinador -> AfinadorScreen(result.getOrNull()?.marks)
+                Screen.Acerca -> AcercaScreen()
                 Screen.Calibrar -> CalibrarScreen(setting, ranges) { s, r ->
                     pickSetting(s); ranges = r; store.ranges = r
                     screen = Screen.Tab

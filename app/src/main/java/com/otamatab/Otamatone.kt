@@ -15,6 +15,15 @@ import kotlin.math.sqrt
  */
 fun tr(es: String, en: String) = if (java.util.Locale.getDefault().language == "es") es else en
 
+/**
+ * The pitch switch on the back of the Otamatone, with the names printed on it. [factory] is used until the user
+ * calibrates that position: the notes that both a Standard and a Deluxe reach, as measured in
+ * lesswrong.com/posts/WahFJkcXZBM936rLh (each model reaches a few more; units differ a little).
+ */
+enum class Setting(val label: String, val factory: IntRange) {
+    Low("Low", 34..60), Mid("Mid", 56..83), High("High", 82..106)
+}
+
 /** Converts guitar tab (string + fret) into numbered Otamatone stem marks. Pure Kotlin, no Android. */
 object Otamatone {
     // Standard tuning, MIDI numbers. Lowercase e = high E string.
@@ -22,10 +31,6 @@ object Otamatone {
     private val NAMES = listOf("Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si")
     private val LETTERS = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
     private val NOTE = Regex("^([EADGBe])(\\d{1,2})$")
-
-    // Default range of a standard Otamatone (C4..C6), used until the user calibrates.
-    const val LOW = 60
-    const val HIGH = 84
 
     sealed interface Tok {
         data class Note(val midi: Int) : Tok
@@ -37,8 +42,11 @@ object Otamatone {
         data class Section(val name: String) : Tok
     }
 
-    /** fits = false when the melody is wider than the instrument range even after shifting octaves. */
-    data class Result(val marks: List<Int>, val tab: String, val tokens: List<Tok>, val fits: Boolean)
+    /**
+     * fits = false when the melody is wider than the instrument range.
+     * key = semitones the song was moved on top of whole octaves to fit (0 = it kept its key).
+     */
+    data class Result(val marks: List<Int>, val tab: String, val tokens: List<Tok>, val fits: Boolean, val key: Int = 0)
 
     /** Lowercase without accents, so "cancion" finds "Canción" and "Árbol" sorts with the a's. */
     fun plain(s: String): String =
@@ -64,13 +72,16 @@ object Otamatone {
         }
     }
 
-    fun convert(text: String, low: Int = LOW, high: Int = HIGH): Result {
+    fun convert(text: String, low: Int = Setting.Mid.factory.first, high: Int = Setting.Mid.factory.last): Result {
         require(low < high) { tr("La nota más grave debe ser menor que la más aguda.", "The lowest note must be below the highest one.") }
         val parsed = parse(text)
         val notes = parsed.filterIsInstance<Tok.Note>().map { it.midi }
         require(notes.isNotEmpty()) { tr("Escribe al menos una nota.", "Write at least one note.") }
         // Move by whole octaves so the melody's center sits at the center of the Otamatone range.
-        val shift = 12 * (((low + high) / 2.0 - (notes.min() + notes.max()) / 2.0) / 12).roundToInt()
+        val octaves = octaves(notes.min(), notes.max(), low, high)
+        // When no octave fits but the range is wide enough, change the key by as few semitones as possible.
+        val lowest = low - notes.min(); val highest = high - notes.max()
+        val shift = if (lowest <= highest) octaves.coerceIn(lowest, highest) else octaves
         val tokens = parsed.map { if (it is Tok.Note) Tok.Note(it.midi + shift) else it }
         val marks = notes.map { it + shift }.distinct().sorted()
         val tab = buildString {
@@ -83,7 +94,28 @@ object Otamatone {
                 is Tok.Section -> append("# ").append(t.name).append('\n')
             }
         }.trim()
-        return Result(marks, tab, tokens, marks.first() >= low && marks.last() <= high)
+        return Result(marks, tab, tokens, marks.first() >= low && marks.last() <= high, shift - octaves)
+    }
+
+    private fun octaves(min: Int, max: Int, low: Int, high: Int) = 12 * (((low + high) / 2.0 - (min + max) / 2.0) / 12).roundToInt()
+
+    fun closestSetting(range: IntRange) = Setting.entries.minBy { abs((it.factory.first + it.factory.last) - (range.first + range.last)) }
+
+    /**
+     * The switch position that suits a guitar tab best, given the [ranges] calibrated for each one: Mid, or Low when
+     * the song is written very low (its middle is under C3, like a bass line). Another one only wins when it leaves
+     * fewer semitones out.
+     */
+    fun bestSetting(text: String, ranges: Map<Setting, IntRange>): Setting {
+        val notes = parse(text).filterIsInstance<Tok.Note>().map { it.midi }
+        if (notes.isEmpty()) return Setting.Mid
+        val min = notes.min(); val max = notes.max()
+        val usual = if ((min + max) / 2.0 < 48) Setting.Low else Setting.Mid
+        return ranges.entries.minWith(compareBy(
+            { (_, r) -> maxOf(0, (max - min) - (r.last - r.first)) },
+            { (s, _) -> if (s == usual) 0 else 1 },
+            { (_, r) -> abs((r.first + r.last) - (min + max)) },
+        )).key
     }
 
     /**
@@ -200,7 +232,8 @@ object Otamatone {
                 val pulse = if (phase < 0.32) 1.0 else -0.47  // narrow pulse, zero mean
                 // Mouth: opens fast, then settles half-closed.
                 val open = min(1.0, t / 0.05) * (0.55 + 0.45 * kotlin.math.exp(-t / 0.18))
-                val fc = min(4500.0, hz * (1.5 + 5.0 * open))
+                // The floor keeps the Low notes audible on a phone speaker, which cannot play their fundamental.
+                val fc = min(4500.0, maxOf(1200 * open, hz * (1.5 + 5.0 * open)))
                 val f = 2 * sin(PI * fc / rate)
                 lp += f * bp
                 val hp = pulse - lp - 0.35 * bp
@@ -259,8 +292,9 @@ object Otamatone {
         var energy = 0.0
         for (v in x) energy += v * v
         if (sqrt(energy / x.size) < 0.01) return null
-        val minLag = rate / 1500
-        val maxLag = rate / 70
+        // From below the lowest note of Low to above the highest one of High.
+        val minLag = rate / 4500
+        val maxLag = rate / 50
         val n = x.size - maxLag
         if (n <= 0) return null
         val c = FloatArray(maxLag + 1) { 1f }

@@ -115,6 +115,42 @@ class OtamatoneTest {
         assertEquals(false, Otamatone.convert("E0 e0 e12", low = 67, high = 79).fits)
     }
 
+    @Test fun changesTheKeyOnlyWhenNoOctaveFits() {
+        // E2..A#3 (18 semitones) in a 20-semitone range starting at C4: octaves give E4 (top A#5 is out), so it goes down 2.
+        val r = Otamatone.convert("E0 G3", low = 60, high = 80)
+        assertEquals(listOf(62, 80), r.marks)
+        assertEquals(-2, r.key)
+        assertEquals(true, r.fits)
+        assertEquals(0, Otamatone.convert("G2 G4", low = 67, high = 79).key)
+        // Wider than the range: the key is left alone.
+        assertEquals(0, Otamatone.convert("E0 e0 e12", low = 67, high = 79).key)
+    }
+
+    @Test fun recommendsTheSwitchPosition() {
+        val factory = Setting.entries.associateWith { it.factory }
+        assertEquals(Setting.Low, Otamatone.bestSetting("E0 E3 A2", factory))      // bass line
+        assertEquals(Setting.Mid, Otamatone.bestSetting("e0 e3 B1", factory))      // sung melody
+        assertEquals(Setting.Mid, Otamatone.bestSetting("E3 G0 D2", factory))      // low, but not a bass: Mid is preferred
+        assertEquals(Setting.Mid, Otamatone.bestSetting("e20 e24", factory))       // Mid too, two octaves down
+        // Two octaves and a bit only fit in Mid, however low they are written.
+        assertEquals(Setting.Mid, Otamatone.bestSetting("E0 e3", factory))
+        // Moving one semitone in Mid beats going down to Low.
+        assertEquals(Setting.Mid, Otamatone.bestSetting("B1 e5", factory + (Setting.Mid to 62..80)))
+        // A calibration too narrow for the song loses to a position where it fits.
+        assertEquals(Setting.Low, Otamatone.bestSetting("E5 G2 D2", factory + (Setting.Mid to 70..74)))
+        assertEquals(Setting.Mid, Otamatone.closestSetting(60..84))
+    }
+
+    @Test fun hearsEveryNoteOfTheThreePositions() {
+        val rate = 44100
+        for (midi in Setting.Low.factory.first..Setting.High.factory.last) {
+            val pcm = Otamatone.synth(listOf(midi to 1), rate, rate)
+            val x = FloatArray(4096) { pcm[5000 + it] / 32768f }  // after the scoop, before the vibrato
+            val heard = Otamatone.midiOf(Otamatone.detectPitch(x, rate) ?: error("nothing heard at $midi"))
+            assertEquals("note $midi", midi.toFloat(), heard, 0.1f)
+        }
+    }
+
     @Test fun timelineMergesHolds() {
         val t = Otamatone.timeline(Otamatone.parse("e0 -- . B1"))
         assertEquals(listOf(64 to 3, null to 1, 60 to 1), t)

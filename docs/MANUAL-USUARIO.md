@@ -66,17 +66,25 @@ Hazlo una vez, con el Otamatone encendido y en un lugar sin ruido. La app te ped
 
 ### 3.1 Calibrar
 
-<img src="capturas/calibrar.png" width="230" align="right" alt="Pantalla Calibrar con los pasos Arriba y Abajo, la nota que se oye y los ajustes de nota grave y aguda">
+<img src="capturas/calibrar.png" width="230" align="right" alt="Pantalla Calibrar con el interruptor Low, Mid o High, los pasos Arriba y Abajo, la nota que se oye y los ajustes de nota grave y aguda">
 
 Cada Otamatone suena un poco distinto. Calibrar le dice a la app cuál es tu nota más grave y tu nota más aguda.
 
-1. Abre **Calibrar**.
+1. Abre **Calibrar** y elige la misma posición que tiene el interruptor de tu Otamatone: **Low**, **Mid** o **High**.
 2. **Arriba:** presiona el tallo junto a la cabeza (la nota más grave). Cuando la franja "Oigo" muestre la nota, toca **Usar** en la fila **Grave**.
 3. **Abajo:** presiona cerca de la cara (la nota más aguda) y toca **Usar** en la fila **Aguda**.
 4. Si alguna nota no queda bien, ajústala con **−** y **+**.
 5. Toca **Guardar**.
 
-**De fábrica** vuelve al rango de un Otamatone estándar, de Do4 a Do6. El rango que usas se ve siempre arriba a la derecha en la pantalla Tab; tócalo para volver a Calibrar.
+Repite los pasos con las otras posiciones que uses: cada una guarda su propia calibración. Hasta que la midas, la app usa un rango aproximado:
+
+| Posición | Rango aproximado |
+|---|---|
+| **Low** | La#1 a Do4 |
+| **Mid** | Sol#3 a Si5 |
+| **High** | La#5 a La#7 |
+
+**De fábrica** vuelve al rango aproximado de la posición elegida. El rango que usas se ve siempre arriba a la derecha en la pantalla Tab; tócalo para volver a Calibrar.
 
 <br clear="right">
 
@@ -153,6 +161,10 @@ Después de importar, el texto de la tab se esconde y ves un resumen ("452 notas
 
 **Filas** muestra la canción en varias líneas; **Línea**, en una sola fila que corre hacia el lado.
 
+**Interruptor** indica en qué posición poner el de tu Otamatone. La **★** marca la más adecuada para la canción: casi siempre **Mid**, y **Low** si está escrita muy grave, como una línea de bajo. Solo recomienda otra si en esa se pierden menos notas. Toca **Low**, **Mid** o **High** para cambiar; las marcas se calculan de nuevo, así que pégalas otra vez con el Afinador.
+
+**Ajuste de tono.** La app mueve la canción por octavas hasta tu rango calibrado. Si así no cabe, la sube o la baja los semitonos justos y te avisa cuántos. La tab de guitarra que escribiste no cambia.
+
 **Tono − / +** sube o baja toda la canción un semitono. Úsalo si las marcas te quedan muy juntas, muy arriba o muy abajo. El cambio se guarda con la tab.
 
 Si ves el aviso *"La melodía es más amplia que tu rango calibrado"*, algunas notas no caben en tu Otamatone: prueba otra voz, la nota grave de los acordes o practica solo una parte.
@@ -226,10 +238,13 @@ Debajo del Modo práctica están los botones siguientes. También puedes compart
 No. Solo para descargar la app y para el aviso de versión nueva.
 
 **¿Por qué la canción suena en otra octava que la original?**
-La app mueve la melodía por octavas completas para que quede en el centro de lo que tu Otamatone alcanza. Sigue siendo la misma canción en el mismo tono.
+La app mueve la melodía por octavas completas para que quede en el centro de lo que tu Otamatone alcanza. Sigue siendo la misma canción en el mismo tono, salvo que la app avise que tuvo que subirlo o bajarlo para que quepa.
 
 **Las marcas me quedan muy juntas.**
-Las notas agudas quedan más juntas en el tallo. Usa **Tono −** unas veces para bajar la canción, o calibra un rango más grave si tu Otamatone lo permite.
+Las notas agudas quedan más juntas en el tallo. Usa **Tono −** unas veces para bajar la canción, o prueba otra posición del interruptor.
+
+**¿Se apaga la pantalla mientras toco?**
+No, mientras suena la canción, en Tocar yo y en el modo práctica. El resto del tiempo se apaga como siempre.
 
 **El Afinador o Tocar yo no me escuchan.**
 Revisa que OtamaTab tenga permiso de micrófono (Ajustes de Android → Apps → OtamaTab → Permisos), sube el volumen del Otamatone y aléjate del ruido.

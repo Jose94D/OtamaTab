@@ -182,10 +182,12 @@ Un salto de línea también cierra un compás. Cualquier otra palabra produce el
 ### 7.1 Conversión (`Otamatone.convert`)
 
 1. `parse` convierte el texto en tokens (`Note(midi)`, `Hold`, `Rest`, `Bar`, `Newline`, `Section`).
-2. Se mueve toda la melodía por **octavas completas** para que su centro quede en el centro del rango calibrado (`low`–`high`, por defecto Do4–Do6, MIDI 60–84).
+2. Se mueve toda la melodía por **octavas completas** para que su centro quede en el centro del rango calibrado (`low`–`high`, por defecto el de Mid). Si así no cabe pero el rango alcanza, se corre los semitonos mínimos para que entre; `Result.key` dice cuántos y la pantalla lo avisa.
 3. Las marcas son las notas distintas, ordenadas de grave a aguda: la marca 1 es la más grave.
 4. La tab numerada reemplaza cada nota por el número de su marca.
 5. `fits` es falso si alguna nota queda fuera del rango calibrado; la pantalla muestra un aviso.
+
+**Interruptor (`Setting`).** Low (34–60), Mid (56–83) y High (82–106) son las notas que alcanzan tanto el Standard como el Deluxe según [estas mediciones](https://www.lesswrong.com/posts/WahFJkcXZBM936rLh), hechas con una unidad de cada modelo; cada uno llega un poco más lejos. `bestSetting` elige la posición donde quedan menos semitonos fuera y, a igualdad, prefiere Mid, o Low si el centro de la canción está bajo Do3 (MIDI 48).
 
 `App()` vuelve a convertir cada vez que cambia el texto o el rango, con `remember(text, low, high)`.
 
@@ -213,9 +215,9 @@ La velocidad (50/75/100%) multiplica el BPM antes de llamar a `play`.
 
 ### 7.5 Afinador y Calibrar
 
-- **Detector de tono (`detectPitch`):** variante de YIN. Ignora señales débiles (RMS < 0,01) y busca entre 70 y 1 500 Hz con interpolación parabólica.
+- **Detector de tono (`detectPitch`):** variante de YIN. Ignora señales débiles (RMS < 0,01) y busca entre 50 y 4 500 Hz (de Low a High) con interpolación parabólica.
 - **Afinador:** elige la marca más cercana a lo que oye (o la que toque el usuario) y muestra la desviación en cents. Dentro de ±15 cents cuenta como afinado y la cara sonríe.
-- **Calibrar:** el usuario toca la nota más grave y la más aguda de su Otamatone y presiona "Usar" en cada una; "Guardar" las deja en `low`/`high`. "De fábrica" vuelve a Do4–Do6.
+- **Calibrar:** el usuario toca la nota más grave y la más aguda de su Otamatone y presiona "Usar" en cada una; hay un rango por posición del interruptor y "Guardar" guarda los tres. "De fábrica" vuelve al rango aproximado de la posición elegida.
 
 ### 7.6 Transponer (`Otamatone.transpose`)
 
@@ -295,7 +297,8 @@ Todo vive en `SharedPreferences` con el nombre `otamatab`, administrado por la c
 |---|---|---|
 | `current` | String | Texto de la tab abierta en la pantalla Tab |
 | `bpm`, `perBeat` | Int | Tempo de la tab abierta |
-| `low`, `high` | Int | Rango calibrado en MIDI (por defecto 60 y 84) |
+| `setting` | String | Posición del interruptor: `Low`, `Mid` o `High` (por defecto `Mid`) |
+| `lowMid`, `highMid` y sus pares `Low` y `High` | Int | Rango calibrado de cada posición, en MIDI; no están si se usa el de fábrica. Hasta la 0.1.9 había un solo par `low`/`high`: `Store` lo pasa a la posición más cercana al abrir |
 | `tabs` | String (JSON) | Objeto nombre → texto de cada tab guardada |
 | `tempos` | String (JSON) | Objeto nombre → `[bpm, perBeat]` |
 | `dates` | String (JSON) | Objeto nombre → milisegundos del último guardado |
@@ -333,6 +336,8 @@ Ejemplo de archivo para cargar en el emulador:
 - Los íconos son trazos SVG en `Icons` y se dibujan con `SvgIcon`: no hay archivos de imagen.
 - Las caras del Otamatone (`Face`) se dibujan con trazos en `Art.kt`, en cinco colores (`Edition`).
 
+- `Modifier.keepScreenOn()` mantiene la pantalla encendida mientras suena la canción, en Tocar yo y en el modo práctica. El modo práctica es un `Dialog` con su propia ventana, por eso lo lleva aparte.
+
 ### 11.3 Rendimiento en canciones largas
 
 - La tab se dibuja con `LazyColumn` (vista Filas) y `LazyRow` (vista Línea y modo práctica): solo existe lo que se ve.
@@ -356,7 +361,7 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 
 ### 12.2 Qué cubren
 
-- **`OtamatoneTest` (15):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, búsqueda sin acentos (`plain`), y la app en inglés (notas, mensaje compartido que se lee en español, novedades). Las pruebas corren en español sea cual sea el idioma del computador (`user.language` en `build.gradle.kts`).
+- **`OtamatoneTest` (18):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, búsqueda sin acentos (`plain`), ajuste de tono, interruptor recomendado, detección de todas las notas de Low a High con el sonido del sintetizador, y la app en inglés (notas, mensaje compartido que se lee en español, novedades). Las pruebas corren en español sea cual sea el idioma del computador (`user.language` en `build.gradle.kts`).
 - **`UpdateTest` (3):** que `newer` compare las versiones como números y no como texto, que `notes` deje solo la primera sección en texto simple, y que después de "Más tarde" la misma versión espere un día pero una más nueva se ofrezca al tiro.
 - **`GuitarProTest` (13):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos y quintillos exactos en una grilla de 15, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos; con `PartialCapoFret` en todas las cuerdas, que no cambian).
 
@@ -430,7 +435,7 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 | Kotlin nativo con Compose | Acceso directo y de baja latencia al micrófono y al audio, sin capas intermedias. |
 | Lector de Guitar Pro propio | Las librerías existentes son grandes o para otras plataformas; solo hacen falta notas, ritmo, tempo, afinación y marcadores. |
 | La tab de texto como formato único | Una sola representación que el usuario puede leer, editar, guardar y compartir; importar y transponer solo producen texto. |
-| Centrar por octavas en vez de transponer libremente | Mantiene la melodía en su tonalidad y solo la mueve a donde el Otamatone la puede tocar. |
+| Mover por octavas y cambiar el tono solo si no cabe | Mantiene la tonalidad siempre que se puede. |
 | Marcas = notas distintas de la canción | El Otamatone no tiene trastes: el usuario pega solo las marcas que la canción usa. |
 | `SharedPreferences` + JSON | Pocas tabs de texto corto; una base de datos no aportaría nada. |
 | Audio en streaming | Un búfer estático grande falla en algunos teléfonos con canciones largas. |

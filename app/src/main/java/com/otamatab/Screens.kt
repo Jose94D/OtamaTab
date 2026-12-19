@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
@@ -102,7 +103,8 @@ private fun RoundStep(text: String, desc: String, onClick: () -> Unit) {
 @Composable
 fun TabScreen(
     text: String, onText: (String) -> Unit, result: Result<Otamatone.Result>,
-    low: Int, high: Int, name: String, onSave: (String) -> Unit, onRange: () -> Unit,
+    low: Int, high: Int, name: String, setting: Setting, best: Setting?, onSetting: (Setting) -> Unit,
+    onSave: (String) -> Unit, onRange: () -> Unit,
     onImport: (text: String, name: String) -> Unit,
     tempo: Pair<Int, Int>, onTempo: (Pair<Int, Int>) -> Unit,  // (BPM, tab slots per beat: 1 typed, 2 or 4 Guitar Pro)
 ) {
@@ -166,7 +168,8 @@ fun TabScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    // The hands are on the Otamatone, not on the phone: the screen stays on while a song plays or waits for notes.
+    Column((if (playing || following) Modifier.keepScreenOn() else Modifier).fillMaxSize().verticalScroll(rememberScrollState())) {
         Header {
             Face(52.dp, Edition.Rosa, Mouth.Smile)
             Text(
@@ -202,6 +205,25 @@ fun TabScreen(
             result.onFailure { Text(it.message ?: "Error", style = Body.copy(color = OrangeText, fontWeight = FontWeight.Bold)) }
             result.onSuccess { r ->
                 if (!r.fits) Text(tr("La melodía es más amplia que tu rango calibrado: algunas notas quedan fuera del tallo.", "The melody is wider than your calibrated range: some notes fall off the stem."), style = Body.copy(color = OrangeText, fontWeight = FontWeight.Bold))
+                Column(Modifier.fillMaxWidth().toyCard(shadow = 0.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Interruptor", "Switch"), Modifier.weight(1f), style = Title)
+                        SettingPicker(setting, best) { job?.cancel(); onSetting(it) }
+                    }
+                    if (best != null) Text(
+                        if (best == setting) tr("${best.label} es la mejor posición para esta canción.", "${best.label} is the best position for this song.")
+                        else tr("Para esta canción conviene más ${best.label}.", "${best.label} suits this song better."),
+                        style = Body.copy(fontWeight = FontWeight.Bold, color = if (best == setting) TealText else OrangeText),
+                    )
+                    if (r.key != 0) {
+                        val n = abs(r.key)
+                        Text(
+                            if (r.key > 0) tr("Subí el tono $n ${if (n == 1) "semitono" else "semitonos"} para que quepa en tu calibración.", "I raised the key $n ${if (n == 1) "semitone" else "semitones"} to fit your calibration.")
+                            else tr("Bajé el tono $n ${if (n == 1) "semitono" else "semitonos"} para que quepa en tu calibración.", "I lowered the key $n ${if (n == 1) "semitone" else "semitones"} to fit your calibration."),
+                            style = Body.copy(color = Muted),
+                        )
+                    }
+                }
                 val parts = remember(r) { Otamatone.parts(r.tokens) }
                 var part by remember(parts.size) { mutableIntStateOf(-1) }  // -1 = whole song; kept when transposing
                 val toks = if (part in parts.indices) parts[part].tokens else r.tokens
@@ -419,7 +441,7 @@ fun TabScreen(
                             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                             onDispose { if (before != null) activity.requestedOrientation = before }
                         }
-                        Column(Modifier.fillMaxSize().background(Page).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.keepScreenOn().fillMaxSize().background(Page).safeDrawingPadding().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 RoundStep("‹", tr("Volver", "Back")) { practice = false }
                                 Text(name.ifBlank { tr("Modo práctica", "Practice mode") }, Modifier.widthIn(max = 220.dp), style = Title.copy(fontSize = 18.sp), maxLines = 1)
@@ -700,9 +722,12 @@ fun AfinadorScreen(marks: List<Int>?) {
 // ---------- Calibrar ----------
 
 @Composable
-fun CalibrarScreen(low0: Int, high0: Int, onSave: (Int, Int) -> Unit) {
-    var low by remember { mutableIntStateOf(low0) }
-    var high by remember { mutableIntStateOf(high0) }
+fun CalibrarScreen(setting0: Setting, ranges0: Map<Setting, IntRange>, onSave: (Setting, Map<Setting, IntRange>) -> Unit) {
+    var setting by remember { mutableStateOf(setting0) }
+    var ranges by remember { mutableStateOf(ranges0) }  // the three positions, so switching keeps what was measured
+    val range = ranges.getValue(setting)
+    fun set(low: Int, high: Int) { ranges = ranges + (setting to low..high) }
+    val bad = ranges.entries.find { it.value.first >= it.value.last }?.key
     val (micOk, askMic) = rememberMic()
     LaunchedEffect(Unit) { if (!micOk) askMic() }
     val heard = if (micOk) rememberPitch() else null
@@ -710,6 +735,15 @@ fun CalibrarScreen(low0: Int, high0: Int, onSave: (Int, Int) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Header { HeaderTitle(tr("Calibra tu Otamatone", "Calibrate your Otamatone")) }
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Interruptor", "Switch"), Modifier.weight(1f), style = Title)
+                SettingPicker(setting) { setting = it }
+            }
+            Text(
+                if (range == setting.factory) tr("${setting.label}: rango aproximado. Pon el interruptor del Otamatone en ${setting.label} y mídelo.", "${setting.label}: approximate range. Set the Otamatone's switch to ${setting.label} and measure it.")
+                else tr("${setting.label}: calibrado por ti.", "${setting.label}: calibrated by you."),
+                style = Body.copy(color = Muted),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 CalibStem()
                 Column(Modifier.weight(1f).height(290.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -723,13 +757,28 @@ fun CalibrarScreen(low0: Int, high0: Int, onSave: (Int, Int) -> Unit) {
                 Text(heard?.let { Otamatone.noteName(Otamatone.midiOf(it).roundToInt()) } ?: "—", style = Title.copy(color = Cream, fontSize = 28.sp))
             }
             if (!micOk) ToyButton(tr("Dar permiso de micrófono", "Allow the microphone"), askMic)
-            RangeRow(tr("Grave", "Low"), low, { low = it }, heard, OrangeDark)
-            RangeRow(tr("Aguda", "High"), high, { high = it }, heard, TealDark)
-            if (low >= high) Text(tr("La más grave tiene que ser menor que la más aguda.", "The lowest has to be below the highest."), style = Body.copy(color = OrangeText, fontWeight = FontWeight.Bold))
+            RangeRow(tr("Grave", "Low"), range.first, { set(it, range.last) }, heard, OrangeDark)
+            RangeRow(tr("Aguda", "High"), range.last, { set(range.first, it) }, heard, TealDark)
+            if (bad != null) Text(tr("En ${bad.label}, la más grave tiene que ser menor que la más aguda.", "In ${bad.label}, the lowest has to be below the highest."), style = Body.copy(color = OrangeText, fontWeight = FontWeight.Bold))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ToyButton(tr("Guardar", "Save"), { onSave(low, high) }, Modifier.weight(1f), enabled = low < high, height = 52.dp)
-                ToyButton(tr("De fábrica", "Default"), { low = Otamatone.LOW; high = Otamatone.HIGH }, bg = Color.Transparent, height = 52.dp)
+                ToyButton(tr("Guardar", "Save"), { onSave(setting, ranges) }, Modifier.weight(1f), enabled = bad == null, height = 52.dp)
+                ToyButton(tr("De fábrica", "Default"), { ranges = ranges + (setting to setting.factory) }, bg = Color.Transparent, height = 52.dp)
             }
+        }
+    }
+}
+
+/** Low / Mid / High, like the switch on the instrument; a star marks the [best] one for the song. */
+@Composable
+private fun SettingPicker(setting: Setting, best: Setting? = null, onPick: (Setting) -> Unit) {
+    Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(2.dp)) {
+        Setting.entries.forEach { s ->
+            val on = s == setting
+            Surface(
+                onClick = { onPick(s) },
+                Modifier.semantics { selected = on; if (s == best) contentDescription = tr("${s.label}, recomendado", "${s.label}, recommended") },
+                shape = RoundedCornerShape(50), color = if (on) Ink else Color.Transparent,
+            ) { Text(if (s == best) "★ ${s.label}" else s.label, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = Body.copy(color = if (on) Page else Ink, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)) }
         }
     }
 }

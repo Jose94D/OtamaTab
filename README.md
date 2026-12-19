@@ -20,7 +20,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
     <td><img src="docs/capturas/compartir.png" width="230" alt="Compartir: el menú de Android con el texto de la tab, sus marcas y la tab para Otamatone por secciones"></td>
     <td><img src="docs/capturas/mis-tabs.png" width="230" alt="Mis tabs: buscador, orden Recientes o A–Z y tres tabs guardadas con sus marcas, rango y tempo"></td>
     <td><img src="docs/capturas/afinador.png" width="230" alt="Afinador: marcas 1 a 6 arriba, objetivo Do5 en la marca 1 y el medidor de grave a agudo"></td>
-    <td><img src="docs/capturas/calibrar.png" width="230" alt="Calibrar: el tallo con las marcas de arriba y abajo, la nota que se oye y los ajustes de nota grave y aguda"></td>
+    <td><img src="docs/capturas/calibrar.png" width="230" alt="Calibrar: el tallo con las marcas de arriba y abajo, el interruptor Low, Mid o High, la nota que se oye y los ajustes de nota grave y aguda"></td>
     <td><img src="docs/capturas/modo-oscuro.png" width="230" alt="Pantalla Tab en modo oscuro: fondo azul noche, tarjetas oscuras y las mismas marcas de colores"></td>
     <td><img src="docs/capturas/modo-practica.png" width="600" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 4 resaltada en el tallo y en la tab, Tocar yo arriba, y abajo tempo, bucle, metrónomo, melodía y velocidad"></td>
   </tr>
@@ -55,9 +55,10 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 
 - **Convertir tablaturas** escritas a mano o pegadas: `cuerda + traste` (`e3`, `B1`…), `-` alarga la nota, `.` es silencio y `|` separa compases. Las líneas con `#` marcan secciones y las con `//` son comentarios.
 - **Importar Guitar Pro** 3, 4, 5, 6 (`.gpx`) y 7/8 (`.gp`): eliges el instrumento, la voz y si en los acordes se toca la nota aguda o la grave. Se respetan la afinación de cada pista, la cejilla y el tempo real de la canción, y las secciones del archivo pasan a ser partes. El ritmo se respeta, incluidos tresillos y fusas. Las baterías se descartan solas.
-- **Calibración:** la app mide con el micrófono qué nota da cada marca de tu tallo, y la tab se arma con esas marcas.
+- **Calibración:** la app mide con el micrófono qué nota da cada marca de tu tallo, y la tab se arma con esas marcas. Cada posición del interruptor (Low, Mid, High) guarda su propia calibración.
+- **Interruptor recomendado:** para cada canción, la app indica con una ★ si conviene Low, Mid o High. Si la canción no cabe en tu calibración moviéndola por octavas, ajusta el tono los semitonos justos y te lo dice.
 - **Escuchar** con un sonido parecido al Otamatone, con su "boca" que se abre, deslizamiento entre notas y vibrato. La nota que suena se resalta en la tab y en el tallo, y la tab avanza sola.
-- **Practicar por partes:** partes de 4 compases o por sección (las secciones de más de 8 compases se dividen en trozos parejos), bucle, velocidad 50/75/100%, tempo ajustable, cuenta de entrada, metrónomo y opción de silenciar la melodía para tocar encima.
+- **Practicar por partes:** partes de 4 compases o por sección (las secciones de más de 8 compases se dividen en trozos parejos), bucle, velocidad 50/75/100%, tempo ajustable, cuenta de entrada, metrónomo y opción de silenciar la melodía para tocar encima. La pantalla no se apaga mientras suena la canción ni en el modo práctica.
 - **Tocar yo:** la tab espera a que toques cada nota en el Otamatone y avanza cuando la oye.
 - **Transponer** de a un semitono desde la pantalla.
 - **Guardar** tabs con su tempo, buscarlas y ordenarlas, y **respaldarlas** en un archivo para recuperarlas en otro teléfono.
@@ -121,7 +122,7 @@ app/src/main/java/com/otamatab/
 └── Style.kt                 Colores, fuentes y componentes de la interfaz
 app/src/main/assets/licenses/  Licencias de las fuentes (OFL)
 app/src/test/
-├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (31)
+├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (34)
 └── resources/gp/            Archivos de Guitar Pro de prueba (ver SOURCES.txt)
 docs/
 ├── MANUAL-USUARIO.md        Cómo usar la app paso a paso

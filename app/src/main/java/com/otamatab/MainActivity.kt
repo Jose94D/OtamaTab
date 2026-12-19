@@ -80,12 +80,26 @@ private class Store(context: Context) {
     var current: String
         get() = p.getString("current", EXAMPLE)!!
         set(v) = p.edit().putString("current", v).apply()
-    var low: Int
-        get() = p.getInt("low", Otamatone.LOW)
-        set(v) = p.edit().putInt("low", v).apply()
-    var high: Int
-        get() = p.getInt("high", Otamatone.HIGH)
-        set(v) = p.edit().putInt("high", v).apply()
+    /** Where the Otamatone's pitch switch is. */
+    var setting: Setting
+        get() = Setting.entries.find { it.name == p.getString("setting", null) } ?: Setting.Mid
+        set(v) = p.edit().putString("setting", v.name).apply()
+    /** Calibrated range of each switch position (the factory one until it is calibrated). */
+    var ranges: Map<Setting, IntRange>
+        get() = Setting.entries.associateWith { p.getInt("low${it.name}", it.factory.first)..p.getInt("high${it.name}", it.factory.last) }
+        set(v) = p.edit().apply { v.forEach { (s, r) -> if (r != s.factory) putInt("low${s.name}", r.first).putInt("high${s.name}", r.last) else remove("low${s.name}").remove("high${s.name}") } }.apply()
+
+    init {
+        // Up to 0.1.9 there was a single calibration: it belongs to the position whose notes are closest.
+        if (p.contains("low") && p.contains("high")) {
+            val old = p.getInt("low", 0)..p.getInt("high", 0)
+            val s = Otamatone.closestSetting(old)
+            ranges = ranges + (s to old)
+            setting = s
+            p.edit().remove("low").remove("high").apply()
+        }
+    }
+
     /** Tempo of the tab in the editor: (BPM, tab slots per beat). */
     var tempo: Pair<Int, Int>
         get() = p.getInt("bpm", 100) to p.getInt("perBeat", 1)
@@ -145,12 +159,16 @@ private fun App() {
     var screen by rememberSaveable { mutableStateOf(Screen.Tab) }
     var text by remember { mutableStateOf(store.current) }
     var name by rememberSaveable { mutableStateOf("") }
-    var low by remember { mutableIntStateOf(store.low) }
-    var high by remember { mutableIntStateOf(store.high) }
+    var setting by remember { mutableStateOf(store.setting) }
+    var ranges by remember { mutableStateOf(store.ranges) }
+    val low = ranges.getValue(setting).first
+    val high = ranges.getValue(setting).last
+    fun pickSetting(s: Setting) { setting = s; store.setting = s }
     var saved by remember { mutableStateOf(store.tabs()) }
     var tempo by remember { mutableStateOf(store.tempo) }
     fun setTempo(t: Pair<Int, Int>) { tempo = t; store.tempo = t }
     val result = remember(text, low, high) { runCatching { Otamatone.convert(text, low, high) } }
+    val best = remember(text, ranges) { runCatching { Otamatone.bestSetting(text, ranges) }.getOrNull() }
 
     BackHandler(screen != Screen.Tab) { screen = Screen.Tab }
     Column(Modifier.fillMaxSize().dots().imePadding()) {
@@ -162,7 +180,7 @@ private fun App() {
                         val shared = Otamatone.sharedTempo(it)
                         if (shared != null && shared != Otamatone.sharedTempo(text)) setTempo(shared)
                         text = it; store.current = it
-                    }, result, low, high, name,
+                    }, result, low, high, name, setting, best, ::pickSetting,
                     onSave = { n -> store.saveTab(n, text, tempo); saved = store.tabs(); name = n },
                     onRange = { screen = Screen.Calibrar },
                     onImport = { t, n -> text = t; store.current = t; name = n },
@@ -177,8 +195,8 @@ private fun App() {
                     onRestore = { json -> store.restore(json).also { saved = store.tabs() } },
                 )
                 Screen.Afinador -> AfinadorScreen(result.getOrNull()?.marks)
-                Screen.Calibrar -> CalibrarScreen(low, high) { l, h ->
-                    low = l; high = h; store.low = l; store.high = h
+                Screen.Calibrar -> CalibrarScreen(setting, ranges) { s, r ->
+                    pickSetting(s); ranges = r; store.ranges = r
                     screen = Screen.Tab
                 }
             }

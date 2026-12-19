@@ -142,6 +142,8 @@ object Icons {
     const val SLIDERS = "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"
     const val PLAY = "M7 4.5v15l12.5-7.5z"
     const val STOP = "M6 6h12v12H6z"
+    const val PAUSE = "M6 5h4.5v14H6zM13.5 5H18v14h-4.5z"
+    const val REWIND = "M5 5h3v14H5zM20 5v14L9 12z"
     const val PLUS = "M12 5v14M5 12h14"
     const val CHEVRON = "M9 5l7 7-7 7"
     const val DOWN = "M12 4v16M5 13l7 7 7-7"

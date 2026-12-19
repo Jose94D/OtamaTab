@@ -202,6 +202,17 @@ object Otamatone {
         return out
     }
 
+    /**
+     * What to play to start at the note [k] of [tokens], and the slot where that begins. A note in the middle of a beat
+     * gets the rest of its beat as silence before it, so the count-in and the metronome stay on the beat.
+     */
+    fun timelineFrom(tokens: List<Tok>, k: Int, perBeat: Int): Pair<List<Pair<Int?, Int>>, Int> {
+        if (k <= 0) return timeline(tokens) to 0
+        val slot = timeline(tokens.subList(0, k)).sumOf { it.second }
+        val lead = slot % perBeat
+        return (if (lead > 0) listOf(null to lead) else emptyList<Pair<Int?, Int>>()) + timeline(tokens.subList(k, tokens.size)) to slot - lead
+    }
+
     fun midiOf(freq: Float) = 69 + 12 * log2(freq / 440f)
     fun freqOf(midi: Int) = 440.0 * Math.pow(2.0, (midi - 69) / 12.0)
 
@@ -273,8 +284,8 @@ object Otamatone {
      * next note once the expected one is heard [need] times in a row, within [tolerance] semitones.
      * The same note twice in a row needs a break (silence or another pitch) in between.
      */
-    class Follow(private val notes: List<Int>, private val need: Int = 2, private val tolerance: Float = 0.6f) {
-        var at = 0; private set
+    class Follow(private val notes: List<Int>, private val need: Int = 2, private val tolerance: Float = 0.6f, start: Int = 0) {
+        var at = start; private set
         val done get() = at >= notes.size
         private var hits = 0
         private var armed = true

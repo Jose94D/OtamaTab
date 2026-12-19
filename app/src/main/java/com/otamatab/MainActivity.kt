@@ -119,6 +119,10 @@ private class Store(context: Context) {
         edit("dates") { it.put(name, System.currentTimeMillis()) }
     }
     fun deleteTab(name: String) { edit("tabs") { it.remove(name) }; edit("tempos") { it.remove(name) }; edit("dates") { it.remove(name) } }
+    /** Keeps the tempo and the date, so the tab stays in its place under "Recientes". */
+    fun renameTab(old: String, new: String) = listOf("tabs", "tempos", "dates").forEach { key ->
+        edit(key) { o -> o.opt(old)?.let { o.put(new, it); o.remove(old) } }
+    }
     /** When a tab was last saved (0 for tabs saved before dates were kept). */
     fun dateOf(name: String): Long = JSONObject(p.getString("dates", "{}")!!).optLong(name, 0)
     /** Every saved tab with its tempo and date, as one file for "Respaldar". */
@@ -191,6 +195,7 @@ private fun App() {
                     onOpen = { n, t -> text = t; store.current = t; name = n; setTempo(store.tempoOf(n)); screen = Screen.Tab },
                     onNew = { text = ""; store.current = ""; name = ""; setTempo(100 to 1); screen = Screen.Tab },
                     onDelete = { store.deleteTab(it); saved = store.tabs() },
+                    onRename = { old, new -> store.renameTab(old, new); saved = store.tabs(); if (name == old) name = new },
                     onBackup = store::backup,
                     onRestore = { json -> store.restore(json).also { saved = store.tabs() } },
                 )

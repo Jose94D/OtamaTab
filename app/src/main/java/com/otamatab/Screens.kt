@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
@@ -56,6 +57,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -275,23 +277,54 @@ fun TabScreen(
                 }
                 val flat = remember(lines) { lines.flatten() }
                 val noteKs = remember(toks) { toks.indices.filter { toks[it] is Otamatone.Tok.Note } }
-                var at by remember(toks) { mutableIntStateOf(0) }
+                // The note where playing starts: the one tapped or where it was paused; -1 = the beginning. Kept when transposing.
+                var cursor by remember(part, toks.size) { mutableIntStateOf(-1) }
+                val startK = cursor.takeIf { toks.getOrNull(it) is Otamatone.Tok.Note } ?: -1
+                val startAt = noteKs.indexOf(startK).coerceAtLeast(0)
+                var round by remember(toks) { mutableIntStateOf(0) }  // a new one makes "Tocar yo" start over
+                var at by remember(toks, startAt, round) { mutableIntStateOf(startAt) }
                 if (following) {
                     val (micOk, askMic) = rememberMic()
                     LaunchedEffect(Unit) { if (!micOk) askMic() }
                     if (micOk) {
-                        var round by remember(toks) { mutableIntStateOf(0) }
-                        val follow = remember(toks, round) { Otamatone.Follow(noteKs.map { (toks[it] as Otamatone.Tok.Note).midi }) }
+                        val follow = remember(toks, round, startAt) { Otamatone.Follow(noteKs.map { (toks[it] as Otamatone.Tok.Note).midi }, start = startAt) }
                         val f = rememberPitch()
                         LaunchedEffect(f) {
                             heard = f
                             follow.hear(f?.let(Otamatone::midiOf))
                             at = follow.at
-                            if (follow.done && loop) { delay(600); round++; at = 0 }
+                            if (follow.done && loop) { delay(600); cursor = -1; round++ }
                         }
                     }
                 }
-                val sounding = if (following) noteKs.getOrNull(at) else soundAt.getOrElse(beat) { -1 }.takeIf { it >= 0 }
+                val sounding = if (following) noteKs.getOrNull(at) else (if (beat >= 0) soundAt.getOrElse(beat) { -1 } else startK).takeIf { it >= 0 }
+                fun listen(from: Int, countIn: Int) {
+                    val old = job
+                    job = scope.launch {
+                        old?.cancelAndJoin()
+                        following = false
+                        playing = true
+                        try {
+                            var first = true
+                            do {
+                                val (song, slot) = Otamatone.timelineFrom(toks, if (first) from else -1, perBeat)
+                                val start = if (first && from >= 0) soundAt.indexOf(from) else 0
+                                play(
+                                    song, (bpm * perBeat * speed).roundToInt().coerceAtLeast(10), perBeat,
+                                    countIn = if (first) countIn else 0, metronome = metronome, melody = melody, onCount = { count = it },
+                                ) { beat = if (it < 0) -1 else maxOf(it + slot, start) }
+                                first = false
+                            } while (loop)
+                            cursor = -1  // reached the end: next time, from the beginning
+                        } finally { playing = false; beat = -1 }
+                    }
+                }
+                // Tapping a note moves there: the music jumps if it is playing, else it will start from that note.
+                fun goTo(k: Int) { cursor = k; round++; if (playing) listen(k, 0) }
+                fun pause() {
+                    if (beat >= 0) (minOf(beat, soundAt.size - 1) downTo 0).firstOrNull { soundAt[it] >= 0 }?.let { cursor = soundAt[it] }
+                    job?.cancel()
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (part < 0) tr("Marcas en el tallo", "Marks on the stem") else tr("Marcas de ${parts[part].label}", "Marks for ${parts[part].label}"), Modifier.weight(1f), style = Title)
                     // Rewrites the tab text a semitone at a time, so saving and sharing keep the new key.
@@ -321,7 +354,7 @@ fun TabScreen(
                     // One drawn token. A note carries its holds as one bar, so a hold never wraps alone.
                     @Composable
                     fun Cell(k: Int) = when (val t = toks[k]) {
-                        is Otamatone.Tok.Note -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        is Otamatone.Tok.Note -> Row(Modifier.clickable(null, indication = null, onClickLabel = tr("Empezar aquí", "Start here")) { goTo(k) }, verticalAlignment = Alignment.CenterVertically) {
                             val i = r.marks.indexOf(t.midi)
                             MarkDot(i, 34.dp, filled = true, active = k == sounding)
                             if (holdsAfter[k] > 0) Box(Modifier.padding(start = 2.dp).size((holdsAfter[k] * slot - 2).dp, 8.dp).background(markColor(i), RoundedCornerShape(4.dp)))
@@ -336,34 +369,28 @@ fun TabScreen(
                     // Lazy lists: only what is on screen is built, and the list scrolls itself to the note being heard.
                     @Composable
                     fun Line(modifier: Modifier) {
-                        val state = rememberLazyListState()
                         val at = flat.indexOf(sounding ?: -1)
-                        LaunchedEffect(at) { if (at >= 0) state.animateScrollToItem((at - 2).coerceAtLeast(0)) }
+                        val state = rememberLazyListState((at - 2).coerceAtLeast(0))
+                        LaunchedEffect(at) { if (at >= 0 && (playing || following)) state.animateScrollToItem((at - 2).coerceAtLeast(0)) }
                         LazyRow(modifier, state, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             items(flat, key = { it }) { Cell(it) }
                         }
                     }
                     val playRow: @Composable (Modifier) -> Unit = { m -> Row(m, verticalAlignment = Alignment.CenterVertically) {
+                        val moved = playing || following || startK >= 0  // then there is a way back to the beginning
+                        if (moved) {
+                            Surface(
+                                onClick = { if (playing) listen(-1, 0); cursor = -1; round++ }, Modifier.size(44.dp).semantics { contentDescription = tr("Volver al inicio", "Back to the beginning") },
+                                shape = CircleShape, color = Soft, border = BorderStroke(2.dp, Edge),
+                            ) { Box(contentAlignment = Alignment.Center) { SvgIcon(Icons.REWIND, Ink, 18.dp, fill = true) } }
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        val label = if (playing) tr("Pausa", "Pause") else if (melody) tr("Escuchar", "Listen") else tr("Empezar", "Start")
                         ToyButton(
-                            if (count > 0) "$count…" else if (playing) tr("Detener", "Stop") else if (melody) tr("Escuchar", "Listen") else tr("Empezar", "Start"),
-                            {
-                                if (playing) job?.cancel()
-                                else job = scope.launch {
-                                    following = false
-                                    playing = true
-                                    try {
-                                        var first = true
-                                        do {
-                                            play(
-                                                Otamatone.timeline(toks), (bpm * perBeat * speed).roundToInt().coerceAtLeast(10), perBeat,
-                                                countIn = if (first) 4 else 0, metronome = metronome, melody = melody, onCount = { count = it },
-                                            ) { beat = it }
-                                            first = false
-                                        } while (loop)
-                                    } finally { playing = false; beat = -1 }
-                                }
-                            },
-                            bg = Orange, fg = Color.White, icon = if (playing) Icons.STOP else Icons.PLAY, iconFill = true,
+                            if (count > 0) "$count…" else if (moved) "" else label,
+                            { if (playing) pause() else listen(startK, 4) },
+                            Modifier.semantics { contentDescription = label },
+                            bg = Orange, fg = Color.White, icon = if (playing) Icons.PAUSE else Icons.PLAY, iconFill = true,
                         )
                         Spacer(Modifier.weight(1f))
                         Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -401,7 +428,7 @@ fun TabScreen(
                     val followRow: @Composable (Modifier, Color) -> Unit = { m, hint ->
                         Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             ToyButton(
-                                if (following) tr("Parar", "Stop") else tr("Tocar yo", "Play along"), { job?.cancel(); following = !following; heard = null },
+                                if (following) tr("Parar", "Stop") else tr("Tocar yo", "Play along"), { if (following) cursor = noteKs.getOrElse(at) { -1 } else if (playing) pause(); following = !following; heard = null },
                                 bg = if (following) Ink else Card, fg = if (following) Page else Ink, icon = Icons.MIC, height = 44.dp,
                             )
                             Text(
@@ -423,10 +450,10 @@ fun TabScreen(
                     Box(Modifier.fillMaxWidth().height(2.dp).background(Track))
                     if (horizontal) Line(Modifier.fillMaxWidth().padding(vertical = 10.dp))
                     else {
-                        val state = rememberLazyListState()
                         val lineOf = remember(lines) { IntArray(toks.size).also { a -> lines.forEachIndexed { li, l -> l.forEach { a[it] = li } } } }
                         val at = sounding?.let { lineOf[it] } ?: -1
-                        LaunchedEffect(at) { if (at >= 0) state.animateScrollToItem((at - 1).coerceAtLeast(0)) }
+                        val state = rememberLazyListState((at - 1).coerceAtLeast(0))
+                        LaunchedEffect(at) { if (at >= 0 && (playing || following)) state.animateScrollToItem((at - 1).coerceAtLeast(0)) }
                         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 340.dp), state, contentPadding = PaddingValues(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             itemsIndexed(lines) { _, line ->
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -550,9 +577,11 @@ private fun shareTab(context: android.content.Context, name: String, msg: String
 @Composable
 fun MisTabsScreen(
     saved: Map<String, String>, low: Int, high: Int, tempoOf: (String) -> Pair<Int, Int>, dateOf: (String) -> Long,
-    onOpen: (String, String) -> Unit, onNew: () -> Unit, onDelete: (String) -> Unit,
+    onOpen: (String, String) -> Unit, onNew: () -> Unit, onDelete: (String) -> Unit, onRename: (old: String, new: String) -> Unit,
     onBackup: () -> String, onRestore: (json: String) -> Int,
 ) {
+    var options by remember { mutableStateOf<String?>(null) }  // the tab held down
+    var renaming by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
     var told by remember { mutableStateOf<Pair<String, String>?>(null) }  // (title, message) after a backup or restore
     val scope = rememberCoroutineScope()
@@ -618,7 +647,7 @@ fun MisTabsScreen(
                 val meta = r?.let { tr("${it.marks.size} marcas · ${Otamatone.noteName(it.marks.first())}–${Otamatone.noteName(it.marks.last())}\n$bpm BPM", "${it.marks.size} marks · ${Otamatone.noteName(it.marks.first())}–${Otamatone.noteName(it.marks.last())}\n$bpm BPM") } ?: tr("Tiene errores", "Has errors")
                 Row(
                     Modifier.fillMaxWidth().toyCard(shadow = 4.dp)
-                        .combinedClickable(onClickLabel = tr("Abrir", "Open"), onLongClickLabel = tr("Borrar", "Delete"), onLongClick = { confirm = n }) { onOpen(n, t) }
+                        .combinedClickable(onClickLabel = tr("Abrir", "Open"), onLongClickLabel = tr("Renombrar o borrar", "Rename or delete"), onLongClick = { options = n }) { onOpen(n, t) }
                         .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -641,8 +670,39 @@ fun MisTabsScreen(
                 ToyButton(tr("Restaurar", "Restore"), { restore.launch(arrayOf("*/*")) }, Modifier.weight(1f), bg = Card, height = 48.dp)
             }
             Text(tr("Respaldar guarda todas tus tabs en un archivo; Restaurar las recupera en este u otro teléfono.", "Back up saves all your tabs in a file; Restore brings them back on this or another phone."), Modifier.fillMaxWidth(), style = Body.copy(fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center))
-            if (saved.isNotEmpty()) Text(tr("Mantén presionada una tab para borrarla.", "Press and hold a tab to delete it."), Modifier.fillMaxWidth().padding(top = 8.dp), style = Body.copy(fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center))
+            if (saved.isNotEmpty()) Text(tr("Mantén presionada una tab para renombrarla o borrarla.", "Press and hold a tab to rename or delete it."), Modifier.fillMaxWidth().padding(top = 8.dp), style = Body.copy(fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center))
         }
+    }
+    options?.let { n ->
+        AlertDialog(
+            onDismissRequest = { options = null },
+            title = { Text(n) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ToyButton(tr("Renombrar", "Rename"), { options = null; renaming = n }, Modifier.fillMaxWidth())
+                    ToyButton(tr("Borrar", "Delete"), { options = null; confirm = n }, Modifier.fillMaxWidth(), bg = Card)
+                }
+            },
+            confirmButton = { TextButton(onClick = { options = null }) { Text(tr("Cancelar", "Cancel")) } },
+        )
+    }
+    renaming?.let { old ->
+        var new by remember { mutableStateOf(old) }
+        val taken = new.trim() != old && new.trim() in saved
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text(tr("Renombrar tab", "Rename tab")) },
+            text = {
+                OutlinedTextField(
+                    new, { new = it }, label = { Text(tr("Nombre", "Name")) }, singleLine = true, isError = taken,
+                    supportingText = if (taken) { { Text(tr("Ya tienes una tab con ese nombre.", "You already have a tab with that name.")) } } else null,
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = new.isNotBlank() && !taken, onClick = { if (new.trim() != old) onRename(old, new.trim()); renaming = null }) { Text(tr("Guardar", "Save")) }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(tr("Cancelar", "Cancel")) } },
+        )
     }
     confirm?.let { n ->
         AlertDialog(

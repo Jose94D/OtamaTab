@@ -151,6 +151,16 @@ class OtamatoneTest {
         }
     }
 
+    @Test fun startsAtTheChosenNoteOnTheBeat() {
+        val toks = Otamatone.parse("e0 - | e1 e3")  // slots: e0 = 0-1, e1 = 2, e3 = 3
+        val e1 = toks.indexOf(Otamatone.Tok.Note(65)); val e3 = toks.indexOf(Otamatone.Tok.Note(67))
+        assertEquals(Otamatone.timeline(toks) to 0, Otamatone.timelineFrom(toks, -1, 2))
+        assertEquals(listOf(65 to 1, 67 to 1) to 2, Otamatone.timelineFrom(toks, e1, 2))
+        // e3 falls in the middle of a beat: half a beat of silence first.
+        assertEquals(listOf(null to 1, 67 to 1) to 2, Otamatone.timelineFrom(toks, e3, 2))
+        assertEquals(1, Otamatone.Follow(listOf(60, 62), start = 1).at)
+    }
+
     @Test fun timelineMergesHolds() {
         val t = Otamatone.timeline(Otamatone.parse("e0 -- . B1"))
         assertEquals(listOf(64 to 3, null to 1, 60 to 1), t)

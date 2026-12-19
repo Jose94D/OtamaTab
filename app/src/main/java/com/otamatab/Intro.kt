@@ -47,12 +47,12 @@ fun Intro(onDone: () -> Unit) {
         a.animateTo(1f, tween(3200, easing = LinearEasing))
         onDone()
     }
-    // Dark status bar icons on the cream page, until the navy header is back.
+    // Dark status bar icons on the light page, until the navy header is back.
     val view = LocalView.current
     DisposableEffect(Unit) {
         val bars = (view.context as? Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
-        bars?.isAppearanceLightStatusBars = true
-        bars?.isAppearanceLightNavigationBars = true
+        bars?.isAppearanceLightStatusBars = !dark
+        bars?.isAppearanceLightNavigationBars = !dark
         onDispose { bars?.isAppearanceLightStatusBars = false; bars?.isAppearanceLightNavigationBars = false }
     }
     // One progress value, t, drives the whole scene; each part takes its own stretch with `phase`.
@@ -62,7 +62,7 @@ fun Intro(onDone: () -> Unit) {
         Modifier
             .fillMaxSize()
             .dots()
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Saltar la animación", onClick = onDone)
+            .clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = tr("Saltar la animación", "Skip the animation"), onClick = onDone)
             .clearAndSetSemantics { contentDescription = "OtamaTab" }
             .graphicsLayer { alpha = 1f - phase(t, .88f, .12f) },
         verticalArrangement = Arrangement.Center,
@@ -71,12 +71,12 @@ fun Intro(onDone: () -> Unit) {
         Canvas(Modifier.size(180.dp, 330.dp)) { drawScene(t) }
         val title = phase(t, .58f, .2f)
         Text(
-            "OtamaTab", fontFamily = ZenMaru, fontWeight = FontWeight.Black, fontSize = 42.sp, color = Navy,
+            "OtamaTab", fontFamily = ZenMaru, fontWeight = FontWeight.Black, fontSize = 42.sp, color = Ink,
             modifier = Modifier.padding(top = 18.dp).graphicsLayer { alpha = title; translationY = (1f - title) * rise },
         )
         val sub = phase(t, .66f, .2f)
         Text(
-            "TUS CANCIONES EN EL TALLO", fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp,
+            tr("TUS CANCIONES EN EL TALLO", "YOUR SONGS ON THE STEM"), fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp,
             letterSpacing = 4.sp, color = Muted,
             modifier = Modifier.padding(top = 6.dp).graphicsLayer { alpha = sub; translationY = (1f - sub) * rise },
         )
@@ -135,7 +135,7 @@ private fun DrawScope.drawScene(t: Float) {
         if (n <= 0f || n >= 1f) continue
         val x = cx + side * (58 + 14 * n) * u
         val y = faceTop + (40 - 70 * n) * u
-        val c = Navy.copy(alpha = 1f - n)
+        val c = Ink.copy(alpha = 1f - n)
         drawCircle(c, 5 * u, Offset(x, y))
         drawLine(c, Offset(x + 4.5f * u, y), Offset(x + 4.5f * u, y - 18 * u), 2 * u, StrokeCap.Round)
         drawLine(c, Offset(x + 4.5f * u, y - 18 * u), Offset(x + 11 * u, y - 12 * u), 2 * u, StrokeCap.Round)

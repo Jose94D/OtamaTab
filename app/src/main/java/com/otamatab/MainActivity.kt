@@ -3,6 +3,7 @@ package com.otamatab
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,10 +52,12 @@ class MainActivity : ComponentActivity() {
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         setContent {
             val t = Typography()
             MaterialTheme(
-                colorScheme = lightColorScheme(primary = Navy, secondary = Orange, background = Cream, surface = Cream),
+                colorScheme = if (dark) darkColorScheme(primary = Yellow, secondary = Orange, background = Page, surface = Page, surfaceContainerHigh = Card, onSurface = Ink, onSurfaceVariant = Muted)
+                    else lightColorScheme(primary = Navy, secondary = Orange, background = Cream, surface = Cream),
                 // Dialogs and text fields use the same fonts as the rest of the app.
                 typography = t.copy(
                     headlineSmall = t.headlineSmall.copy(fontFamily = ZenMaru, fontWeight = FontWeight.Black),
@@ -111,7 +115,7 @@ private class Store(context: Context) {
     fun restore(json: String): Int {
         val o = runCatching { JSONObject(json) }.getOrNull()
         val tabs = o?.optJSONObject("tabs")
-        require(o != null && o.has("otamatab") && tabs != null) { "Ese archivo no es un respaldo de OtamaTab." }
+        require(o != null && o.has("otamatab") && tabs != null) { tr("Ese archivo no es un respaldo de OtamaTab.", "That file is not an OtamaTab backup.") }
         val tempos = o.optJSONObject("tempos") ?: JSONObject()
         val dates = o.optJSONObject("dates") ?: JSONObject()
         val names = tabs.keys().asSequence().filter { it.isNotBlank() && tabs.opt(it) is String }.toList()

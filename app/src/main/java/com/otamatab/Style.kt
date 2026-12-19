@@ -30,19 +30,32 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** Set once when the activity starts; Android recreates it when the phone switches between light and dark. */
+var dark = false
+private fun pick(light: Long, night: Long) = Color(if (dark) night else light)
+
+// What changes with the theme. Content uses these; the navy bands, yellow buttons and white mark stickers stay the same.
+val Ink get() = pick(0xFF1E2A78, 0xFFF3ECDC)         // text, icons and selected pills (with Page as their text)
+val Edge get() = pick(0xFF1E2A78, 0xFF6F7BD0)        // borders and hard shadows
+val Page get() = pick(0xFFFFF4E0, 0xFF12152B)
+val PageDot get() = pick(0xFFF6DDB4, 0xFF232849)
+val Card get() = pick(0xFFFFFFFF, 0xFF1F2444)
+val Soft get() = pick(0xFFFFF4E0, 0xFF2B3158)        // fields and round buttons on a card
+val Muted get() = pick(0xFF4A5490, 0xFFAEB5DC)
+val Track get() = pick(0xFFF3E3C7, 0xFF3A4170)
+val OrangeText get() = pick(0xFFC23A0C, 0xFFFF9A70)
+val TealText get() = pick(0xFF0E7069, 0xFF5FD3CB)
+
 // Palette from the canvas mockup.
 val Navy = Color(0xFF1E2A78)
 val Cream = Color(0xFFFFF4E0)
-val CreamDot = Color(0xFFF6DDB4)
 val Orange = Color(0xFFF0531C)
 val OrangeDark = Color(0xFFC23A0C)
 val Yellow = Color(0xFFFFC93C)
 val Pink = Color(0xFFF48BB4)
-val Muted = Color(0xFF4A5490)
 val Lilac = Color(0xFFC9CCE3)
 val Teal = Color(0xFF1BA39C)
 val TealDark = Color(0xFF0E7069)
-val Track = Color(0xFFF3E3C7)
 val MagentaMark = Color(0xFFE0457B)
 
 private val MARK = listOf(Orange, Color(0xFFE8A800), Teal, MagentaMark, Color(0xFF3D5AFE), Color(0xFF8E44AD), Color(0xFF2E7D32))
@@ -58,30 +71,30 @@ val Nunito = FontFamily(
     }
 )
 
-val Title = TextStyle(fontFamily = ZenMaru, fontWeight = FontWeight.Black, fontSize = 20.sp, color = Navy)
-val Body = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Navy)
+val Title get() = TextStyle(fontFamily = ZenMaru, fontWeight = FontWeight.Black, fontSize = 20.sp, color = Ink)
+val Body get() = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = Ink)
 
-/** Cream background with the little dot pattern of the toy packaging. */
+/** Page background with the little dot pattern of the toy packaging. */
 fun Modifier.dots() = drawBehind {
-    drawRect(Cream)
+    drawRect(Page)
     val step = 18.dp.toPx()
     val r = 1.2.dp.toPx()
     var y = step / 2
     while (y < size.height) {
         var x = step / 2
-        while (x < size.width) { drawCircle(CreamDot, r, Offset(x, y)); x += step }
+        while (x < size.width) { drawCircle(PageDot, r, Offset(x, y)); x += step }
         y += step
     }
 }
 
-/** White card with a thick navy border and a hard navy shadow underneath. */
-fun Modifier.toyCard(radius: Dp = 24.dp, shadow: Dp = 5.dp, bg: Color = Color.White) =
+/** Card with a thick border and a hard shadow underneath. */
+fun Modifier.toyCard(radius: Dp = 24.dp, shadow: Dp = 5.dp, bg: Color = Card) =
     padding(bottom = shadow)
         .drawBehind {
-            drawRoundRect(Navy, Offset(0f, shadow.toPx()), size, CornerRadius(radius.toPx()))
+            drawRoundRect(Edge, Offset(0f, shadow.toPx()), size, CornerRadius(radius.toPx()))
             drawRoundRect(bg, cornerRadius = CornerRadius(radius.toPx()))
             val w = 3.dp.toPx()
-            drawRoundRect(Navy, Offset(w / 2, w / 2), size.copy(size.width - w, size.height - w), CornerRadius(radius.toPx() - w / 2), style = Stroke(w))
+            drawRoundRect(Edge, Offset(w / 2, w / 2), size.copy(size.width - w, size.height - w), CornerRadius(radius.toPx() - w / 2), style = Stroke(w))
         }
 
 /** Pill button built on Surface so it keeps button semantics and a 44dp+ target. */
@@ -91,8 +104,8 @@ fun ToyButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     bg: Color = Yellow,
-    fg: Color = Navy,
-    border: Color? = Navy,
+    fg: Color = if (bg == Yellow) Navy else Ink,
+    border: Color? = Edge,
     height: Dp = 48.dp,
     shape: Shape = RoundedCornerShape(50),
     enabled: Boolean = true,

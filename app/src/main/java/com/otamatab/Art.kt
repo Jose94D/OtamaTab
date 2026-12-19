@@ -119,7 +119,7 @@ fun StemMarks(marks: List<Int>, active: Int = -1, only: List<Int> = marks.indice
             }
         }
         Text(
-            "arriba = grave\nabajo = agudo", Modifier.align(Alignment.BottomEnd).padding(16.dp),
+            tr("arriba = grave\nabajo = agudo", "top = low\nbottom = high"), Modifier.align(Alignment.BottomEnd).padding(16.dp),
             style = Body.copy(fontSize = 12.sp, color = Muted, textAlign = TextAlign.End),
         )
     }
@@ -192,14 +192,14 @@ fun Gauge(cents: Int?, mouth: Mouth) {
             if (cents != null) {
                 val a = (90.0 - cents.coerceIn(-50, 50) * 80.0 / 50) * PI / 180
                 val tip = Offset(c.x + (92 * dp * cos(a)).toFloat(), c.y - (92 * dp * sin(a)).toFloat())
-                drawLine(Navy, Offset(c.x, c.y - 10 * dp), tip, 5 * dp, StrokeCap.Round)
+                drawLine(Ink, Offset(c.x, c.y - 10 * dp), tip, 5 * dp, StrokeCap.Round)
                 drawCircle(MagentaMark, 6 * dp, tip)
-                drawCircle(Navy, 6 * dp, tip, style = Stroke(2 * dp))
+                drawCircle(Ink, 6 * dp, tip, style = Stroke(2 * dp))
             }
         }
         Face(100.dp, Edition.Rosa, mouth, Modifier.offset(100.dp, 104.dp))
-        Text("grave", Modifier.align(Alignment.BottomStart).padding(start = 30.dp), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
-        Text("agudo", Modifier.align(Alignment.BottomEnd).padding(end = 30.dp), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
+        Text(tr("grave", "low"), Modifier.align(Alignment.BottomStart).padding(start = 30.dp), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
+        Text(tr("agudo", "high"), Modifier.align(Alignment.BottomEnd).padding(end = 30.dp), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold))
     }
 }
 

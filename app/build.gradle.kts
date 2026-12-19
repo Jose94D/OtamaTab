@@ -13,8 +13,8 @@ android {
         applicationId = "com.otamatab"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.1.9"
+        versionCode = 11
+        versionName = "0.2.0"
     }
 
     compileOptions {
@@ -23,6 +23,9 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // The tests check the Spanish texts, whatever the language of the computer.
+    testOptions { unitTests.all { it.systemProperty("user.language", "es") } }
 
     // The key that signs every release lives outside the repo; keystore.properties (gitignored) says where.
     // Phones only accept an update signed with the same key, so that file and its keystore must be backed up.

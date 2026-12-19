@@ -9,11 +9,18 @@ import kotlin.math.log2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+/**
+ * The text in the phone's language: Spanish, or English for any other. Both versions sit together where they are used,
+ * and it works in the pure Kotlin code too (its error messages reach the screen).
+ */
+fun tr(es: String, en: String) = if (java.util.Locale.getDefault().language == "es") es else en
+
 /** Converts guitar tab (string + fret) into numbered Otamatone stem marks. Pure Kotlin, no Android. */
 object Otamatone {
     // Standard tuning, MIDI numbers. Lowercase e = high E string.
     private val OPEN = mapOf('E' to 40, 'A' to 45, 'D' to 50, 'G' to 55, 'B' to 59, 'e' to 64)
     private val NAMES = listOf("Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si")
+    private val LETTERS = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
     private val NOTE = Regex("^([EADGBe])(\\d{1,2})$")
 
     // Default range of a standard Otamatone (C4..C6), used until the user calibrates.
@@ -37,7 +44,7 @@ object Otamatone {
     fun plain(s: String): String =
         java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
 
-    fun noteName(midi: Int) = NAMES[midi % 12] + (midi / 12 - 1)
+    fun noteName(midi: Int) = tr(NAMES[midi % 12], LETTERS[midi % 12]) + (midi / 12 - 1)
 
     fun parse(text: String): List<Tok> = buildList {
         for (line in text.lines()) {
@@ -50,7 +57,7 @@ object Otamatone {
                     t.all { it == '-' } -> repeat(t.length) { add(Tok.Hold) }
                     t.all { it == '.' } -> repeat(t.length) { add(Tok.Rest) }
                     t == "|" -> add(Tok.Bar)
-                    else -> throw IllegalArgumentException("No entiendo \"$t\". Usa cuerda+traste (ej. G2, e0), -, . o |")
+                    else -> throw IllegalArgumentException(tr("No entiendo \"$t\". Usa cuerda+traste (ej. G2, e0), -, . o |", "I don't understand \"$t\". Use string+fret (e.g. G2, e0), -, . or |"))
                 }
             }
             add(Tok.Newline)
@@ -58,10 +65,10 @@ object Otamatone {
     }
 
     fun convert(text: String, low: Int = LOW, high: Int = HIGH): Result {
-        require(low < high) { "La nota más grave debe ser menor que la más aguda." }
+        require(low < high) { tr("La nota más grave debe ser menor que la más aguda.", "The lowest note must be below the highest one.") }
         val parsed = parse(text)
         val notes = parsed.filterIsInstance<Tok.Note>().map { it.midi }
-        require(notes.isNotEmpty()) { "Escribe al menos una nota." }
+        require(notes.isNotEmpty()) { tr("Escribe al menos una nota.", "Write at least one note.") }
         // Move by whole octaves so the melody's center sits at the center of the Otamatone range.
         val shift = 12 * (((low + high) / 2.0 - (notes.min() + notes.max()) / 2.0) / 12).roundToInt()
         val tokens = parsed.map { if (it is Tok.Note) Tok.Note(it.midi + shift) else it }
@@ -84,15 +91,15 @@ object Otamatone {
      * Everything but the guitar tab is a // comment, so the whole message can be pasted back into OtamaTab.
      */
     fun shareText(title: String, bpm: Int, r: Result, guitar: String, perBeat: Int = 1): String = buildString {
-        appendLine("// OtamaTab · ${title.ifBlank { "Mi tab" }} · $bpm BPM" + if (perBeat > 1) " · $perBeat casillas por pulso" else "")
-        appendLine("// Marcas: " + r.marks.mapIndexed { i, m -> "${i + 1} = ${noteName(m)}" }.joinToString(" · "))
-        appendLine("// Tab para Otamatone:")
+        appendLine("// OtamaTab · ${title.ifBlank { tr("Mi tab", "My tab") }} · $bpm BPM" + if (perBeat > 1) tr(" · $perBeat casillas por pulso", " · $perBeat slots per beat") else "")
+        appendLine(tr("// Marcas: ", "// Marks: ") + r.marks.mapIndexed { i, m -> "${i + 1} = ${noteName(m)}" }.joinToString(" · "))
+        appendLine(tr("// Tab para Otamatone:", "// Otamatone tab:"))
         r.tab.trim().lines().forEach { appendLine("// $it") }
-        appendLine("// Tab de guitarra (pega este mensaje entero en OtamaTab para abrirla):")
+        appendLine(tr("// Tab de guitarra (pega este mensaje entero en OtamaTab para abrirla):", "// Guitar tab (paste this whole message into OtamaTab to open it):"))
         append(guitar.trim())
     }
 
-    private val SHARED = Regex("""^// OtamaTab · .* · (\d+) BPM(?: · (\d+) casillas por pulso)?$""", RegexOption.MULTILINE)
+    private val SHARED = Regex("""^// OtamaTab · .* · (\d+) BPM(?: · (\d+) (?:casillas por pulso|slots per beat))?$""", RegexOption.MULTILINE)
 
     /** The (BPM, slots per beat) written in the header of a shared tab, or null when the text has none. */
     fun sharedTempo(text: String): Pair<Int, Int>? = SHARED.find(text)?.let { m ->
@@ -107,9 +114,9 @@ object Otamatone {
         if (line.trimStart().startsWith("#") || line.trimStart().startsWith("//")) line
         else line.replace(Regex("(?<=^|\\s)([EADGBe])(\\d{1,2})(?=\\s|$)")) { m ->
             val midi = OPEN.getValue(m.groupValues[1][0]) + m.groupValues[2].toInt() + n
-            require(midi >= 40) { "No se puede bajar más: la nota más grave ya es Mi2 (cuerda E al aire)." }
+            require(midi >= 40) { tr("No se puede bajar más: la nota más grave ya es Mi2 (cuerda E al aire).", "Can't go lower: the lowest note is already E2 (open E string).") }
             val (s, open) = OPEN.entries.sortedByDescending { it.value }.first { it.value <= midi }
-            require(midi - open <= 99) { "No se puede subir más." }
+            require(midi - open <= 99) { tr("No se puede subir más.", "Can't go higher.") }
             "$s${midi - open}"
         }
     }
@@ -132,10 +139,10 @@ object Otamatone {
         fun join(group: List<B>) = group.flatMapIndexed { i, b -> if (i == 0) b.toks else listOf(Tok.Bar) + b.toks }
         if (bars.any { it.section != null }) {
             val groups = mutableListOf<Pair<String, MutableList<B>>>()
-            for (b in bars) if (b.section != null || groups.isEmpty()) groups += (b.section ?: "Inicio") to mutableListOf(b) else groups.last().second += b
+            for (b in bars) if (b.section != null || groups.isEmpty()) groups += (b.section ?: tr("Inicio", "Start")) to mutableListOf(b) else groups.last().second += b
             return groups.flatMap { (name, g) ->
                 val full = g.filter { it.toks.isNotEmpty() }
-                val label = name.ifEmpty { "Sección" }
+                val label = name.ifEmpty { tr("Sección", "Section") }
                 val pieces = (full.size + maxBars - 1) / maxBars
                 when (pieces) {
                     0 -> emptyList()
@@ -145,7 +152,7 @@ object Otamatone {
             }
         }
         val full = bars.filter { it.toks.isNotEmpty() }
-        return full.chunked(barsPer).mapIndexed { i, g -> Part("c. ${i * barsPer + 1}–${i * barsPer + g.size}", join(g)) }
+        return full.chunked(barsPer).mapIndexed { i, g -> Part(tr("c.", "b.") + " ${i * barsPer + 1}–${i * barsPer + g.size}", join(g)) }
     }
 
     /** Number of bars, whatever the sections. */

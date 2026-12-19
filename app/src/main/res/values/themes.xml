@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Cream behind Android's own splash too, so it flows into the opening animation. -->
+    <!-- The page colour behind Android's own splash too, so it flows into the opening animation. Same as Page in Style.kt. -->
     <style name="Theme.OtamaTab" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/cream</item>
+        <item name="android:windowBackground">@color/page</item>
     </style>
-    <color name="cream">#FFF4E0</color>
+    <color name="page">#FFF4E0</color>
 </resources>

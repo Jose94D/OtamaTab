@@ -21,6 +21,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
     <td><img src="docs/capturas/mis-tabs.png" width="230" alt="Mis tabs: buscador, orden Recientes o A–Z y tres tabs guardadas con sus marcas, rango y tempo"></td>
     <td><img src="docs/capturas/afinador.png" width="230" alt="Afinador: marcas 1 a 6 arriba, objetivo Do5 en la marca 1 y el medidor de grave a agudo"></td>
     <td><img src="docs/capturas/calibrar.png" width="230" alt="Calibrar: el tallo con las marcas de arriba y abajo, la nota que se oye y los ajustes de nota grave y aguda"></td>
+    <td><img src="docs/capturas/modo-oscuro.png" width="230" alt="Pantalla Tab en modo oscuro: fondo azul noche, tarjetas oscuras y las mismas marcas de colores"></td>
     <td><img src="docs/capturas/modo-practica.png" width="600" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 4 resaltada en el tallo y en la tab, Tocar yo arriba, y abajo tempo, bucle, metrónomo, melodía y velocidad"></td>
   </tr>
   <tr>
@@ -30,6 +31,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
     <td align="center"><b>Mis tabs</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
     <td align="center"><b>Afinador</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
     <td align="center"><b>Calibrar</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+    <td align="center"><b>Modo oscuro</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
     <td align="center"><b>Modo práctica</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
   </tr>
 </table>
@@ -43,6 +45,8 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 - **Animación de apertura:** el Otamatone se arma, canta y aparece el nombre; se salta con un toque.
 - **Afinador y Calibrar:** escuchan el Otamatone por el micrófono para afinarlo y para medir dónde cae cada nota en tu tallo.
 - **Modo práctica:** pantalla horizontal con el tallo acostado, una parte a la vez y los controles a mano.
+- **Modo oscuro:** sigue el tema del teléfono.
+- **Español e inglés:** sigue el idioma del teléfono, también en los nombres de las notas (Do/Re/Mi o C/D/E).
 - **Interfaz:** Material 3 con colores y caras de Otamatone, fuentes redondeadas Nunito y Zen Maru Gothic incluidas en la app.
 
 ## Funciones
@@ -117,7 +121,7 @@ app/src/main/java/com/otamatab/
 └── Style.kt                 Colores, fuentes y componentes de la interfaz
 app/src/main/assets/licenses/  Licencias de las fuentes (OFL)
 app/src/test/
-├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (23)
+├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (31)
 └── resources/gp/            Archivos de Guitar Pro de prueba (ver SOURCES.txt)
 docs/
 ├── MANUAL-USUARIO.md        Cómo usar la app paso a paso

@@ -1,7 +1,7 @@
 # Manual del desarrollador
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.1.9 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
+Versión del documento: diciembre de 2026 · app 0.2.0 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
 
 Este manual explica cómo está construida la app, por qué se tomaron sus decisiones técnicas y cómo trabajar en ella con seguridad: compilarla, entender sus flujos, probarla, publicarla y extenderla. Complementa al [README](../README.md), que presenta el producto, y al [Manual de usuario](MANUAL-USUARIO.md), que explica cómo se usa.
 
@@ -142,14 +142,15 @@ app/src/main/java/com/otamatab/
 │                     rememberPitch() y play()
 ├── Screens.kt        Menu, TabScreen (con el modo práctica y los diálogos), MisTabsScreen,
 │                     AfinadorScreen y CalibrarScreen
-├── Otamatone.kt      object Otamatone: parse, convert, parts, timeline, synth, withClicks,
+├── Otamatone.kt      object Otamatone: tr() (textos en dos idiomas) y object Otamatone: parse,
+│                     convert, parts, timeline, synth, withClicks,
 │                     Follow, detectPitch, shareText, transpose
 ├── GuitarPro.kt      object GuitarPro: read() y los lectores GP3–5, GP6 (.gpx) y GP7/8 (.gp)
 ├── Update.kt         object Update (newer, notes, check, download, install) y el diálogo UpdateCheck
 ├── Intro.kt          Animación de apertura (Intro)
 ├── Art.kt            Face (caras), tallo, StemMarks (vertical), StemLine (horizontal), MarkDot,
 │                     CalibStem y Gauge (medidor del afinador)
-└── Style.kt          Colores, colores de las marcas, fuentes, fondo de puntos, toyCard, ToyButton,
+└── Style.kt          Colores de los dos temas, colores de las marcas, fuentes, fondo de puntos, toyCard, ToyButton,
                       íconos SVG y encabezado
 app/src/main/res/font/       Nunito y Zen Maru Gothic
 app/src/main/assets/licenses Licencias de las fuentes
@@ -222,7 +223,7 @@ Sube o baja cada nota del **texto** un semitono y la reescribe en la cuerda más
 
 ### 7.7 Compartir y exportar (`Otamatone.shareText`)
 
-El mensaje tiene un encabezado con el título y el tempo (`// OtamaTab · Título · 94 BPM`, más ` · 2 casillas por pulso` cuando `perBeat` > 1; se acepta hasta 24), las marcas, la tab numerada (todo como comentarios `//`) y al final la tab de guitarra. Como los comentarios se ignoran al leer, **el mensaje completo se puede pegar de vuelta** en OtamaTab. "Compartir" (en Tab y en cada tarjeta de Mis tabs) usa `Intent.ACTION_SEND` a través de `shareTab`; "Exportar .txt" usa el selector de archivos de Android (`CreateDocument`).
+El mensaje tiene un encabezado con el título y el tempo (`// OtamaTab · Título · 94 BPM`, más ` · 2 casillas por pulso` cuando `perBeat` > 1; se acepta hasta 24; desde un teléfono en inglés dice `slots per beat`, y `sharedTempo` lee los dos), las marcas, la tab numerada (todo como comentarios `//`) y al final la tab de guitarra. Como los comentarios se ignoran al leer, **el mensaje completo se puede pegar de vuelta** en OtamaTab. "Compartir" (en Tab y en cada tarjeta de Mis tabs) usa `Intent.ACTION_SEND` a través de `shareTab`; "Exportar .txt" usa el selector de archivos de Android (`CreateDocument`).
 
 Al cambiar el texto de la tab, `App()` busca ese encabezado con `Otamatone.sharedTempo`. Si aparece uno nuevo (distinto al del texto anterior), aplica su tempo. Así, pegar un mensaje trae su tempo, pero seguir escribiendo en él no pisa el BPM que el usuario haya cambiado después.
 
@@ -238,13 +239,13 @@ En Mis tabs, "Respaldar" escribe `Store.backup()` en un archivo que el usuario e
 
 ### 7.9 Buscar actualizaciones (`Update`)
 
-Al abrir la app, `UpdateCheck()` pide `api.github.com/repos/Jose94D/OtamaTab/releases/latest` y compara su `tag_name` con el `versionName` instalado (`Update.newer`, número por número, así `0.1.10` > `0.1.9`). Si es más nueva, muestra el diálogo con las novedades: `Update.notes` toma la primera sección del texto del release (hasta el siguiente título `##`, así "Instalar" queda fuera) y le quita las marcas de Markdown. "Actualizar" descarga el primer `.apk` adjunto a `cacheDir/update/` y lo abre con `ACTION_VIEW` a través de un `FileProvider` (`res/xml/files.xml` solo expone esa carpeta). Android pide el permiso de instalar desde OtamaTab (`REQUEST_INSTALL_PACKAGES`) y confirma la actualización. Sin conexión o con cualquier error, el chequeo no muestra nada.
+Al abrir la app, `UpdateCheck()` pide `api.github.com/repos/Jose94D/OtamaTab/releases/latest` y compara su `tag_name` con el `versionName` instalado (`Update.newer`, número por número, así `0.1.10` > `0.1.9`). Si es más nueva, muestra el diálogo con las novedades: `Update.notes` toma la primera sección del texto del release (hasta el siguiente título `##`, así "Instalar" queda fuera; en inglés, la sección `## What's new` si el release la trae, y si no, la misma en español) y le quita las marcas de Markdown. "Actualizar" descarga el primer `.apk` adjunto a `cacheDir/update/` y lo abre con `ACTION_VIEW` a través de un `FileProvider` (`res/xml/files.xml` solo expone esa carpeta). Android pide el permiso de instalar desde OtamaTab (`REQUEST_INSTALL_PACKAGES`) y confirma la actualización. Sin conexión o con cualquier error, el chequeo no muestra nada.
 
 Depende de que cada release tenga la etiqueta `vX.Y.Z` y el APK adjunto, y de que el APK esté firmado con la misma llave que la versión instalada (ver la nota de firma en 13).
 
 ### 7.10 Animación de apertura (`Intro`)
 
-`setContent` muestra `Intro` antes de `App()` (un `rememberSaveable`, así no se repite al girar ni al volver a la app). Un solo `Animatable` de 0 a 1 en 3,2 s mueve toda la escena y cada parte toma su tramo con `phase`: la cara aparece con un rebote, crece el tallo (`drawStem`), caen cinco marcas con su anillo, la boca canta (`drawFace` con `Mouth.Open`) mientras salen dos notas, y suben el nombre y el lema. Un toque la salta; con las animaciones del sistema desactivadas termina al instante. El tema `Theme.OtamaTab` pone el fondo crema también en la pantalla de inicio de Android, para que no haya un salto de color. Es el mismo esquema que la intro de RecetarioCafe.
+`setContent` muestra `Intro` antes de `App()` (un `rememberSaveable`, así no se repite al girar ni al volver a la app). Un solo `Animatable` de 0 a 1 en 3,2 s mueve toda la escena y cada parte toma su tramo con `phase`: la cara aparece con un rebote, crece el tallo (`drawStem`), caen cinco marcas con su anillo, la boca canta (`drawFace` con `Mouth.Open`) mientras salen dos notas, y suben el nombre y el lema. Un toque la salta; con las animaciones del sistema desactivadas termina al instante. El tema `Theme.OtamaTab` pone el color del fondo (`@color/page`, con su versión oscura en `values-night`) también en la pantalla de inicio de Android, para que no haya un salto de color. Es el mismo esquema que la intro de RecetarioCafe.
 
 ## 8. Lector de Guitar Pro
 
@@ -322,11 +323,12 @@ Ejemplo de archivo para cargar en el emulador:
 
 - Una sola Activity con cuatro pestañas (`enum class Screen`) y un menú inferior. El botón atrás vuelve a Tab.
 - El estado global (texto, nombre, rango, tempo, tabs guardadas) vive en `App()` y se pasa a cada pantalla con lambdas.
-- El manifiesto declara `configChanges` para rotación y tamaño, así el modo práctica gira a horizontal **sin reiniciar la Activity ni cortar el audio**.
+- El manifiesto declara `configChanges` para rotación y tamaño, así el modo práctica gira a horizontal **sin reiniciar la Activity ni cortar el audio**. El tema y el idioma no están ahí: al cambiarlos, Android recrea la Activity y la app los toma.
 
 ### 11.2 Estilo
 
-- `Style.kt` define los colores (azul marino, crema, naranja, rosa…) y los siete colores de las marcas, que se repiten en ciclo.
+- `Style.kt` define los colores fijos (azul marino, crema, naranja, rosa…) y los siete colores de las marcas, que se repiten en ciclo.
+- **Modo oscuro:** lo que cambia con el tema se pide por su papel: `Ink` (texto y opciones elegidas), `Edge` (bordes y sombras), `Page`, `Card`, `Soft` (campos), `Muted`, `Track`, `OrangeText` y `TealText`. `MainActivity` fija `dark` en `onCreate`. Encabezado, menú, botones amarillos y marcas blancas se ven igual en los dos temas, por eso usan `Navy`, `Cream` y `Color.White` directamente. En una pantalla nueva usa los papeles, no los colores fijos.
 - `toyCard` y `ToyButton` dan el aspecto de juguete: bordes gruesos y sombra sólida.
 - Los íconos son trazos SVG en `Icons` y se dibujan con `SvgIcon`: no hay archivos de imagen.
 - Las caras del Otamatone (`Face`) se dibujan con trazos en `Art.kt`, en cinco colores (`Edition`).
@@ -337,7 +339,11 @@ Ejemplo de archivo para cargar en el emulador:
 - Lo que depende de cada token (largo de cada nota, silencios seguidos, qué nota suena en cada casillero, líneas) se calcula en una pasada con `remember(toks)`.
 - La lista se desplaza sola hasta la nota que suena con `animateScrollToItem`.
 
-### 11.4 Accesibilidad
+### 11.4 Idiomas
+
+Cada texto se escribe en los dos idiomas donde se usa: `tr("Guardar", "Save")`. Sale en español si el idioma de la app es español y en inglés en cualquier otro caso. Se usa esto y no `strings.xml` porque los mensajes de `Otamatone` y `GuitarPro` son Kotlin puro, sin acceso a los recursos de Android. `res/xml/locales.xml` hace que Android 13 o superior ofrezca el idioma en los ajustes de la app. Para un tercer idioma convendría pasar a recursos de Android.
+
+### 11.5 Accesibilidad
 
 - Todos los botones de opción (menú inferior, partes, Filas/Línea, Bucle, Metrónomo, Melodía, velocidad, Recientes/A–Z, marcas del afinador y opciones de importación) declaran `selected` para los lectores de pantalla.
 - El campo de la tab ("Tab de guitarra"), el buscador ("Buscar tab") y los botones redondos tienen descripción. Los dos "Usar" de Calibrar dicen qué nota fijan, la pulsación larga de las tarjetas se anuncia como "Borrar" y la animación de apertura como "Saltar la animación". Para revisar que ningún control quede sin nombre: `uiautomator dump` en cada pantalla y buscar nodos `clickable` sin `text` ni `content-desc` propio o de sus hijos.
@@ -350,7 +356,7 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 
 ### 12.2 Qué cubren
 
-- **`OtamatoneTest` (14):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, y búsqueda sin acentos (`plain`).
+- **`OtamatoneTest` (15):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, búsqueda sin acentos (`plain`), y la app en inglés (notas, mensaje compartido que se lee en español, novedades). Las pruebas corren en español sea cual sea el idioma del computador (`user.language` en `build.gradle.kts`).
 - **`UpdateTest` (3):** que `newer` compare las versiones como números y no como texto, que `notes` deje solo la primera sección en texto simple, y que después de "Más tarde" la misma versión espere un día pero una más nueva se ofrezca al tiro.
 - **`GuitarProTest` (13):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos y quintillos exactos en una grilla de 15, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos; con `PartialCapoFret` en todas las cuerdas, que no cambian).
 
@@ -371,7 +377,7 @@ Los resultados quedan en `app/build/test-results/testDebugUnitTest/` y el inform
 2. Corre las pruebas y compila: `./gradlew testDebugUnitTest assembleRelease`.
 3. Instala `app-release.apk` en un emulador o teléfono y revisa al menos: importar un Guitar Pro, escuchar y abrir las cuatro pantallas. R8 puede romper código que use reflexión.
 4. Haz commit y push.
-5. En GitHub: *Releases → Draft a new release*, etiqueta `vX.Y.Z`, notas en español y el APK renombrado a `OtamaTab.apk`. El README enlaza a `releases/latest`, y las apps instaladas ven la nueva versión en ese mismo enlace la próxima vez que se abren: no publiques como *latest* un release sin el APK.
+5. En GitHub: *Releases → Draft a new release*, etiqueta `vX.Y.Z`, notas con una sección `## Novedades`, otra `## What's new` en inglés y al final `## Instalar`, y el APK renombrado a `OtamaTab.apk`. El README enlaza a `releases/latest`, y las apps instaladas ven la nueva versión en ese mismo enlace la próxima vez que se abren: no publiques como *latest* un release sin el APK.
 
 > **Firma:** los teléfonos solo aceptan una actualización firmada con **la misma llave** que la versión instalada, y una llave perdida no se puede volver a crear. Por eso la llave vive fuera del repositorio y `keystore.properties` (en la raíz, ignorado por git) dice dónde está:
 >
@@ -411,10 +417,10 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 
 ## 15. Convenciones
 
-- **Idioma:** la interfaz y los mensajes de error están en español; el código, los nombres y los comentarios, en inglés.
+- **Idioma:** la interfaz y los mensajes de error están en español e inglés con `tr(es, en)`; el código, los nombres y los comentarios, en inglés.
 - **Comentarios:** solo explican el porqué que el código no muestra, en una línea.
 - **Atajos conocidos:** cuando algo tiene un límite aceptado se anota con `// shortcut: <el límite>, <cuándo mejorarlo>`. Hoy no queda ninguno.
-- **Errores para el usuario:** se lanzan como `IllegalArgumentException` con un mensaje en español; la pantalla los muestra en el diálogo "Ups".
+- **Errores para el usuario:** se lanzan como `IllegalArgumentException` con un mensaje en los dos idiomas (`tr`); la pantalla los muestra en el diálogo "Ups".
 - **Sin dependencias nuevas** para lo que se resuelve en pocas líneas.
 
 ## 16. Decisiones técnicas

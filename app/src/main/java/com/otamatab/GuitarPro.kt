@@ -35,10 +35,10 @@ object GuitarPro {
                 else -> readBinary(bytes)
             }
         } catch (e: IndexOutOfBoundsException) {
-            throw IllegalArgumentException("El archivo está dañado o es de una versión que no conozco.", e)
+            throw IllegalArgumentException(tr("El archivo está dañado o es de una versión que no conozco.", "The file is damaged or from a version I don't know."), e)
         }
         val tracks = raws.filter { !it.drums }.mapNotNull { toTrack(it, tempo, voice, low) }
-        require(tracks.isNotEmpty()) { "El archivo no tiene instrumentos con notas." }
+        require(tracks.isNotEmpty()) { tr("El archivo no tiene instrumentos con notas.", "The file has no instruments with notes.") }
         return tracks
     }
 
@@ -106,13 +106,13 @@ object GuitarPro {
             var inLine = 0
             cells.forEachIndexed { i, cell ->
                 val marker = if (i == 0) lead else bars[i].marker
-                if (marker != null) { if (isNotEmpty()) append('\n'); append("# ").append(marker.trim().ifEmpty { "Sección" }).append('\n'); inLine = 0 }
+                if (marker != null) { if (isNotEmpty()) append('\n'); append("# ").append(marker.trim().ifEmpty { tr("Sección", "Section") }).append('\n'); inLine = 0 }
                 else if (inLine == 4) { append('\n'); inLine = 0 }
                 else if (inLine > 0) append(" | ")
                 append(cell); inLine++
             }
         }
-        return Track(raw.name.trim().ifEmpty { "Pista" }, notes.size, text, tempo.roundToInt().coerceIn(30, 300), (1 / unit).roundToInt(), voiced.size, chords)
+        return Track(raw.name.trim().ifEmpty { tr("Pista", "Track") }, notes.size, text, tempo.roundToInt().coerceIn(30, 300), (1 / unit).roundToInt(), voiced.size, chords)
     }
 
     // ---------- Guitar Pro 7/8: zip with Content/score.gpif ----------
@@ -123,7 +123,7 @@ object GuitarPro {
         return try {
             tmp.writeBytes(bytes)
             ZipFile(tmp).use { z -> z.getEntry("Content/score.gpif")?.let { e -> z.getInputStream(e).use { it.readBytes() } } }
-        } finally { tmp.delete() } ?: throw IllegalArgumentException("No es un archivo de Guitar Pro.")
+        } finally { tmp.delete() } ?: throw IllegalArgumentException(tr("No es un archivo de Guitar Pro.", "This is not a Guitar Pro file."))
     }
 
     // ---------- Guitar Pro 6 (.gpx): "BCFZ" = compressed "BCFS", a tiny file system of 4 KB sectors ----------
@@ -155,7 +155,7 @@ object GuitarPro {
                 }
                 out.copyOfRange(4, size)  // drop the inner "BCFS"
             }
-            else -> throw IllegalArgumentException("No es un archivo de Guitar Pro.")
+            else -> throw IllegalArgumentException(tr("No es un archivo de Guitar Pro.", "This is not a Guitar Pro file."))
         }
         val sector = 0x1000
         var offset = sector
@@ -177,7 +177,7 @@ object GuitarPro {
             }
             offset += sector
         }
-        throw IllegalArgumentException("El archivo .gpx no trae la partitura.")
+        throw IllegalArgumentException(tr("El archivo .gpx no trae la partitura.", "The .gpx file has no score inside."))
     }
 
     private fun readGpif(xml: ByteArray): Pair<List<Raw>, Double> {
@@ -261,7 +261,7 @@ object GuitarPro {
         val r = Bin(bytes)
         val ver = r.byteStr(30)
         val major = Regex("GUITAR PRO v(\\d)").find(ver)?.groupValues?.get(1)?.toInt()
-        require(major != null && major in 3..5) { "No es un archivo de Guitar Pro (3 a 8)." }
+        require(major != null && major in 3..5) { tr("No es un archivo de Guitar Pro (3 a 8).", "This is not a Guitar Pro file (3 to 8).") }
         val v510 = major == 5 && !ver.contains("5.00")
 
         repeat(if (major == 5) 9 else 8) { r.intByteStr() }  // title, artist, album, ...

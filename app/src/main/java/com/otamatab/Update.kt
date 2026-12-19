@@ -42,9 +42,13 @@ object Update {
     fun waiting(version: String, laterVersion: String?, laterAt: Long, now: Long) =
         version == laterVersion && now - laterAt in 0 until 24 * 60 * 60 * 1000L
 
-    /** The release notes' first section as plain text: Markdown marks removed, later sections (like "Instalar") dropped. */
+    /**
+     * The release notes' first section as plain text: Markdown marks removed, later sections (like "Instalar") dropped.
+     * In English it is the "## What's new" section, when the release has one.
+     */
     fun notes(body: String): String {
-        val lines = body.lines().map { it.trim() }
+        val all = body.lines().map { it.trim() }
+        val lines = all.drop(maxOf(0, all.indexOf(tr("## Novedades", "## What's new"))))
         val start = lines.indexOfFirst { it.isNotBlank() && !it.startsWith("#") }
         if (start < 0) return ""
         val end = lines.drop(start).indexOfFirst { it.startsWith("#") }.let { if (it < 0) lines.size else start + it }
@@ -118,15 +122,15 @@ fun UpdateCheck() {
     val version = release.version
     AlertDialog(
         onDismissRequest = { if (progress == null) later() },
-        title = { Text("Hay una versión nueva") },
+        title = { Text(tr("Hay una versión nueva", "There is a new version")) },
         text = {
             Text(
                 when {
-                    failed -> "No pude descargar la versión $version. Revisa tu conexión e inténtalo de nuevo."
-                    progress != null -> "Descargando la versión $version… ${(progress!! * 100).toInt()}%"
-                    else -> "OtamaTab $version ya está disponible." +
-                        (if (release.notes.isNotEmpty()) "\n\nNovedades:\n${release.notes}" else "") +
-                        "\n\nAl actualizar, tus tabs y tu calibración se mantienen."
+                    failed -> tr("No pude descargar la versión $version. Revisa tu conexión e inténtalo de nuevo.", "I couldn't download version $version. Check your connection and try again.")
+                    progress != null -> tr("Descargando la versión $version… ${(progress!! * 100).toInt()}%", "Downloading version $version… ${(progress!! * 100).toInt()}%")
+                    else -> tr("OtamaTab $version ya está disponible.", "OtamaTab $version is available.") +
+                        (if (release.notes.isNotEmpty()) tr("\n\nNovedades:\n${release.notes}", "\n\nWhat's new:\n${release.notes}") else "") +
+                        tr("\n\nAl actualizar, tus tabs y tu calibración se mantienen.", "\n\nUpdating keeps your tabs and your calibration.")
                 },
                 // Long notes scroll inside the dialog instead of pushing the buttons off screen.
                 Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
@@ -142,10 +146,10 @@ fun UpdateCheck() {
                     }
                     if (ok) { found = null; progress = null; Update.install(context, apk) } else failed = true
                 }
-            }) { Text(if (failed) "Reintentar" else "Actualizar") }
+            }) { Text(if (failed) tr("Reintentar", "Retry") else tr("Actualizar", "Update")) }
         },
         dismissButton = {
-            TextButton(enabled = progress == null || failed, onClick = ::later) { Text("Más tarde") }
+            TextButton(enabled = progress == null || failed, onClick = ::later) { Text(tr("Más tarde", "Later")) }
         },
     )
 }

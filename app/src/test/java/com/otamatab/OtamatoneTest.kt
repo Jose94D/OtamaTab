@@ -2,6 +2,7 @@ package com.otamatab
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.PI
 import kotlin.math.sin
@@ -128,5 +129,26 @@ class OtamatoneTest {
         val x = FloatArray(4096) { (0.5 * sin(2 * PI * 440.0 * it / rate)).toFloat() }
         assertEquals(440f, Otamatone.detectPitch(x, rate)!!, 2f)
         assertNull(Otamatone.detectPitch(FloatArray(4096), rate))
+    }
+
+    private fun <T> inEnglish(f: () -> T): T {
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.ENGLISH)
+        return try { f() } finally { java.util.Locale.setDefault(before) }
+    }
+
+    @Test
+    fun speaksEnglishOutsideSpanish() {
+        assertEquals("Do4", Otamatone.noteName(60))
+        assertEquals("C4", inEnglish { Otamatone.noteName(60) })
+        val shared = inEnglish { Otamatone.shareText("", 94, Otamatone.convert("e0 e1"), "e0 e1", 4) }
+        assertTrue(shared, shared.startsWith("// OtamaTab · My tab · 94 BPM · 4 slots per beat"))
+        // A tab shared from an English phone brings its tempo to a Spanish one.
+        assertEquals(94 to 4, Otamatone.sharedTempo(shared))
+        assertEquals(2, Otamatone.parse(shared).count { it is Otamatone.Tok.Note })
+        val notes = "## Novedades\n- Hola.\n\n## What's new\n- Hello.\n\n## Instalar\nx"
+        assertEquals("• Hola.", Update.notes(notes))
+        assertEquals("• Hello.", inEnglish { Update.notes(notes) })
+        assertEquals("• Hola.", inEnglish { Update.notes("## Novedades\n- Hola.") })
     }
 }

@@ -1,7 +1,7 @@
 # Manual de usuario
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.2.0 · Android 8.0 o superior
+Versión del documento: diciembre de 2026 · app 0.3.0 · Android 8.0 o superior
 
 Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
 
@@ -110,7 +110,9 @@ Usa cinta de papel o pegatinas pequeñas: se despegan sin dañar el tallo y pued
 
 ## 4. Escribir o pegar una tab
 
-En **Tab**, el cuadro "Tu tab de guitarra" acepta tablaturas escritas así, separadas por espacios:
+La tarjeta de arriba de **Tab** reúne todo lo que prepara la canción: el texto, abrir, guardar, compartir, el interruptor y el tono. Tócala para abrirla o plegarla; plegada, muestra el nombre y un resumen ("Mid · 6 marcas · 12 compases"). Si no hay canción, aparece abierta.
+
+El cuadro de texto acepta tablaturas escritas así, separadas por espacios:
 
 | Escribes | Significa |
 |---|---|
@@ -136,7 +138,7 @@ Debajo aparece la tab para Otamatone al instante. Si algo no se entiende, la app
 
 OtamaTab abre archivos de Guitar Pro 3, 4, 5, 6 y 7/8 (`.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp`).
 
-1. En **Tab**, toca **Abrir Guitar Pro** y elige el archivo.
+1. En **Tab**, abre la tarjeta de arriba, toca **Abrir Guitar Pro** y elige el archivo.
 2. Si tiene varios instrumentos, elige cuál quieres tocar. Bajo cada uno ves cuántas notas tiene y si trae acordes o varias voces. La batería no aparece.
 3. Opciones que pueden aparecer:
    - **Voz:** algunos instrumentos tienen dos melodías a la vez; elige cuál seguir.
@@ -144,31 +146,33 @@ OtamaTab abre archivos de Guitar Pro 3, 4, 5, 6 y 7/8 (`.gp3`, `.gp4`, `.gp5`, `
 
 La app toma el tempo real de la canción, la afinación, la cejilla y las secciones del archivo (Intro, Coro…), que pasan a ser partes para practicar.
 
-Después de importar, el texto de la tab se esconde y ves un resumen ("452 notas · 78 compases · 94 BPM"). Toca **Editar** para verlo o cambiarlo.
+Después de importar, la tarjeta se pliega. Para ver o cambiar el texto de la tab, ábrela y toca **Editar**.
 
 <br clear="right">
 
 ## 6. Leer la tab para Otamatone
 
-<img src="capturas/tab.png" width="230" align="right" alt="Pantalla Tab con la tab en filas, las secciones Verso, Coro y Final y la marca 5 resaltada mientras suena">
+<img src="capturas/tab.png" width="230" align="right" alt="Pantalla Tab con la canción plegada, las partes, el tallo en una franja, la tab en filas de dos compases y la barra para escuchar abajo">
 
-**Marcas en el tallo** muestra el dibujo del Otamatone con cada marca, su número y su nota (por ejemplo, *1 = Do5*). Arriba es grave y abajo es agudo.
+**El tallo** aparece acostado en una franja, con las marcas y su nota (por ejemplo, *1 = Do5*): a la izquierda lo grave y a la derecha lo agudo. Tócalo para verlo completo y de pie, con el nombre de todas las notas.
 
-**Tab para Otamatone** es la canción con los números de las marcas:
+**La tab** es la canción con los números de las marcas:
 
 - **Círculo con número:** presiona esa marca.
+- **Altura:** mientras más abajo está el círculo, más aguda es la nota, igual que en el tallo. La línea gris une las notas para seguir el movimiento.
 - **Barra de color después del círculo:** mantén la nota; mientras más larga la barra, más tiempo.
-- **Punto gris:** un silencio corto. **"silencio"**: varios tiempos sin tocar.
-- **Línea vertical:** fin de compás.
-- **Etiqueta azul** (Verso, Coro…): empieza una sección.
+- **Rayita gris:** un silencio. **"silencio · 4 compases"**: varios compases seguidos sin tocar.
+- **Línea vertical:** fin de compás. El número de abajo es el compás, y el que suena se ilumina.
 
-**Filas** muestra la canción en varias líneas; **Línea**, en una sola fila que corre hacia el lado.
+**Línea** muestra la canción en una sola fila que corre hacia el lado. **Filas** la muestra en renglones de dos compases, con el nombre de cada sección; un compás con muchas notas ocupa el renglón completo.
 
-**Interruptor** indica en qué posición poner el de tu Otamatone. La **★** marca la más adecuada para la canción: casi siempre **Mid**, y **Low** si está escrita muy grave, como una línea de bajo. Solo recomienda otra si en esa se pierden menos notas. Toca **Low**, **Mid** o **High** para cambiar; las marcas se calculan de nuevo, así que pégalas otra vez con el Afinador.
+Con 10 marcas o más, las alturas quedan juntas. Elige una parte: solo se dibujan las marcas que usa.
 
-**Ajuste de tono.** La app mueve la canción por octavas hasta tu rango calibrado. Si así no cabe, la sube o la baja los semitonos justos y te avisa cuántos. La tab de guitarra que escribiste no cambia.
+**Interruptor**, en la tarjeta de arriba, indica en qué posición poner el de tu Otamatone. La **★** marca la más adecuada para la canción: casi siempre **Mid**, y **Low** si está escrita muy grave, como una línea de bajo. Solo recomienda otra si en esa se pierden menos notas. Si estás usando otra posición, un aviso lo dice aunque la tarjeta esté plegada, y con **Cambiar** pasas a la recomendada. Las marcas se calculan de nuevo, así que pégalas otra vez con el Afinador.
 
-**Tono − / +** sube o baja toda la canción un semitono. Úsalo si las marcas te quedan muy juntas, muy arriba o muy abajo. El cambio se guarda con la tab.
+**Ajuste de tono.** La app mueve la canción por octavas hasta tu rango calibrado. Si así no cabe, la sube o la baja los semitonos justos; la tarjeta abierta dice cuántos. La tab de guitarra que escribiste no cambia.
+
+**Tono − / +**, también en la tarjeta, sube o baja toda la canción un semitono. Úsalo si las marcas te quedan muy juntas, muy arriba o muy abajo. El cambio se guarda con la tab.
 
 Si ves el aviso *"La melodía es más amplia que tu rango calibrado"*, algunas notas no caben en tu Otamatone: prueba otra voz, la nota grave de los acordes o practica solo una parte.
 
@@ -176,11 +180,13 @@ Si ves el aviso *"La melodía es más amplia que tu rango calibrado"*, algunas n
 
 ## 7. Escuchar y practicar
 
-- **Escuchar** toca la canción con un sonido parecido al Otamatone. La nota que suena se agranda en la tab y en el tallo, y la tab avanza sola. **Pausa** la detiene ahí mismo y el siguiente toque sigue desde esa nota.
+La barra de abajo siempre está a la vista: volver al inicio, escuchar, tempo y **Ajustes**, donde están Bucle, Metrónomo, Melodía y la velocidad.
+
+- **Escuchar** (▶) toca la canción con un sonido parecido al Otamatone. La nota que suena se agranda en la tab y en el tallo, y la tab avanza sola. **Pausa** (❚❚) la detiene ahí mismo y el siguiente toque sigue desde esa nota.
 - **Empezar desde una nota:** toca cualquier nota de la tab y Escuchar, o Tocar yo, parte desde ahí. Si la canción ya suena, salta a esa nota. El botón con la flecha hacia atrás vuelve al inicio. Con Bucle, solo la primera vuelta parte en tu nota.
 - Antes de empezar suena una **cuenta de entrada** de cuatro pulsos: el botón muestra 4, 3, 2, 1.
 - **BPM − / +** cambia el tempo; las tabs guardadas recuerdan el suyo.
-- **Partes:** arriba de las marcas, elige **Todo** o una parte (una sección, o grupos de 4 compases si la tab no tiene secciones). Una sección de más de 8 compases se divide en trozos parejos: un coro de 12 compases aparece como **Coro 1** y **Coro 2**, de 6 cada uno. Escuchar toca solo esa parte.
+- **Partes:** arriba del tallo, elige **Todo** o una parte (una sección, o grupos de 4 compases si la tab no tiene secciones). Una sección de más de 8 compases se divide en trozos parejos: un coro de 12 compases aparece como **Coro 1** y **Coro 2**, de 6 cada uno. Escuchar toca solo esa parte.
 - **Bucle** repite la parte sin parar, ideal para un pasaje difícil. La cuenta de entrada suena solo la primera vez.
 - **Metrónomo** agrega un clic en cada pulso.
 - **Melodía** apagada deja de sonar la guía, pero la tab sigue avanzando: así tocas tú encima, con el metrónomo si quieres.
@@ -190,7 +196,7 @@ Una forma de practicar: elige una parte, ponla en **Bucle** al **50%**, escúcha
 
 ## 8. Tocar yo
 
-**Tocar yo** hace que la tab te espere: resalta la nota que toca, escucha tu Otamatone por el micrófono y avanza recién cuando tocas la nota correcta. Al lado del botón dice qué marca toca ("Toca la marca 3 (Mi5)").
+**Tocar yo** hace que la tab te espere: resalta la nota que toca, escucha tu Otamatone por el micrófono y avanza recién cuando tocas la nota correcta. Sobre la barra de abajo dice qué marca toca ("Toca la marca 3 (Mi5)").
 
 - Toca cada nota con claridad y sin apuro; la app necesita oírla un momento.
 - Si la canción repite una nota, suelta el tallo entre una y otra.
@@ -198,7 +204,7 @@ Una forma de practicar: elige una parte, ponla en **Bucle** al **50%**, escúcha
 
 ## 9. Modo práctica
 
-Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada para tocar con el teléfono apoyado:
+Toca **Práctica**, el botón amarillo sobre la tab, para una pantalla horizontal pensada para tocar con el teléfono apoyado:
 
 - En el encabezado, **‹** a la izquierda vuelve a la pantalla normal, **Tocar yo** hace que la tab te espere, y a la derecha cambias de parte con **‹** y **›**.
 - Debajo, el tallo acostado con las marcas; la que suena se agranda.
@@ -211,7 +217,7 @@ Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada 
 
 <img src="capturas/mis-tabs.png" width="230" align="right" alt="Pantalla Mis tabs con el buscador, el orden Recientes o A–Z y tres tabs guardadas">
 
-- En **Tab**, toca **Guardar**, escribe un nombre y confirma. Se guardan la tab y su tempo. Si usas un nombre que ya existe, la reemplaza.
+- En **Tab**, abre la tarjeta de arriba, toca **Guardar**, escribe un nombre y confirma. Se guardan la tab y su tempo. Si usas un nombre que ya existe, la reemplaza.
 - En **Mis tabs** está todo lo que guardaste. Cada tarjeta muestra cuántas marcas usa, de qué nota a qué nota y su tempo.
   - **Buscar por nombre…** filtra mientras escribes, sin importar mayúsculas ni acentos: "cancion" encuentra "Canción".
   - **Recientes** pone primero lo último que guardaste; **A–Z**, en orden alfabético.
@@ -227,7 +233,7 @@ Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada 
 
 <img src="capturas/compartir.png" width="230" align="right" alt="Menú de Android para compartir la tab con otras apps">
 
-Debajo del Modo práctica están los botones siguientes. También puedes compartir una tab guardada directo desde su tarjeta en **Mis tabs**.
+En **Tab**, abre la tarjeta de arriba: ahí están los botones siguientes. También puedes compartir una tab guardada directo desde su tarjeta en **Mis tabs**.
 
 - **Compartir:** manda la tab como texto por WhatsApp, correo, Drive o cualquier app. El mensaje lleva el nombre, el tempo, las marcas, la tab para Otamatone y, al final, la tab de guitarra.
 - **Exportar .txt:** guarda ese mismo texto como archivo en el teléfono.

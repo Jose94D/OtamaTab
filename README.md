@@ -8,21 +8,21 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 
 > Para usar la app, el punto de partida es el [Manual de usuario](docs/MANUAL-USUARIO.md). Para trabajar en el código, el [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md).
 
-> **Estado:** todas las funciones principales andan y están probadas en el emulador. Falta probar el sonido y el seguimiento con micrófono en un celular real con un Otamatone de verdad.
+> **Estado:** todas las funciones principales andan. El sonido y "Tocar yo" están probados en un celular real con un Otamatone.
 
 ## Capturas
 
 <!-- Tira horizontal: GitHub deja deslizar de lado las tablas que no caben. Los &nbsp; bajo cada título fijan el ancho de la columna: sin ellos GitHub achica las imágenes para que la tabla quepa. -->
 <table>
   <tr>
-    <td><img src="docs/capturas/tab.png" width="230" alt="Pantalla Tab: la tab para Otamatone en filas con las secciones Verso, Coro y Final, la marca 3 resaltada mientras suena, y los controles de tempo, bucle, metrónomo, melodía, velocidad y Tocar yo"></td>
+    <td><img src="docs/capturas/tab.png" width="230" alt="Pantalla Tab: el contenedor de la canción plegado, las partes, el tallo en una franja con la marca 3 resaltada, la tab en filas de dos compases con las notas a distinta altura, y abajo la barra para escuchar y cambiar el tempo"></td>
     <td><img src="docs/capturas/importar.png" width="230" alt="Importar un Guitar Pro: elegir el instrumento (Lead, Rhythm, Bass, Keyboard) y si en los acordes se toca la nota aguda o la grave"></td>
     <td><img src="docs/capturas/compartir.png" width="230" alt="Compartir: el menú de Android con el texto de la tab, sus marcas y la tab para Otamatone por secciones"></td>
     <td><img src="docs/capturas/mis-tabs.png" width="230" alt="Mis tabs: buscador, orden Recientes o A–Z y tres tabs guardadas con sus marcas, rango y tempo"></td>
     <td><img src="docs/capturas/afinador.png" width="230" alt="Afinador: marcas 1 a 6 arriba, objetivo Do4 en la marca 1 y el medidor de grave a agudo"></td>
     <td><img src="docs/capturas/calibrar.png" width="230" alt="Calibrar: el tallo con las marcas de arriba y abajo, el interruptor Low, Mid o High, la nota que se oye y los ajustes de nota grave y aguda"></td>
-    <td><img src="docs/capturas/modo-oscuro.png" width="230" alt="Pantalla Tab en modo oscuro: fondo azul noche, tarjetas oscuras y las mismas marcas de colores"></td>
-    <td><img src="docs/capturas/modo-practica.png" width="600" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 3 resaltada en el tallo y en la tab, el encabezado con Tocar yo y el cambio de parte, y abajo tempo, bucle, metrónomo, melodía y velocidad"></td>
+    <td><img src="docs/capturas/modo-oscuro.png" width="230" alt="Pantalla Tab en modo oscuro con la vista en línea: fondo azul noche, tarjetas oscuras y las mismas marcas de colores"></td>
+    <td><img src="docs/capturas/modo-practica.png" width="600" alt="Modo práctica en horizontal: la parte Coro sonando con la marca 5 resaltada en el tallo y en la tab, el encabezado con Tocar yo y el cambio de parte, y abajo tempo, bucle, metrónomo, melodía y velocidad"></td>
   </tr>
   <tr>
     <td align="center"><b>Tab</b><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
@@ -38,7 +38,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 
 <sub>Desliza hacia el lado para ver todas las pantallas.</sub>
 
-- **Tab:** pegas o importas la tablatura y aparece la tab para Otamatone, con las marcas del tallo, la nota que suena resaltada y la vista en filas o en una sola línea.
+- **Tab:** pegas o importas la tablatura y aparece la tab para Otamatone, con las marcas del tallo, la nota que suena resaltada y la vista en una sola línea o en filas de compases. Cada nota se dibuja a la altura de su marca: más abajo, más aguda, igual que en el tallo. Lo que prepara la canción (texto, Guitar Pro, guardar, interruptor y tono) se pliega en un contenedor.
 - **Compartir:** manda la tab como texto por cualquier app (WhatsApp, correo, Drive…), con las marcas, la tab para Otamatone y la de guitarra para pegarla en OtamaTab.
 - **Mis tabs:** buscador por nombre (sin importar acentos ni mayúsculas), orden por recientes o alfabético, en cada tarjeta las marcas, el rango, el tempo y un botón para compartirla, y respaldo de todas las tabs en un archivo.
 - **Actualizaciones:** al abrir la app avisa si hay una versión nueva en GitHub, muestra sus novedades y con un botón la descarga e instala.
@@ -58,17 +58,17 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 - **Importar Guitar Pro** 3, 4, 5, 6 (`.gpx`) y 7/8 (`.gp`): eliges el instrumento, la voz y si en los acordes se toca la nota aguda o la grave. Se respetan la afinación de cada pista, la cejilla y el tempo real de la canción, y las secciones del archivo pasan a ser partes. El ritmo se respeta, incluidos tresillos y fusas. Las baterías se descartan solas.
 - **Calibración:** la app mide con el micrófono qué nota da cada marca de tu tallo, y la tab se arma con esas marcas. Cada posición del interruptor (Low, Mid, High) guarda su propia calibración.
 - **Interruptor recomendado:** para cada canción, la app indica con una ★ si conviene Low, Mid o High. Si la canción no cabe en tu calibración moviéndola por octavas, ajusta el tono los semitonos justos y te lo dice.
-- **Escuchar** con un sonido parecido al Otamatone, con su "boca" que se abre, deslizamiento entre notas y vibrato. La nota que suena se resalta en la tab y en el tallo, y la tab avanza sola.
+- **Escuchar** con un sonido parecido al Otamatone, con su "boca" que se abre, deslizamiento entre notas y vibrato. La nota que suena se resalta en la tab y en el tallo, y la tab avanza sola. Si tocas una nota, empieza desde ahí.
 - **Practicar por partes:** partes de 4 compases o por sección (las secciones de más de 8 compases se dividen en trozos parejos), bucle, velocidad 50/75/100%, tempo ajustable, cuenta de entrada, metrónomo y opción de silenciar la melodía para tocar encima. La pantalla no se apaga mientras suena la canción ni en el modo práctica.
 - **Tocar yo:** la tab espera a que toques cada nota en el Otamatone y avanza cuando la oye.
 - **Transponer** de a un semitono desde la pantalla.
-- **Guardar** tabs con su tempo, buscarlas y ordenarlas, y **respaldarlas** en un archivo para recuperarlas en otro teléfono.
+- **Guardar** tabs con su tempo, buscarlas, ordenarlas y renombrarlas, y **respaldarlas** en un archivo para recuperarlas en otro teléfono.
 - **Compartir** la tab como texto (incluye la guitarra, así quien la recibe puede pegarla en la app, con su tempo) o **exportarla** a un `.txt`.
 - **Canciones largas:** la tab solo dibuja lo que se ve y el audio se envía de a poco, así que temas de cientos de compases siguen fluidos.
 
 **Próximos pasos:**
 
-- Probar el sonido y "Tocar yo" en un celular real.
+- Llave de firma propia y publicación en Google Play.
 
 ## Privacidad
 
@@ -123,7 +123,7 @@ app/src/main/java/com/otamatab/
 └── Style.kt                 Colores, fuentes y componentes de la interfaz
 app/src/main/assets/licenses/  Licencias de las fuentes (OFL)
 app/src/test/
-├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (35)
+├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (36)
 └── resources/gp/            Archivos de Guitar Pro de prueba (ver SOURCES.txt)
 docs/
 ├── MANUAL-USUARIO.md        Cómo usar la app paso a paso

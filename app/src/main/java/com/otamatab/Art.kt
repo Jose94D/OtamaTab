@@ -9,6 +9,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -152,15 +154,77 @@ fun StemLine(marks: List<Int>, active: Int, only: List<Int>, modifier: Modifier 
     }
 }
 
+/** The stem lying down in a thin strip, all marks in view. Note names show when they fit. */
+@Composable
+fun StemStrip(marks: List<Int>, active: Int, only: List<Int>, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxWidth().toyCard(radius = 18.dp, shadow = 0.dp).padding(horizontal = 8.dp)) {
+        val cell = maxWidth / only.size.coerceAtLeast(1)
+        val dot = minOf(28.dp, cell - 1.dp)
+        val names = cell >= 38.dp
+        Canvas(Modifier.fillMaxWidth().height(40.dp)) {
+            val w = 14.dp.toPx(); val y = (size.height - w) / 2
+            drawRoundRect(Edition.Rosa.fill, Offset(0f, y), Size(size.width, w), androidx.compose.ui.geometry.CornerRadius(w / 2))
+            drawLine(Color(0xFF151515), Offset(w, size.height / 2), Offset(size.width - w, size.height / 2), 4.dp.toPx(), StrokeCap.Round)
+        }
+        Row(Modifier.padding(bottom = if (names) 6.dp else 0.dp)) {
+            only.forEach { i ->
+                Column(Modifier.width(cell), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) { MarkDot(i, dot, active = i == active) }
+                    if (names) Text(Otamatone.noteName(marks[i]), style = Body.copy(fontSize = 11.sp, color = Muted, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One bar. Like on the stem, the lower a note is drawn the higher it sounds: [lane] tells each token's place from the top,
+ * out of [lanes]. [active] = token of the note being heard. Touching anywhere above or below a note counts as touching it.
+ */
+@Composable
+fun MeasureView(m: Otamatone.Measure, mark: IntArray, lane: IntArray, lanes: Int, active: Int, width: Dp, height: Dp, label: String?, onNote: (Int) -> Unit) {
+    val slot = (width - 8.dp) / m.slots
+    val dot = (slot * m.gap).coerceIn(20.dp, 30.dp)
+    val inset = ((slot - dot) / 2).coerceAtLeast(0.dp)
+    val step = if (lanes > 1) ((height - dot - 24.dp) / (lanes - 1)).coerceAtMost(26.dp) else 0.dp
+    val top = 5.dp + (height - dot - 24.dp - step * (lanes - 1)) / 2  // few marks: centred in the height
+    val here = m.notes.any { it.k == active }
+    fun x(at: Int) = 4.dp + slot * at + inset
+    fun y(k: Int) = top + step * lane[k]
+    Box(Modifier.size(width, height).drawBehind {
+        if (here) drawRoundRect(Glow, Offset(2.dp.toPx(), 0f), Size(size.width - 4.dp.toPx(), size.height), androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
+        val half = dot / 2
+        for (l in 0 until lanes) (top + step * l + half).toPx().let { drawLine(Track, Offset(0f, it), Offset(size.width, it), 1.dp.toPx()) }
+        m.notes.zipWithNext { a, b ->
+            if (a.at + a.len == b.at) drawLine(Muted.copy(alpha = 0.45f), Offset((x(b.at - 1) + half).toPx(), (y(a.k) + half).toPx()), Offset((x(b.at) + half).toPx(), (y(b.k) + half).toPx()), 2.dp.toPx())
+        }
+        var from = 0  // silences: a small dash where they start
+        for ((at, len) in m.notes.map { it.at to it.len } + (m.slots to 0)) {
+            if (at > from) (top + step * (lanes - 1) / 2 + half).toPx().let { drawLine(Lilac, Offset((x(from) + half - 5.dp).toPx(), it), Offset((x(from) + half + 5.dp).toPx(), it), 5.dp.toPx(), StrokeCap.Round) }
+            from = at + len
+        }
+        for (n in m.notes) if (n.held || n.len > 1) {
+            val yy = (y(n.k) + half).toPx()
+            drawLine(markColor(mark[n.k]), Offset(if (n.held) 4.dp.toPx() else (x(n.at) + half).toPx(), yy), Offset((x(n.at + n.len - 1) + half).toPx(), yy), 7.dp.toPx(), StrokeCap.Round)
+        }
+        drawLine(Ink, Offset(size.width, 4.dp.toPx()), Offset(size.width, size.height - 4.dp.toPx()), 2.dp.toPx())
+    }) {
+        for (n in m.notes) if (!n.held) Box(
+            Modifier.offset(x(n.at)).size(maxOf(dot, slot * n.len - 2.dp), height).clickable(null, indication = null, onClickLabel = tr("Empezar aquí", "Start here")) { onNote(n.k) },
+        ) { Box(Modifier.offset(y = y(n.k))) { MarkDot(mark[n.k], dot, filled = true, active = n.k == active) } }
+        if (label != null) Text(label, Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 1.dp), style = Body.copy(fontSize = 11.sp, lineHeight = 13.sp, color = Muted, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 1)
+    }
+}
+
 @Composable
 fun MarkDot(i: Int, size: Dp, filled: Boolean = false, active: Boolean = false) {
     // The note being heard grows (without moving its neighbours) and fills with its colour.
     val grow by animateFloatAsState(if (active) 1.3f else 1f, label = "grow")
     Box(
         Modifier.size(size).graphicsLayer { scaleX = grow; scaleY = grow }
-            .background(if (active) markColor(i) else if (filled) markTint(i) else Color.White, CircleShape).border(4.dp, markColor(i), CircleShape),
+            .background(if (active) markColor(i) else if (filled) markTint(i) else Color.White, CircleShape).border(if (size < 28.dp) 2.5.dp else 4.dp, markColor(i), CircleShape),
         contentAlignment = Alignment.Center,
-    ) { Text("${i + 1}", style = Body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontSize = (size.value * 0.44f).sp, color = if (active) Color.White else Navy)) }
+    ) { Text("${i + 1}", style = Body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontSize = (size.value * if (size < 28.dp) 0.5f else 0.44f).sp, color = if (active) Color.White else Navy)) }
 }
 
 /** Calibration drawing: stem with dashed rings at the top (low) and bottom (high) press points. */

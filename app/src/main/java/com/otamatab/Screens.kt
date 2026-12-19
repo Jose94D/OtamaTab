@@ -1,6 +1,9 @@
 package com.otamatab
 
 import android.content.Intent
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -101,9 +104,21 @@ private fun RoundStep(text: String, desc: String, onClick: () -> Unit) {
     }
 }
 
+/** Small pill button; [on] = chosen or turned on. */
+@Composable
+private fun Pill(text: String, on: Boolean, icon: String? = null, bg: Color = Card, onClick: () -> Unit) {
+    val fg = if (on) Page else if (bg == Yellow) Navy else Ink
+    Surface(onClick = onClick, Modifier.semantics { selected = on }, shape = RoundedCornerShape(50), color = if (on) Ink else bg, border = BorderStroke(2.dp, Edge)) {
+        Row(Modifier.heightIn(min = 42.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (icon != null) SvgIcon(icon, fg, 15.dp)
+            Text(text, style = Body.copy(color = fg, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp), maxLines = 1)
+        }
+    }
+}
+
 // ---------- Tab ----------
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TabScreen(
     text: String, onText: (String) -> Unit, result: Result<Otamatone.Result>,
@@ -120,8 +135,11 @@ fun TabScreen(
     var problem by remember { mutableStateOf<String?>(null) }
     var playing by remember { mutableStateOf(false) }
     var beat by remember { mutableIntStateOf(-1) }
-    var horizontal by rememberSaveable { mutableStateOf(false) }
+    var horizontal by rememberSaveable { mutableStateOf(true) }
     var practice by rememberSaveable { mutableStateOf(false) }
+    var unfolded by rememberSaveable { mutableStateOf(text.isBlank()) }  // the card with everything that prepares the song
+    var options by remember { mutableStateOf(false) }
+    var stem by remember { mutableStateOf(false) }
     var loop by remember { mutableStateOf(false) }
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var job by remember { mutableStateOf<Job?>(null) }
@@ -145,6 +163,7 @@ fun TabScreen(
         onImport(t.text, if (many) "$song · ${t.name}" else song)
         onTempo(t.bpm to t.perBeat)
         editing = false
+        unfolded = false
         choices = emptyList()
     }
     var exporting by remember { mutableStateOf("") }  // text waiting for the "save as" picker
@@ -172,8 +191,177 @@ fun TabScreen(
         }
     }
 
+    // While the text has errors the screen keeps its shape, so the field keeps the focus.
+    val r = result.getOrNull() ?: Otamatone.Result(emptyList(), "", emptyList(), true)
+    val ready = result.isSuccess
+    LaunchedEffect(ready) { if (!ready) unfolded = true }
+    val parts = remember(r) { Otamatone.parts(r.tokens) }
+    var part by remember(parts.size) { mutableIntStateOf(-1) }  // -1 = whole song; kept when transposing
+    val toks = if (part in parts.indices) parts[part].tokens else r.tokens
+    val soundAt = remember(toks) {  // beat slot -> index of the note sounding then, or -1
+        val out = mutableListOf<Int>(); var last = -1
+        toks.forEachIndexed { k, t -> when (t) { is Otamatone.Tok.Note -> { last = k; out += k }; Otamatone.Tok.Hold -> out += last; Otamatone.Tok.Rest -> { last = -1; out += -1 }; else -> {} } }
+        out.toIntArray()
+    }
+    val noteKs = remember(toks) { toks.indices.filter { toks[it] is Otamatone.Tok.Note } }
+    // The note where playing starts: the one tapped or where it was paused; -1 = the beginning. Kept when transposing.
+    var cursor by remember(part, toks.size) { mutableIntStateOf(-1) }
+    val startK = cursor.takeIf { toks.getOrNull(it) is Otamatone.Tok.Note } ?: -1
+    val startAt = noteKs.indexOf(startK).coerceAtLeast(0)
+    var round by remember(toks) { mutableIntStateOf(0) }  // a new one makes "Tocar yo" start over
+    var at by remember(toks, startAt, round) { mutableIntStateOf(startAt) }
+    if (following) {
+        val (micOk, askMic) = rememberMic()
+        LaunchedEffect(Unit) { if (!micOk) askMic() }
+        if (micOk) {
+            val follow = remember(toks, round, startAt) { Otamatone.Follow(noteKs.map { (toks[it] as Otamatone.Tok.Note).midi }, start = startAt) }
+            val f = rememberPitch()
+            LaunchedEffect(f) {
+                heard = f
+                follow.hear(f?.let(Otamatone::midiOf))
+                at = follow.at
+                if (follow.done && loop) { delay(600); cursor = -1; round++ }
+            }
+        }
+    }
+    val sounding = if (following) noteKs.getOrNull(at) else (if (beat >= 0) soundAt.getOrElse(beat) { -1 } else startK).takeIf { it >= 0 }
+    fun listen(from: Int, countIn: Int) {
+        val old = job
+        job = scope.launch {
+            old?.cancelAndJoin()
+            following = false
+            playing = true
+            try {
+                var first = true
+                do {
+                    val (song, slot) = Otamatone.timelineFrom(toks, if (first) from else -1, perBeat)
+                    val start = if (first && from >= 0) soundAt.indexOf(from) else 0
+                    play(
+                        song, (bpm * perBeat * speed).roundToInt().coerceAtLeast(10), perBeat,
+                        countIn = if (first) countIn else 0, metronome = metronome, melody = melody, onCount = { count = it },
+                    ) { beat = if (it < 0) -1 else maxOf(it + slot, start) }
+                    first = false
+                } while (loop)
+                cursor = -1  // reached the end: next time, from the beginning
+            } finally { playing = false; beat = -1 }
+        }
+    }
+    // Tapping a note moves there: the music jumps if it is playing, else it will start from that note.
+    fun goTo(k: Int) { cursor = k; round++; if (playing) listen(k, 0) }
+    fun pause() {
+        if (beat >= 0) (minOf(beat, soundAt.size - 1) downTo 0).firstOrNull { soundAt[it] >= 0 }?.let { cursor = soundAt[it] }
+        job?.cancel()
+    }
+    val mark = remember(toks, r) { IntArray(toks.size) { k -> (toks[k] as? Otamatone.Tok.Note)?.let { r.marks.indexOf(it.midi) } ?: -1 } }
+    val used = remember(mark) { mark.filter { it >= 0 }.distinct().sorted() }
+    val lane = remember(mark) { IntArray(mark.size) { used.indexOf(mark[it]) } }
+    val activeMark = sounding?.let { mark[it] } ?: -1
+    val bars = remember(toks, perBeat) { Otamatone.measures(toks, perBeat, 1 + parts.take(part.coerceAtLeast(0)).sumOf { Otamatone.bars(it.tokens) }) }
+    val hint = when {
+        !following -> tr("La tab espera a que toques cada nota", "The tab waits for you to play each note")
+        at >= noteKs.size -> tr("¡Terminaste! Elige otra parte o activa Bucle", "You finished! Pick another part or turn on Loop")
+        else -> (toks[noteKs[at]] as Otamatone.Tok.Note).midi.let { n ->
+            tr("Toca la marca ${r.marks.indexOf(n) + 1} (${Otamatone.noteName(n)})", "Play mark ${r.marks.indexOf(n) + 1} (${Otamatone.noteName(n)})") +
+                (heard?.let { tr(" · oigo ${Otamatone.noteName(Otamatone.midiOf(it).roundToInt())}", " · I hear ${Otamatone.noteName(Otamatone.midiOf(it).roundToInt())}") } ?: "")
+        }
+    }
+
+    @Composable
+    fun Silence(n: Int, modifier: Modifier) = Box(modifier, contentAlignment = Alignment.Center) {
+        Text(if (n > 1) tr("silencio · $n compases", "rest · $n bars") else tr("silencio", "rest"), Modifier.border(2.dp, Lilac, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp), style = Body.copy(fontSize = 12.sp, color = Muted, fontWeight = FontWeight.ExtraBold))
+    }
+    // A lambda, not ::goTo: two references to a local function count as equal, so a new song would keep the old one.
+    val tapNote by rememberUpdatedState<(Int) -> Unit> { goTo(it) }
+    // Lazy lists: only what is on screen is built, and the list scrolls itself to the note being heard.
+    @Composable
+    fun Line() = BoxWithConstraints(Modifier.fillMaxSize()) {
+        val rows = remember(bars) { Otamatone.rows(bars) { false } }
+        val h = maxHeight
+        fun width(m: Otamatone.Measure) = (36.dp * m.slots / m.gap).coerceAtLeast(84.dp)
+        val row = sounding?.let { k -> rows.indexOfFirst { b -> b.any { m -> m.notes.any { it.k == k } } } } ?: -1
+        val state = rememberLazyListState(row.coerceAtLeast(0))
+        val third = with(LocalDensity.current) { (maxWidth / 3).roundToPx() }
+        val px = LocalDensity.current.density
+        LaunchedEffect(sounding) {
+            if (row < 0 || !(playing || following)) return@LaunchedEffect
+            // The note being heard stays at a third of the width, with what comes next in view.
+            val m = rows[row][0]
+            val x = width(m) * m.notes.first { it.k == sounding }.at / m.slots
+            state.animateScrollToItem(row, (x.value * px).roundToInt() - third)
+        }
+        LazyRow(Modifier.fillMaxSize(), state) {
+            itemsIndexed(rows) { i, b ->
+                val m = b[0]
+                if (m.notes.isEmpty()) Column(Modifier.height(h), verticalArrangement = Arrangement.Center) {
+                    m.section?.let { Text(it, Modifier.padding(start = 10.dp, bottom = 6.dp), style = Body.copy(fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)) }
+                    Silence(b.count { it.number > 0 }, Modifier.padding(horizontal = 10.dp))
+                } else MeasureView(m, mark, lane, used.size, if (i == row) sounding ?: -1 else -1, width(m), h, listOfNotNull(m.section, m.number.takeIf { it > 0 }).joinToString(" · ")) { tapNote(it) }
+            }
+        }
+    }
+    @Composable
+    fun Rows() = BoxWithConstraints(Modifier.fillMaxSize()) {
+        val w = maxWidth
+        val rows = remember(bars, w) { Otamatone.rows(bars) { m -> (w / 2 - 8.dp) * m.gap / m.slots >= 20.dp } }
+        val row = sounding?.let { k -> rows.indexOfFirst { b -> b.any { m -> m.notes.any { it.k == k } } } } ?: -1
+        val state = rememberLazyListState((row - 1).coerceAtLeast(0))
+        LaunchedEffect(row) { if (row >= 0 && (playing || following)) state.animateScrollToItem((row - 1).coerceAtLeast(0)) }
+        val h = 54.dp + (58.dp / (used.size - 1).coerceAtLeast(1)).coerceIn(6.dp, 11.dp) * (used.size - 1).coerceAtLeast(0)
+        LazyColumn(Modifier.fillMaxSize(), state) {
+            itemsIndexed(rows) { i, b ->
+                Column {
+                    b[0].section?.let { Text(it, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp), style = Title.copy(fontSize = 15.sp)) }
+                    if (b.all { it.notes.isEmpty() }) Silence(b.count { it.number > 0 }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+                    else Row { b.forEach { m -> MeasureView(m, mark, lane, used.size, if (i == row) sounding ?: -1 else -1, w / b.size, h, m.number.takeIf { it > 0 }?.toString()) { tapNote(it) } } }
+                    Box(Modifier.fillMaxWidth().height(1.5.dp).background(Track))
+                }
+            }
+        }
+    }
+    @Composable
+    fun PlayAlong() = Pill(if (following) tr("Parar", "Stop") else tr("Tocar yo", "Play along"), following, icon = Icons.MIC) {
+        if (following) cursor = noteKs.getOrElse(at) { -1 } else if (playing) pause()
+        following = !following; heard = null
+    }
+    @Composable
+    fun PlayControls() = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val moved = playing || following || startK >= 0  // only then is there a beginning to go back to
+        Surface(
+            onClick = { if (playing) listen(-1, 0); cursor = -1; round++ }, Modifier.size(44.dp).semantics { contentDescription = tr("Volver al inicio", "Back to the beginning") },
+            enabled = moved, shape = CircleShape, color = Soft, border = BorderStroke(2.dp, if (moved) Edge else Track),
+        ) { Box(contentAlignment = Alignment.Center) { SvgIcon(Icons.REWIND, if (moved) Ink else Muted.copy(alpha = 0.5f), 18.dp, fill = true) } }
+        val label = if (playing) tr("Pausa", "Pause") else if (melody) tr("Escuchar", "Listen") else tr("Empezar", "Start")
+        ToyButton(
+            if (count > 0) "$count" else "", { if (playing) pause() else listen(startK, 4) },
+            Modifier.width(54.dp).semantics { contentDescription = label },
+            bg = Orange, fg = Color.White, icon = if (count > 0) null else if (playing) Icons.PAUSE else Icons.PLAY, iconFill = true,
+        )
+        Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
+            RoundStep("−", tr("Más lento", "Slower")) { onTempo((bpm - 5).coerceAtLeast(30) to perBeat) }
+            Column(Modifier.width(38.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("$bpm", style = Body.copy(fontWeight = FontWeight.Black))
+                Text("BPM", style = Body.copy(fontSize = 10.sp, color = Muted, fontWeight = FontWeight.Bold))
+            }
+            RoundStep("+", tr("Más rápido", "Faster")) { onTempo((bpm + 5).coerceAtMost(300) to perBeat) }
+        }
+    }
+    @Composable
+    fun Options(modifier: Modifier) = FlowRow(modifier, itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Pill(tr("Bucle", "Loop"), loop) { loop = !loop }
+        Pill(tr("Metrónomo", "Metronome"), metronome) { metronome = !metronome }
+        Pill(tr("Melodía", "Melody"), melody) { melody = !melody }
+        Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(2.dp)) {
+            listOf(0.5f, 0.75f, 1f).forEach { v ->
+                val on = speed == v
+                Surface(onClick = { speed = v }, Modifier.semantics { selected = on }, shape = RoundedCornerShape(50), color = if (on) Ink else Color.Transparent) {
+                    Text("${(v * 100).roundToInt()}%", Modifier.padding(horizontal = 10.dp, vertical = 8.dp), style = Body.copy(color = if (on) Page else Ink, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp))
+                }
+            }
+        }
+    }
+
     // The hands are on the Otamatone, not on the phone: the screen stays on while a song plays or waits for notes.
-    Column((if (playing || following) Modifier.keepScreenOn() else Modifier).fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column((if (playing || following) Modifier.keepScreenOn() else Modifier).fillMaxSize()) {
         Header {
             Face(52.dp, Edition.Rosa, Mouth.Smile)
             Text(
@@ -184,322 +372,153 @@ fun TabScreen(
                 Text("${Otamatone.noteName(low)}–${Otamatone.noteName(high)}", Modifier.padding(horizontal = 12.dp, vertical = 12.dp), style = Body.copy(color = Cream, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp))
             }
         }
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.fillMaxWidth().toyCard().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(name.ifEmpty { tr("Tu tab de guitarra", "Your guitar tab") }, style = Title.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold))
-                if (!editing) result.getOrNull()?.let { r ->
-                    Text(tr("${r.tokens.count { it is Otamatone.Tok.Note }} notas · ${Otamatone.bars(r.tokens)} compases · $bpm BPM", "${r.tokens.count { it is Otamatone.Tok.Note }} notes · ${Otamatone.bars(r.tokens)} bars · $bpm BPM"), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold))
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // Folded, everything to play fits at once and the tab takes the room left. Unfolded, or on a very short screen, the page scrolls.
+            val fixed = !unfolded && maxHeight >= 400.dp * LocalDensity.current.fontScale
+            Column(
+                (if (fixed) Modifier else Modifier.verticalScroll(rememberScrollState())).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(Modifier.fillMaxWidth().toyCard(shadow = 3.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().clickable(null, indication = null, enabled = ready, onClickLabel = if (unfolded) tr("Contraer", "Fold") else tr("Expandir", "Unfold")) { unfolded = !unfolded }
+                            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = if (unfolded) 0.dp else 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(name.ifEmpty { tr("Tu tab de guitarra", "Your guitar tab") }, style = Title.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (ready) Text("${setting.label} · " + tr("${r.marks.size} marcas · ${Otamatone.bars(r.tokens)} compases", "${r.marks.size} marks · ${Otamatone.bars(r.tokens)} bars"), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold), maxLines = 1)
+                        }
+                        if (ready) SvgIcon(if (unfolded) Icons.UNFOLD else Icons.FOLD, Ink)
+                    }
+                    if (unfolded) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (editing) BasicTextField(
+                            text, onText,
+                            Modifier.fillMaxWidth().heightIn(min = 72.dp, max = 200.dp).background(Soft, RoundedCornerShape(14.dp))
+                                .border(2.dp, Color(0xFFF0A27F), RoundedCornerShape(14.dp)).padding(12.dp)
+                                .semantics { contentDescription = tr("Tab de guitarra", "Guitar tab") },
+                            textStyle = Body.copy(fontFamily = FontFamily.Monospace, fontSize = 15.sp, lineHeight = 22.sp), cursorBrush = SolidColor(Ink),
+                        )
+                        if (editing) Text(tr("cuerda + traste · - alarga · . silencio · | compás", "string + fret · - holds · . rest · | bar"), style = Body.copy(fontSize = 12.sp, color = Muted))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // Guitar Pro files have no registered MIME type, so the picker shows everything.
+                            ToyButton(tr("Abrir Guitar Pro", "Open Guitar Pro"), { open.launch(arrayOf("*/*")) }, height = 44.dp)
+                            if (!editing) ToyButton(tr("Editar", "Edit"), { editing = true }, bg = Card, height = 44.dp)
+                            ToyButton(tr("Guardar", "Save"), { asking = true }, bg = Orange, fg = Color.White, border = null, height = 44.dp)
+                            if (ready) {
+                                val msg = { Otamatone.shareText(name, bpm, r, text, perBeat) }
+                                ToyButton(tr("Compartir", "Share"), { shareTab(context, name, msg()) }, bg = Card, height = 44.dp)
+                                ToyButton(tr("Exportar .txt", "Export .txt"), { exporting = msg(); export.launch("${name.ifBlank { "tab" }}.txt") }, bg = Card, height = 44.dp)
+                            }
+                        }
+                        if (ready) {
+                            Box(Modifier.fillMaxWidth().height(2.dp).background(Track))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr("Interruptor", "Switch"), Modifier.weight(1f), style = Body.copy(fontWeight = FontWeight.Black))
+                                SettingPicker(setting, best) { job?.cancel(); onSetting(it) }
+                            }
+                            if (best == setting) Text(tr("${best.label} es la mejor posición para esta canción.", "${best.label} is the best position for this song."), style = Body.copy(fontWeight = FontWeight.Bold, color = TealText))
+                            if (r.key != 0) {
+                                val n = abs(r.key)
+                                Text(
+                                    if (r.key > 0) tr("Subí el tono $n ${if (n == 1) "semitono" else "semitonos"} para que quepa en tu calibración.", "I raised the key $n ${if (n == 1) "semitone" else "semitones"} to fit your calibration.")
+                                    else tr("Bajé el tono $n ${if (n == 1) "semitono" else "semitonos"} para que quepa en tu calibración.", "I lowered the key $n ${if (n == 1) "semitone" else "semitones"} to fit your calibration."),
+                                    style = Body.copy(color = Muted),
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr("Tono", "Key"), Modifier.weight(1f), style = Body.copy(fontWeight = FontWeight.Black))
+                                // Rewrites the tab text a semitone at a time, so saving and sharing keep the new key.
+                                fun shift(n: Int) = runCatching { onText(Otamatone.transpose(text, n)) }.onFailure { problem = it.message }
+                                RoundStep("−", tr("Bajar medio tono", "Down a semitone")) { shift(-1) }
+                                Text(tr("medio tono", "semitone"), Modifier.padding(horizontal = 8.dp), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold))
+                                RoundStep("+", tr("Subir medio tono", "Up a semitone")) { shift(1) }
+                            }
+                        }
+                    }
                 }
-                if (editing) BasicTextField(
-                    text, onText,
-                    Modifier.fillMaxWidth().heightIn(min = 72.dp, max = 200.dp).background(Soft, RoundedCornerShape(14.dp))
-                        .border(2.dp, Color(0xFFF0A27F), RoundedCornerShape(14.dp)).padding(12.dp)
-                        .semantics { contentDescription = tr("Tab de guitarra", "Guitar tab") },
-                    textStyle = Body.copy(fontFamily = FontFamily.Monospace, fontSize = 15.sp, lineHeight = 22.sp), cursorBrush = SolidColor(Ink),
-                )
-                if (editing) Text(tr("cuerda + traste · - alarga · . silencio · | compás", "string + fret · - holds · . rest · | bar"), style = Body.copy(fontSize = 12.sp, color = Muted))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Guitar Pro files have no registered MIME type, so the picker shows everything.
-                    ToyButton(tr("Abrir Guitar Pro", "Open Guitar Pro"), { open.launch(arrayOf("*/*")) }, Modifier.weight(1f), height = 44.dp)
-                    if (!editing) ToyButton(tr("Editar", "Edit"), { editing = true }, bg = Card, height = 44.dp)
-                    ToyButton(tr("Guardar", "Save"), { asking = true }, bg = Orange, fg = Color.White, border = null, height = 44.dp)
+                result.onFailure { Text(it.message ?: "Error", style = Body.copy(color = OrangeText, fontWeight = FontWeight.Bold)) }
+                if (ready) {
+                    if (!r.fits) Text(tr("La melodía es más amplia que tu rango calibrado: algunas notas quedan fuera del tallo.", "The melody is wider than your calibrated range: some notes fall off the stem."), style = Body.copy(color = OrangeText, fontWeight = FontWeight.Bold))
+                    if (best != null && best != setting) Row(Modifier.fillMaxWidth().background(Glow, RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Para esta canción conviene más ${best.label}.", "${best.label} suits this song better."), Modifier.weight(1f), style = Body.copy(fontWeight = FontWeight.Bold))
+                        Pill(tr("Cambiar", "Switch"), false) { job?.cancel(); onSetting(best) }
+                    }
+                    if (parts.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        (-1 until parts.size).forEach { p -> Pill(if (p < 0) tr("Todo", "All") else parts[p].label, p == part) { job?.cancel(); part = p } }
+                    }
+                    StemStrip(r.marks, activeMark, used, Modifier.clickable(null, indication = null, onClickLabel = tr("Ver el tallo completo", "See the whole stem")) { stem = true })
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(3.dp)) {
+                            listOf(true to tr("Línea", "Line"), false to tr("Filas", "Rows")).forEach { (h, label) ->
+                                Surface(
+                                    onClick = { horizontal = h }, Modifier.semantics { selected = horizontal == h },
+                                    shape = RoundedCornerShape(50), color = if (horizontal == h) Ink else Color.Transparent,
+                                ) { Text(label, Modifier.padding(horizontal = 10.dp, vertical = 8.dp), style = Body.copy(color = if (horizontal == h) Page else Ink, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)) }
+                            }
+                        }
+                        Spacer(Modifier.weight(1f))
+                        PlayAlong()
+                        Pill(tr("Práctica", "Practice"), false, icon = Icons.EXPAND, bg = Yellow) { practice = true }
+                    }
+                    Box((if (fixed) Modifier.weight(1f) else Modifier.height(260.dp)).fillMaxWidth().toyCard(radius = 18.dp, shadow = 0.dp).padding(6.dp)) {
+                        key(part, toks.size) { if (horizontal) Line() else Rows() }  // another song or part starts at its beginning
+                    }
                 }
             }
-
-            result.onFailure { Text(it.message ?: "Error", style = Body.copy(color = OrangeText, fontWeight = FontWeight.Bold)) }
-            result.onSuccess { r ->
-                if (!r.fits) Text(tr("La melodía es más amplia que tu rango calibrado: algunas notas quedan fuera del tallo.", "The melody is wider than your calibrated range: some notes fall off the stem."), style = Body.copy(color = OrangeText, fontWeight = FontWeight.Bold))
-                Column(Modifier.fillMaxWidth().toyCard(shadow = 0.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr("Interruptor", "Switch"), Modifier.weight(1f), style = Title)
-                        SettingPicker(setting, best) { job?.cancel(); onSetting(it) }
-                    }
-                    if (best != null) Text(
-                        if (best == setting) tr("${best.label} es la mejor posición para esta canción.", "${best.label} is the best position for this song.")
-                        else tr("Para esta canción conviene más ${best.label}.", "${best.label} suits this song better."),
-                        style = Body.copy(fontWeight = FontWeight.Bold, color = if (best == setting) TealText else OrangeText),
-                    )
-                    if (r.key != 0) {
-                        val n = abs(r.key)
-                        Text(
-                            if (r.key > 0) tr("Subí el tono $n ${if (n == 1) "semitono" else "semitonos"} para que quepa en tu calibración.", "I raised the key $n ${if (n == 1) "semitone" else "semitones"} to fit your calibration.")
-                            else tr("Bajé el tono $n ${if (n == 1) "semitono" else "semitonos"} para que quepa en tu calibración.", "I lowered the key $n ${if (n == 1) "semitone" else "semitones"} to fit your calibration."),
-                            style = Body.copy(color = Muted),
-                        )
-                    }
+        }
+        if (ready) Column(
+            Modifier.fillMaxWidth().background(Card).drawBehind { drawLine(Edge, Offset.Zero, Offset(size.width, 0f), 3.dp.toPx()) }.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (following) Text(hint, style = Body.copy(fontWeight = FontWeight.ExtraBold))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                PlayControls()
+                Pill(tr("Ajustes", "Settings"), false) { options = true }
+            }
+        }
+    }
+    if (options) ModalBottomSheet({ options = false }, containerColor = Card) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(tr("Ajustes", "Settings"), style = Title)
+            Options(Modifier.fillMaxWidth())
+        }
+    }
+    if (stem) AlertDialog(
+        onDismissRequest = { stem = false },
+        title = { Text(if (part < 0) tr("Marcas en el tallo", "Marks on the stem") else tr("Marcas de ${parts[part].label}", "Marks for ${parts[part].label}")) },
+        text = { Box(Modifier.verticalScroll(rememberScrollState())) { StemMarks(r.marks, activeMark, used) } },
+        confirmButton = { TextButton(onClick = { stem = false }) { Text(tr("Cerrar", "Close")) } },
+    )
+    if (practice) Dialog({ practice = false }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // Landscape while practising; the manifest keeps the activity (and the playback) alive across the turn.
+        val activity = LocalActivity.current
+        DisposableEffect(Unit) {
+            val before = activity?.requestedOrientation
+            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            onDispose { if (before != null) activity.requestedOrientation = before }
+        }
+        Column(Modifier.keepScreenOn().fillMaxSize().dots()) {
+            Header(compact = true) {
+                RoundStep("‹", tr("Volver", "Back")) { practice = false }
+                Text(name.ifBlank { tr("Modo práctica", "Practice mode") }, Modifier.widthIn(max = 220.dp), style = Title.copy(color = Cream, fontSize = 20.sp), maxLines = 1)
+                PlayAlong()
+                    Text(hint, Modifier.weight(1f), style = Body.copy(fontSize = 13.sp, color = Lilac, fontWeight = FontWeight.Bold), maxLines = 2)
+                if (parts.size > 1) Row(Modifier.border(2.dp, Cream, RoundedCornerShape(50)).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RoundStep("‹", tr("Parte anterior", "Previous part")) { job?.cancel(); part = (part - 1).coerceAtLeast(-1) }
+                    Text(if (part < 0) tr("Toda la canción", "Whole song") else "${parts[part].label} · ${part + 1}/${parts.size}", Modifier.padding(horizontal = 6.dp), style = Body.copy(color = Cream, fontWeight = FontWeight.Black))
+                    RoundStep("›", tr("Parte siguiente", "Next part")) { job?.cancel(); part = (part + 1).coerceAtMost(parts.size - 1) }
                 }
-                val parts = remember(r) { Otamatone.parts(r.tokens) }
-                var part by remember(parts.size) { mutableIntStateOf(-1) }  // -1 = whole song; kept when transposing
-                val toks = if (part in parts.indices) parts[part].tokens else r.tokens
-                if (parts.size > 1) {
-                    Text(tr("Partes", "Parts"), style = Title)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        (-1 until parts.size).forEach { p ->
-                            val on = p == part
-                            Surface(
-                                onClick = { job?.cancel(); part = p }, Modifier.size(74.dp, 60.dp).semantics { selected = on },
-                                shape = RoundedCornerShape(18.dp), color = if (on) Ink else Card, border = BorderStroke(3.dp, Edge),
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                    val fg = if (on) Page else Ink
-                                    Text(if (p < 0) tr("Todo", "All") else "${p + 1}", style = Title.copy(color = fg, fontSize = if (p < 0) 16.sp else 20.sp))
-                                    Text(if (p < 0) tr("${parts.size} partes", "${parts.size} parts") else parts[p].label, Modifier.padding(horizontal = 4.dp), style = Body.copy(color = fg, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
-                                }
-                            }
-                        }
-                    }
+            }
+            Column(
+                Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StemLine(r.marks, activeMark, used)
+                Box(Modifier.fillMaxWidth().weight(1f).toyCard(radius = 22.dp, shadow = 0.dp).padding(horizontal = 10.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
+                    key(part, toks.size) { Line() }
                 }
-                // Beat where each token starts (same counting as Otamatone.timeline) and the mark sounding now.
-                // Per-token facts, each in one pass (long songs have thousands of tokens).
-                val holdsAfter = remember(toks) { IntArray(toks.size).also { h -> for (k in toks.size - 2 downTo 0) if (toks[k + 1] == Otamatone.Tok.Hold) h[k] = h[k + 1] + 1 } }
-                val restRun = remember(toks) {  // rests in the run of rests/holds starting at k
-                    IntArray(toks.size).also { c -> for (k in toks.indices.reversed()) if (toks[k] == Otamatone.Tok.Rest || toks[k] == Otamatone.Tok.Hold) c[k] = (if (k + 1 < toks.size) c[k + 1] else 0) + (if (toks[k] == Otamatone.Tok.Rest) 1 else 0) }
-                }
-                val soundAt = remember(toks) {  // beat slot -> index of the note sounding then, or -1
-                    val out = mutableListOf<Int>(); var last = -1
-                    toks.forEachIndexed { k, t -> when (t) { is Otamatone.Tok.Note -> { last = k; out += k }; Otamatone.Tok.Hold -> out += last; Otamatone.Tok.Rest -> { last = -1; out += -1 }; else -> {} } }
-                    out.toIntArray()
-                }
-                // What gets drawn: token indices, one line per line of the tab ("# Section" starts its own line).
-                val lines = remember(toks) {
-                    val ls = mutableListOf(mutableListOf<Int>())
-                    toks.forEachIndexed { k, t ->
-                        val shown = when (t) {
-                            Otamatone.Tok.Newline -> { if (ls.last().isNotEmpty()) ls += mutableListOf<Int>(); false }
-                            is Otamatone.Tok.Section -> { if (ls.last().isNotEmpty()) ls += mutableListOf<Int>(); true }
-                            Otamatone.Tok.Hold -> k == 0 || toks[k - 1] != Otamatone.Tok.Hold && toks[k - 1] !is Otamatone.Tok.Note && toks[k - 1] != Otamatone.Tok.Rest
-                            Otamatone.Tok.Rest -> k == 0 || toks[k - 1] != Otamatone.Tok.Rest
-                            else -> true
-                        }
-                        if (shown) ls.last() += k
-                    }
-                    ls.filter { it.isNotEmpty() }
-                }
-                val flat = remember(lines) { lines.flatten() }
-                val noteKs = remember(toks) { toks.indices.filter { toks[it] is Otamatone.Tok.Note } }
-                // The note where playing starts: the one tapped or where it was paused; -1 = the beginning. Kept when transposing.
-                var cursor by remember(part, toks.size) { mutableIntStateOf(-1) }
-                val startK = cursor.takeIf { toks.getOrNull(it) is Otamatone.Tok.Note } ?: -1
-                val startAt = noteKs.indexOf(startK).coerceAtLeast(0)
-                var round by remember(toks) { mutableIntStateOf(0) }  // a new one makes "Tocar yo" start over
-                var at by remember(toks, startAt, round) { mutableIntStateOf(startAt) }
-                if (following) {
-                    val (micOk, askMic) = rememberMic()
-                    LaunchedEffect(Unit) { if (!micOk) askMic() }
-                    if (micOk) {
-                        val follow = remember(toks, round, startAt) { Otamatone.Follow(noteKs.map { (toks[it] as Otamatone.Tok.Note).midi }, start = startAt) }
-                        val f = rememberPitch()
-                        LaunchedEffect(f) {
-                            heard = f
-                            follow.hear(f?.let(Otamatone::midiOf))
-                            at = follow.at
-                            if (follow.done && loop) { delay(600); cursor = -1; round++ }
-                        }
-                    }
-                }
-                val sounding = if (following) noteKs.getOrNull(at) else (if (beat >= 0) soundAt.getOrElse(beat) { -1 } else startK).takeIf { it >= 0 }
-                fun listen(from: Int, countIn: Int) {
-                    val old = job
-                    job = scope.launch {
-                        old?.cancelAndJoin()
-                        following = false
-                        playing = true
-                        try {
-                            var first = true
-                            do {
-                                val (song, slot) = Otamatone.timelineFrom(toks, if (first) from else -1, perBeat)
-                                val start = if (first && from >= 0) soundAt.indexOf(from) else 0
-                                play(
-                                    song, (bpm * perBeat * speed).roundToInt().coerceAtLeast(10), perBeat,
-                                    countIn = if (first) countIn else 0, metronome = metronome, melody = melody, onCount = { count = it },
-                                ) { beat = if (it < 0) -1 else maxOf(it + slot, start) }
-                                first = false
-                            } while (loop)
-                            cursor = -1  // reached the end: next time, from the beginning
-                        } finally { playing = false; beat = -1 }
-                    }
-                }
-                // Tapping a note moves there: the music jumps if it is playing, else it will start from that note.
-                fun goTo(k: Int) { cursor = k; round++; if (playing) listen(k, 0) }
-                fun pause() {
-                    if (beat >= 0) (minOf(beat, soundAt.size - 1) downTo 0).firstOrNull { soundAt[it] >= 0 }?.let { cursor = soundAt[it] }
-                    job?.cancel()
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (part < 0) tr("Marcas en el tallo", "Marks on the stem") else tr("Marcas de ${parts[part].label}", "Marks for ${parts[part].label}"), Modifier.weight(1f), style = Title)
-                    // Rewrites the tab text a semitone at a time, so saving and sharing keep the new key.
-                    fun shift(n: Int) = runCatching { onText(Otamatone.transpose(text, n)) }.onFailure { problem = it.message }
-                    Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RoundStep("−", tr("Bajar medio tono", "Down a semitone")) { shift(-1) }
-                        Text(tr("Tono", "Key"), Modifier.padding(horizontal = 4.dp), style = Body.copy(fontWeight = FontWeight.Black, fontSize = 13.sp))
-                        RoundStep("+", tr("Subir medio tono", "Up a semitone")) { shift(1) }
-                    }
-                }
-                val used = remember(toks) { toks.filterIsInstance<Otamatone.Tok.Note>().map { r.marks.indexOf(it.midi) }.distinct().sorted() }
-                StemMarks(r.marks, sounding?.let { r.marks.indexOf((toks[it] as Otamatone.Tok.Note).midi) } ?: -1, used)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("Tab para Otamatone", "Otamatone tab"), Modifier.weight(1f), style = Title)
-                    Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(3.dp)) {
-                        listOf(false to tr("Filas", "Rows"), true to tr("Línea", "Line")).forEach { (h, label) ->
-                            Surface(
-                                onClick = { horizontal = h }, Modifier.semantics { selected = horizontal == h },
-                                shape = RoundedCornerShape(50), color = if (horizontal == h) Ink else Color.Transparent,
-                            ) { Text(label, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = Body.copy(color = if (horizontal == h) Page else Ink, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)) }
-                        }
-                    }
-                }
-                Column(Modifier.fillMaxWidth().toyCard(shadow = 0.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // Fine grids (triplets, 32nds) have many slots per beat, so each slot draws narrower.
-                    val slot = 22f * 4 / maxOf(4, perBeat)
-                    // One drawn token. A note carries its holds as one bar, so a hold never wraps alone.
-                    @Composable
-                    fun Cell(k: Int) = when (val t = toks[k]) {
-                        is Otamatone.Tok.Note -> Row(Modifier.clickable(null, indication = null, onClickLabel = tr("Empezar aquí", "Start here")) { goTo(k) }, verticalAlignment = Alignment.CenterVertically) {
-                            val i = r.marks.indexOf(t.midi)
-                            MarkDot(i, 34.dp, filled = true, active = k == sounding)
-                            if (holdsAfter[k] > 0) Box(Modifier.padding(start = 2.dp).size((holdsAfter[k] * slot - 2).dp, 8.dp).background(markColor(i), RoundedCornerShape(4.dp)))
-                        }
-                        Otamatone.Tok.Hold -> Box(Modifier.size(20.dp, 8.dp).background(Lilac, RoundedCornerShape(4.dp)))
-                        Otamatone.Tok.Rest -> if (restRun[k] <= 1) Box(Modifier.size(10.dp).background(Lilac, CircleShape))
-                            else Text(tr("silencio", "rest"), Modifier.border(2.dp, Lilac, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp), style = Body.copy(fontSize = 11.sp, color = Muted, fontWeight = FontWeight.ExtraBold))
-                        Otamatone.Tok.Bar -> Box(Modifier.padding(horizontal = 4.dp).size(3.dp, 30.dp).background(Ink, RoundedCornerShape(2.dp)))
-                        is Otamatone.Tok.Section -> Text(t.name, Modifier.background(Ink, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp), style = Body.copy(color = Page, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold))
-                        Otamatone.Tok.Newline -> {}
-                    }
-                    // Lazy lists: only what is on screen is built, and the list scrolls itself to the note being heard.
-                    @Composable
-                    fun Line(modifier: Modifier) {
-                        val at = flat.indexOf(sounding ?: -1)
-                        val state = rememberLazyListState((at - 2).coerceAtLeast(0))
-                        LaunchedEffect(at) { if (at >= 0 && (playing || following)) state.animateScrollToItem((at - 2).coerceAtLeast(0)) }
-                        LazyRow(modifier, state, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            items(flat, key = { it }) { Cell(it) }
-                        }
-                    }
-                    val playRow: @Composable (Modifier) -> Unit = { m -> Row(m, verticalAlignment = Alignment.CenterVertically) {
-                        val moved = playing || following || startK >= 0  // then there is a way back to the beginning
-                        if (moved) {
-                            Surface(
-                                onClick = { if (playing) listen(-1, 0); cursor = -1; round++ }, Modifier.size(44.dp).semantics { contentDescription = tr("Volver al inicio", "Back to the beginning") },
-                                shape = CircleShape, color = Soft, border = BorderStroke(2.dp, Edge),
-                            ) { Box(contentAlignment = Alignment.Center) { SvgIcon(Icons.REWIND, Ink, 18.dp, fill = true) } }
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        val label = if (playing) tr("Pausa", "Pause") else if (melody) tr("Escuchar", "Listen") else tr("Empezar", "Start")
-                        ToyButton(
-                            if (count > 0) "$count…" else if (moved) "" else label,
-                            { if (playing) pause() else listen(startK, 4) },
-                            Modifier.semantics { contentDescription = label },
-                            bg = Orange, fg = Color.White, icon = if (playing) Icons.PAUSE else Icons.PLAY, iconFill = true,
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RoundStep("−", tr("Más lento", "Slower")) { onTempo((bpm - 5).coerceAtLeast(30) to perBeat) }
-                            Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("$bpm", style = Body.copy(fontWeight = FontWeight.Black))
-                                Text("BPM", style = Body.copy(fontSize = 10.sp, color = Muted, fontWeight = FontWeight.Bold))
-                            }
-                            RoundStep("+", tr("Más rápido", "Faster")) { onTempo((bpm + 5).coerceAtMost(300) to perBeat) }
-                        }
-                    } }
-                    val loopRow: @Composable (Modifier) -> Unit = { m -> FlowRow(m, itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(
-                            onClick = { loop = !loop }, Modifier.semantics { selected = loop },
-                            shape = RoundedCornerShape(50), color = if (loop) Ink else Card, border = BorderStroke(2.dp, Edge),
-                        ) { Text(tr("Bucle", "Loop"), Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = Body.copy(color = if (loop) Page else Ink, fontWeight = FontWeight.ExtraBold)) }
-                        Surface(
-                            onClick = { metronome = !metronome }, Modifier.semantics { selected = metronome },
-                            shape = RoundedCornerShape(50), color = if (metronome) Ink else Card, border = BorderStroke(2.dp, Edge),
-                        ) { Text(tr("Metrónomo", "Metronome"), Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = Body.copy(color = if (metronome) Page else Ink, fontWeight = FontWeight.ExtraBold)) }
-                        Surface(
-                            onClick = { melody = !melody }, Modifier.semantics { selected = melody },
-                            shape = RoundedCornerShape(50), color = if (melody) Ink else Card, border = BorderStroke(2.dp, Edge),
-                        ) { Text(tr("Melodía", "Melody"), Modifier.padding(horizontal = 14.dp, vertical = 10.dp), style = Body.copy(color = if (melody) Page else Ink, fontWeight = FontWeight.ExtraBold)) }
-                        Spacer(Modifier.weight(1f))
-                        Row(Modifier.border(2.dp, Edge, RoundedCornerShape(50)).padding(2.dp)) {
-                            listOf(0.5f, 0.75f, 1f).forEach { v ->
-                                val on = speed == v
-                                Surface(onClick = { speed = v }, Modifier.semantics { selected = on }, shape = RoundedCornerShape(50), color = if (on) Ink else Color.Transparent) {
-                                    Text("${(v * 100).roundToInt()}%", Modifier.padding(horizontal = 10.dp, vertical = 8.dp), style = Body.copy(color = if (on) Page else Ink, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp))
-                                }
-                            }
-                        }
-                    } }
-                    val followRow: @Composable (Modifier, Color) -> Unit = { m, hint ->
-                        Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ToyButton(
-                                if (following) tr("Parar", "Stop") else tr("Tocar yo", "Play along"), { if (following) cursor = noteKs.getOrElse(at) { -1 } else if (playing) pause(); following = !following; heard = null },
-                                bg = if (following) Ink else Card, fg = if (following) Page else Ink, icon = Icons.MIC, height = 44.dp,
-                            )
-                            Text(
-                                when {
-                                    !following -> tr("La tab espera a que toques cada nota", "The tab waits for you to play each note")
-                                    at >= noteKs.size -> tr("¡Terminaste! Elige otra parte o activa Bucle", "You finished! Pick another part or turn on Loop")
-                                    else -> (toks[noteKs[at]] as Otamatone.Tok.Note).midi.let { n ->
-                                        tr("Toca la marca ${r.marks.indexOf(n) + 1} (${Otamatone.noteName(n)})", "Play mark ${r.marks.indexOf(n) + 1} (${Otamatone.noteName(n)})") +
-                                            (heard?.let { tr(" · oigo ${Otamatone.noteName(Otamatone.midiOf(it).roundToInt())}", " · I hear ${Otamatone.noteName(Otamatone.midiOf(it).roundToInt())}") } ?: "")
-                                    }
-                                },
-                                Modifier.weight(1f), style = Body.copy(fontSize = 13.sp, color = hint, fontWeight = FontWeight.Bold),
-                            )
-                        }
-                    }
-                    playRow(Modifier)
-                    loopRow(Modifier)
-                    followRow(Modifier, Muted)
-                    Box(Modifier.fillMaxWidth().height(2.dp).background(Track))
-                    if (horizontal) Line(Modifier.fillMaxWidth().padding(vertical = 10.dp))
-                    else {
-                        val lineOf = remember(lines) { IntArray(toks.size).also { a -> lines.forEachIndexed { li, l -> l.forEach { a[it] = li } } } }
-                        val at = sounding?.let { lineOf[it] } ?: -1
-                        val state = rememberLazyListState((at - 1).coerceAtLeast(0))
-                        LaunchedEffect(at) { if (at >= 0 && (playing || following)) state.animateScrollToItem((at - 1).coerceAtLeast(0)) }
-                        LazyColumn(Modifier.fillMaxWidth().heightIn(max = 340.dp), state, contentPadding = PaddingValues(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            itemsIndexed(lines) { _, line ->
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                                    line.forEach { Cell(it) }
-                                }
-                            }
-                        }
-                    }
-                    if (practice) Dialog({ practice = false }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-                        // Landscape while practising; the manifest keeps the activity (and the playback) alive across the turn.
-                        val activity = LocalActivity.current
-                        DisposableEffect(Unit) {
-                            val before = activity?.requestedOrientation
-                            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                            onDispose { if (before != null) activity.requestedOrientation = before }
-                        }
-                        Column(Modifier.keepScreenOn().fillMaxSize().dots()) {
-                            Header(compact = true) {
-                                RoundStep("‹", tr("Volver", "Back")) { practice = false }
-                                Text(name.ifBlank { tr("Modo práctica", "Practice mode") }, Modifier.widthIn(max = 220.dp), style = Title.copy(color = Cream, fontSize = 20.sp), maxLines = 1)
-                                followRow(Modifier.weight(1f), Lilac)
-                                if (parts.size > 1) Row(Modifier.border(2.dp, Cream, RoundedCornerShape(50)).padding(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    RoundStep("‹", tr("Parte anterior", "Previous part")) { job?.cancel(); part = (part - 1).coerceAtLeast(-1) }
-                                    Text(if (part < 0) tr("Toda la canción", "Whole song") else "${parts[part].label} · ${part + 1}/${parts.size}", Modifier.padding(horizontal = 6.dp), style = Body.copy(color = Cream, fontWeight = FontWeight.Black))
-                                    RoundStep("›", tr("Parte siguiente", "Next part")) { job?.cancel(); part = (part + 1).coerceAtMost(parts.size - 1) }
-                                }
-                            }
-                            Column(
-                                Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)).padding(horizontal = 16.dp, vertical = 8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                StemLine(r.marks, sounding?.let { r.marks.indexOf((toks[it] as Otamatone.Tok.Note).midi) } ?: -1, used)
-                                Box(Modifier.fillMaxWidth().weight(1f).toyCard(radius = 22.dp, shadow = 0.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                                    Line(Modifier.fillMaxWidth())
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { playRow(Modifier.weight(1f)); loopRow(Modifier.weight(1.65f)) }
-                            }
-                        }
-                    }
-                }
-                ToyButton(tr("Modo práctica", "Practice mode"), { practice = true }, Modifier.fillMaxWidth(), height = 56.dp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val msg = { Otamatone.shareText(name, bpm, r, text, perBeat) }
-                    ToyButton(tr("Compartir", "Share"), { shareTab(context, name, msg()) }, Modifier.weight(1f), bg = Card, height = 48.dp)
-                    ToyButton(tr("Exportar .txt", "Export .txt"), { exporting = msg(); export.launch("${name.ifBlank { "tab" }}.txt") }, Modifier.weight(1f), bg = Card, height = 48.dp)
-                }
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) { PlayControls(); Options(Modifier.weight(1f)) }
             }
         }
     }

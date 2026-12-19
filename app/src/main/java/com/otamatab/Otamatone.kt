@@ -190,6 +190,61 @@ object Otamatone {
     /** Number of bars, whatever the sections. */
     fun bars(tokens: List<Tok>) = parts(tokens.filter { it !is Tok.Section }, 1).size
 
+    /** A note inside a bar: its token [k], the slot where it starts and how many it lasts. [held] = it started in the bar before. */
+    data class NoteAt(val k: Int, val at: Int, val len: Int, val held: Boolean = false)
+
+    /** One bar as it is drawn. [number] is 0 when it continues the one before; [section] is the name that starts here. */
+    data class Measure(val number: Int, val section: String?, val slots: Int, val notes: List<NoteAt>) {
+        /** Slots between the two closest notes: how tight the bar is. */
+        val gap = (notes.filter { !it.held }.map { it.at } + slots).zipWithNext { a, b -> b - a }.minOrNull()?.coerceAtLeast(1) ?: slots
+    }
+
+    /** The bars of [tokens], numbered from [first]. A bar longer than 8 beats (a tab typed without "|") is cut every 8 beats. */
+    fun measures(tokens: List<Tok>, perBeat: Int, first: Int = 1): List<Measure> {
+        val out = mutableListOf<Measure>()
+        var section: String? = null
+        var notes = mutableListOf<NoteAt>()
+        var slots = 0
+        var number = first
+        var goesOn = false
+        var last = -1  // the note sounding, or -1
+        fun close() {
+            if (slots == 0) return
+            out += Measure(if (goesOn) 0 else number, section, slots, notes)
+            section = null; notes = mutableListOf(); slots = 0; goesOn = true
+        }
+        fun end() { close(); if (goesOn) { number++; goesOn = false } }
+        tokens.forEachIndexed { k, t ->
+            when (t) {
+                Tok.Bar, Tok.Newline -> end()
+                is Tok.Section -> { end(); section = t.name }
+                else -> {
+                    if (slots == 8 * perBeat) close()
+                    if (t is Tok.Note) { last = k; notes += NoteAt(k, slots, 1) }
+                    else if (t == Tok.Rest) last = -1
+                    else if (last >= 0) {
+                        val n = notes.lastOrNull()
+                        if (n?.k == last) notes[notes.lastIndex] = n.copy(len = n.len + 1) else notes += NoteAt(last, slots, 1, held = true)
+                    }
+                    slots++
+                }
+            }
+        }
+        end()
+        return out
+    }
+
+    /** Bars in rows: two together when both are [narrow], a run of silent bars in a single row, and each section on its own row. */
+    fun rows(bars: List<Measure>, narrow: (Measure) -> Boolean): List<List<Measure>> {
+        val out = mutableListOf<MutableList<Measure>>()
+        for (m in bars) {
+            val row = out.lastOrNull()
+            val silent = m.notes.isEmpty() && row?.all { it.notes.isEmpty() } == true
+            if (row != null && m.section == null && (silent || row.size == 1 && narrow(row[0]) && narrow(m))) row += m else out += mutableListOf(m)
+        }
+        return out
+    }
+
     /** (midi or null for silence, beats) for playback. */
     fun timeline(tokens: List<Tok>): List<Pair<Int?, Int>> {
         val out = mutableListOf<Pair<Int?, Int>>()

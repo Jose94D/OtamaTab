@@ -44,6 +44,7 @@ val Soft get() = pick(0xFFFFF4E0, 0xFF2B3158)        // fields and round buttons
 val Muted get() = pick(0xFF4A5490, 0xFFAEB5DC)
 val Track get() = pick(0xFFF3E3C7, 0xFF3A4170)
 val OrangeText get() = pick(0xFFC23A0C, 0xFFFF9A70)
+val Glow get() = pick(0xFFFFF0BF, 0xFF3B3F78)        // the bar being heard
 val TealText get() = pick(0xFF0E7069, 0xFF5FD3CB)
 
 // Palette from the canvas mockup.
@@ -146,6 +147,9 @@ object Icons {
     const val REWIND = "M5 5h3v14H5zM20 5v14L9 12z"
     const val PLUS = "M12 5v14M5 12h14"
     const val CHEVRON = "M9 5l7 7-7 7"
+    const val FOLD = "M5 9l7 7 7-7"
+    const val UNFOLD = "M5 15l7-7 7 7"
+    const val EXPAND = "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"
     const val DOWN = "M12 4v16M5 13l7 7 7-7"
     const val UP = "M12 20V4M5 11l7-7 7 7"
     const val INFO = "M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18M12 11v5.5M12 7.2v.6"

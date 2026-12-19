@@ -161,6 +161,20 @@ class OtamatoneTest {
         assertEquals(1, Otamatone.Follow(listOf(60, 62), start = 1).at)
     }
 
+    @Test fun barsAreLaidOutInRows() {
+        val bars = Otamatone.measures(Otamatone.parse("e0 - e1 . | - . . e3\n# Coro\n. . | . . | e0 e1"), 1)
+        assertEquals(listOf(1, 2, 3, 4, 5), bars.map { it.number })
+        assertEquals(listOf(0 to 2, 2 to 1), bars[0].notes.map { it.at to it.len })
+        assertEquals("Coro", bars[2].section)
+        val rows = Otamatone.rows(bars) { true }
+        assertEquals(listOf(listOf(1, 2), listOf(3, 4), listOf(5)), rows.map { r -> r.map { it.number } })
+        // A note held over the bar line, and a tab without bar lines, cut every 8 beats.
+        val held = Otamatone.measures(Otamatone.parse("e0 - | - e1"), 1)[1].notes
+        assertEquals(listOf(true, false), held.map { it.held })
+        val cut = Otamatone.measures(Otamatone.parse(List(10) { "e0" }.joinToString(" ")), 1)
+        assertEquals(listOf(1 to 8, 0 to 2), cut.map { it.number to it.slots })
+    }
+
     @Test fun timelineMergesHolds() {
         val t = Otamatone.timeline(Otamatone.parse("e0 -- . B1"))
         assertEquals(listOf(64 to 3, null to 1, 60 to 1), t)

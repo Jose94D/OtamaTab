@@ -41,9 +41,9 @@ La app tiene cinco pantallas en el menú de abajo:
 | **Mis tabs** | Las canciones que guardaste |
 | **Afinador** | Encontrar en el tallo el lugar exacto de cada marca |
 | **Calibrar** | Decirle a la app qué notas alcanza tu Otamatone |
-| **Acerca** | Ver la versión, buscar una más nueva y abrir el repositorio |
+| **Acerca** | Ver la versión, buscar una más nueva, elegir el tema y abrir el repositorio |
 
-**Tema e idioma.** La app sigue al teléfono: si tiene el tema oscuro activado, se ve oscura; si está en español, sale en español, y en cualquier otro idioma sale en inglés, con las notas como C, D, E en vez de Do, Re, Mi. Desde Android 13 puedes elegir el idioma solo para OtamaTab en Ajustes → Apps → OtamaTab → Idioma. Las tabs compartidas sirven entre teléfonos en español y en inglés.
+**Tema e idioma.** La app sigue al teléfono: si tiene el tema oscuro activado, se ve oscura. Para dejarla siempre igual, elige **Claro** u **Oscuro** en **Acerca → Tema**; **Sistema** vuelve a seguir al teléfono. El idioma también sigue al teléfono: si está en español, sale en español, y en cualquier otro idioma sale en inglés, con las notas como C, D, E en vez de Do, Re, Mi. Desde Android 13 puedes elegir el idioma solo para OtamaTab en Ajustes → Apps → OtamaTab → Idioma. Las tabs compartidas sirven entre teléfonos en español y en inglés.
 
 ## 2. Instalar y actualizar
 
@@ -176,7 +176,8 @@ Si ves el aviso *"La melodía es más amplia que tu rango calibrado"*, algunas n
 
 ## 7. Escuchar y practicar
 
-- **Escuchar** toca la canción con un sonido parecido al Otamatone. La nota que suena se agranda en la tab y en el tallo, y la tab avanza sola. **Detener** la para.
+- **Escuchar** toca la canción con un sonido parecido al Otamatone. La nota que suena se agranda en la tab y en el tallo, y la tab avanza sola. **Pausa** la detiene ahí mismo y el siguiente toque sigue desde esa nota.
+- **Empezar desde una nota:** toca cualquier nota de la tab y Escuchar, o Tocar yo, parte desde ahí. Si la canción ya suena, salta a esa nota. El botón con la flecha hacia atrás vuelve al inicio. Con Bucle, solo la primera vuelta parte en tu nota.
 - Antes de empezar suena una **cuenta de entrada** de cuatro pulsos: el botón muestra 4, 3, 2, 1.
 - **BPM − / +** cambia el tempo; las tabs guardadas recuerdan el suyo.
 - **Partes:** arriba de las marcas, elige **Todo** o una parte (una sección, o grupos de 4 compases si la tab no tiene secciones). Una sección de más de 8 compases se divide en trozos parejos: un coro de 12 compases aparece como **Coro 1** y **Coro 2**, de 6 cada uno. Escuchar toca solo esa parte.
@@ -216,7 +217,7 @@ Toca **Modo práctica** (debajo de la tab) para una pantalla horizontal pensada 
   - **Recientes** pone primero lo último que guardaste; **A–Z**, en orden alfabético.
   - Toca una tarjeta para abrirla en Tab.
   - El botón redondo con el ícono de compartir manda esa tab sin abrirla (ver [Compartir y exportar](#11-compartir-y-exportar)).
-  - **Mantén presionada** una tarjeta para borrarla (se pide confirmación y no se puede deshacer).
+  - **Mantén presionada** una tarjeta para **renombrarla** o **borrarla**. Al renombrar se conservan el tempo y la fecha; borrar pide confirmación y no se puede deshacer.
   - **Nueva** abre una tab vacía.
 - **Respaldar** guarda todas tus tabs, con su tempo, en un archivo `.json` donde elijas (Descargas, Drive…). **Restaurar** abre ese archivo y vuelve a agregar las tabs, en este u otro teléfono. Si ya tienes una tab con el mismo nombre, se reemplaza por la del respaldo; las demás no se tocan.
 

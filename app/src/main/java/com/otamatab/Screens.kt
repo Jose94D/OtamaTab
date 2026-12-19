@@ -904,6 +904,20 @@ fun AcercaScreen() {
                 if (release != null) ToyButton(tr("Actualizar", "Update"), { updating = true }, height = 44.dp)
                 else if (latest != null) ToyButton(tr("Revisar", "Check"), { tries++ }, bg = Soft, height = 44.dp)
             }
+            val activity = LocalActivity.current
+            var theme by remember { mutableStateOf(Theme.saved(context)) }
+            Column(Modifier.fillMaxWidth().toyCard(22.dp, 0.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Tema", "Theme"), style = Body.copy(fontSize = 12.sp, color = Muted, fontWeight = FontWeight.Bold))
+                Row(Modifier.fillMaxWidth().border(2.dp, Edge, RoundedCornerShape(50)).padding(2.dp)) {
+                    Theme.entries.forEach { t ->
+                        val on = t == theme
+                        Surface(
+                            onClick = { if (!on && activity != null) { theme = t; t.use(activity) } }, Modifier.weight(1f).semantics { selected = on },
+                            shape = RoundedCornerShape(50), color = if (on) Ink else Color.Transparent,
+                        ) { Text(t.label, Modifier.padding(vertical = 10.dp), style = Body.copy(color = if (on) Page else Ink, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)) }
+                    }
+                }
+            }
             fun open(url: String) { runCatching { links.openUri(url) } }  // a phone without a browser has nothing to open it
             AboutCard(tr("Desarrollador", "Developer"), "Joseph (Jose94D)") {
                 ToyButton(tr("Perfil", "Profile"), { open("https://github.com/Jose94D") }, bg = Soft, height = 44.dp)

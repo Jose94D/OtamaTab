@@ -199,7 +199,7 @@ Un salto de línea también cierra un compás. Cualquier otra palabra produce el
 
 ### 7.3 Reproducción (`play`)
 
-1. `timeline` reduce los tokens a pares (nota o silencio, casilleros).
+1. `timeline` reduce los tokens a pares (nota o silencio, casilleros). `timelineFrom` hace lo mismo desde la nota elegida, y si cae a mitad de un pulso agrega antes el silencio que falta.
 2. `synth` genera el audio de la melodía; sin "Melodía" se usa silencio del mismo largo.
 3. `withClicks` antepone la cuenta de entrada (4 pulsos, solo la primera vez; en bucle no se repite) y, con "Metrónomo", un clic en cada pulso.
 4. `AudioTrack` recibe el audio en pedazos. Cada 25 ms se lee `playbackHeadPosition`, de donde salen `onCount` (4, 3, 2, 1) y `onBeat` (el casillero que suena).
@@ -333,7 +333,7 @@ Ejemplo de archivo para cargar en el emulador:
 ### 11.2 Estilo
 
 - `Style.kt` define los colores fijos (azul marino, crema, naranja, rosa…) y los siete colores de las marcas, que se repiten en ciclo.
-- **Modo oscuro:** lo que cambia con el tema se pide por su papel: `Ink` (texto y opciones elegidas), `Edge` (bordes y sombras), `Page`, `Card`, `Soft` (campos), `Muted`, `Track`, `OrangeText` y `TealText`. `MainActivity` fija `dark` en `onCreate`. Encabezado, menú, botones amarillos y marcas blancas se ven igual en los dos temas, por eso usan `Navy`, `Cream` y `Color.White` directamente. En una pantalla nueva usa los papeles, no los colores fijos.
+- **Modo oscuro:** lo que cambia con el tema se pide por su papel: `Ink` (texto y opciones elegidas), `Edge` (bordes y sombras), `Page`, `Card`, `Soft` (campos), `Muted`, `Track`, `OrangeText` y `TealText`. `MainActivity` fija `dark` en `onCreate` según `Theme.saved` (Sistema, Claro u Oscuro, se elige en Acerca). `Theme.use` guarda la elección y recrea la actividad; desde Android 12 también se la pasa al sistema, para que la pantalla de arranque combine. Encabezado, menú, botones amarillos y marcas blancas se ven igual en los dos temas, por eso usan `Navy`, `Cream` y `Color.White` directamente. En una pantalla nueva usa los papeles, no los colores fijos.
 - `toyCard` y `ToyButton` dan el aspecto de juguete: bordes gruesos y sombra sólida.
 - Los íconos son trazos SVG en `Icons` y se dibujan con `SvgIcon`: no hay archivos de imagen.
 - Las caras del Otamatone (`Face`) se dibujan con trazos en `Art.kt`, en cinco colores (`Edition`).
@@ -354,7 +354,7 @@ Cada texto se escribe en los dos idiomas donde se usa: `tr("Guardar", "Save")`. 
 ### 11.5 Accesibilidad
 
 - Todos los botones de opción (menú inferior, partes, Filas/Línea, Bucle, Metrónomo, Melodía, velocidad, Recientes/A–Z, marcas del afinador y opciones de importación) declaran `selected` para los lectores de pantalla.
-- El campo de la tab ("Tab de guitarra"), el buscador ("Buscar tab") y los botones redondos tienen descripción. Los dos "Usar" de Calibrar dicen qué nota fijan, la pulsación larga de las tarjetas se anuncia como "Borrar" y la animación de apertura como "Saltar la animación". Para revisar que ningún control quede sin nombre: `uiautomator dump` en cada pantalla y buscar nodos `clickable` sin `text` ni `content-desc` propio o de sus hijos.
+- El campo de la tab ("Tab de guitarra"), el buscador ("Buscar tab") y los botones redondos tienen descripción. Los dos "Usar" de Calibrar dicen qué nota fijan, la pulsación larga de las tarjetas se anuncia como "Renombrar o borrar" y la animación de apertura como "Saltar la animación". Para revisar que ningún control quede sin nombre: `uiautomator dump` en cada pantalla y buscar nodos `clickable` sin `text` ni `content-desc` propio o de sus hijos.
 
 ## 12. Pruebas
 
@@ -364,7 +364,7 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 
 ### 12.2 Qué cubren
 
-- **`OtamatoneTest` (18):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, búsqueda sin acentos (`plain`), ajuste de tono, interruptor recomendado, detección de todas las notas de Low a High con el sonido del sintetizador, y la app en inglés (notas, mensaje compartido que se lee en español, novedades). Las pruebas corren en español sea cual sea el idioma del computador (`user.language` en `build.gradle.kts`).
+- **`OtamatoneTest` (19):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, búsqueda sin acentos (`plain`), ajuste de tono, interruptor recomendado, detección de todas las notas de Low a High con el sonido del sintetizador, y la app en inglés (notas, mensaje compartido que se lee en español, novedades). Las pruebas corren en español sea cual sea el idioma del computador (`user.language` en `build.gradle.kts`).
 - **`UpdateTest` (3):** que `newer` compare las versiones como números y no como texto, que `notes` deje solo la primera sección en texto simple, y que después de "Más tarde" la misma versión espere un día pero una más nueva se ofrezca al tiro.
 - **`GuitarProTest` (13):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos y quintillos exactos en una grilla de 15, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos; con `PartialCapoFret` en todas las cuerdas, que no cambian).
 

@@ -46,7 +46,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 - **Animación de apertura:** el Otamatone se arma, canta y aparece el nombre; se salta con un toque.
 - **Afinador y Calibrar:** escuchan el Otamatone por el micrófono para afinarlo y para medir dónde cae cada nota en tu tallo.
 - **Modo práctica:** pantalla horizontal con el tallo acostado, una parte a la vez y los controles a mano.
-- **Modo oscuro:** sigue el tema del teléfono.
+- **Modo claro y oscuro:** sigue el tema del teléfono, o elige uno fijo en **Acerca**.
 - **Español e inglés:** sigue el idioma del teléfono, también en los nombres de las notas (Do/Re/Mi o C/D/E).
 - **Interfaz:** Material 3 con colores y caras de Otamatone, fuentes redondeadas Nunito y Zen Maru Gothic incluidas en la app.
 
@@ -123,7 +123,7 @@ app/src/main/java/com/otamatab/
 └── Style.kt                 Colores, fuentes y componentes de la interfaz
 app/src/main/assets/licenses/  Licencias de las fuentes (OFL)
 app/src/test/
-├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (34)
+├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (35)
 └── resources/gp/            Archivos de Guitar Pro de prueba (ver SOURCES.txt)
 docs/
 ├── MANUAL-USUARIO.md        Cómo usar la app paso a paso

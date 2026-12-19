@@ -1,6 +1,8 @@
 package com.otamatab
 
 import android.Manifest
+import android.app.Activity
+import android.app.UiModeManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -9,6 +11,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -52,7 +55,11 @@ class MainActivity : ComponentActivity() {
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        dark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        dark = when (Theme.saved(this)) {
+            Theme.System -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+            Theme.Light -> false
+            Theme.Dark -> true
+        }
         setContent {
             val t = Typography()
             MaterialTheme(
@@ -71,6 +78,25 @@ class MainActivity : ComponentActivity() {
                 if (intro) Intro { intro = false } else App()
             }
         }
+    }
+}
+
+/** Light or dark, whatever the phone uses, or the phone's own choice. */
+enum class Theme(private val es: String, private val en: String, private val night: Int) {
+    System("Sistema", "System", UiModeManager.MODE_NIGHT_AUTO), Light("Claro", "Light", UiModeManager.MODE_NIGHT_NO), Dark("Oscuro", "Dark", UiModeManager.MODE_NIGHT_YES);
+
+    val label get() = tr(es, en)
+
+    /** Saves the choice and restarts the activity when the colours change. */
+    fun use(activity: Activity) {
+        activity.getSharedPreferences("otamatab", Context.MODE_PRIVATE).edit().putString("theme", name).apply()
+        // Android 12+ keeps it too, so its splash screen matches, and restarts the activity itself.
+        if (Build.VERSION.SDK_INT >= 31) activity.getSystemService(UiModeManager::class.java).setApplicationNightMode(night)
+        else activity.recreate()
+    }
+
+    companion object {
+        fun saved(context: Context) = context.getSharedPreferences("otamatab", Context.MODE_PRIVATE).getString("theme", null).let { t -> entries.find { it.name == t } ?: System }
     }
 }
 

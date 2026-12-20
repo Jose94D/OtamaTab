@@ -123,6 +123,33 @@ class GuitarProTest {
     }
 
     @Test
+    fun readsMidi() {
+        fun vlq(n: Int) = if (n < 128) listOf(n) else listOf(0x80 or (n shr 7), n and 0x7F)
+        fun track(vararg events: List<Int>) = events.flatMap { it }.let { e ->
+            listOf(0x4D, 0x54, 0x72, 0x6B, 0, 0, e.size shr 8, e.size and 0xFF) + e
+        }
+        fun on(delta: Int, key: Int, ch: Int = 0) = vlq(delta) + listOf(0x90 + ch, key, 90)
+        fun off(delta: Int, key: Int, ch: Int = 0) = vlq(delta) + listOf(0x90 + ch, key, 0)
+        val end = listOf(0, 0xFF, 0x2F, 0)
+        val head = listOf(0x4D, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 1, 0, 3, 0x01, 0xE0)  // format 1, 3 tracks, 480 per quarter
+        val song = track(
+            listOf(0, 0xFF, 0x51, 3, 0x09, 0x27, 0xC0),  // 100 BPM
+            listOf(0, 0xFF, 0x58, 4, 3, 2, 24, 8),  // 3/4
+            vlq(1440) + listOf(0xFF, 0x06, 4) + "Coro".map { it.code }, end,
+        )
+        val flute = track(
+            listOf(0, 0xFF, 0x03, 6) + "Flauta".map { it.code },
+            on(5, 72), off(470, 72), on(5, 76), off(470, 76), on(10, 79), off(470, 79),  // played by hand, a bit late
+            on(0, 72), on(0, 76), off(480, 72), off(0, 76),  // a chord
+            on(0, 79), off(1440, 79), end,  // a half note and a quarter into the next bar
+        )
+        val drums = track(on(0, 36, 9), off(480, 36, 9), end)
+        val t = GuitarPro.read((head + song + flute + drums).map { it.toByte() }.toByteArray()).single()
+        assertEquals("Flauta", t.name); assertEquals(100, t.bpm); assertTrue(t.chords)
+        assertEquals("e8 - e12 - e15 -\n# Coro\ne12 - e15 --- | -- ....", t.text)
+    }
+
+    @Test
     fun readsOrnaments() {
         val expected = mapOf(
             "slides" to "B1/ - B2 - A1/ - A2 - | B1 - B2 - B3 - B4 -",  // slides in from or out to nowhere are left out

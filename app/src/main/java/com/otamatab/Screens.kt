@@ -186,7 +186,7 @@ fun TabScreen(
                         ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }?.substringBeforeLast('.') ?: tr("Canción", "Song")
                     val bytes = context.contentResolver.openInputStream(uri)!!.use {
                         // Other apps can send anything, like a video; no Guitar Pro file comes close to this size.
-                        require(it.available() < 20_000_000) { tr("No es un archivo de Guitar Pro (3 a 8).", "This is not a Guitar Pro file (3 to 8).") }
+                        require(it.available() < 20_000_000) { tr("No es un archivo de Guitar Pro (3 a 8) ni MIDI.", "This is not a Guitar Pro (3 to 8) or MIDI file.") }
                         it.readBytes()
                     }
                     voice = 0; lowest = false
@@ -411,8 +411,8 @@ fun TabScreen(
                         )
                         if (editing) Text(tr("cuerda + traste · - alarga · . silencio · | compás", "string + fret · - holds · . rest · | bar"), style = Body.copy(fontSize = 12.sp, color = Muted))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            // Guitar Pro files have no registered MIME type, so the picker shows everything.
-                            ToyButton(tr("Abrir Guitar Pro", "Open Guitar Pro"), { open.launch(arrayOf("*/*")) }, height = 44.dp)
+                            // Guitar Pro files have no registered MIME type, so the picker shows everything (MIDI too).
+                            ToyButton(tr("Abrir archivo", "Open file"), { open.launch(arrayOf("*/*")) }, height = 44.dp)
                             if (!editing) ToyButton(tr("Editar", "Edit"), { editing = true }, bg = Card, height = 44.dp)
                             ToyButton(tr("Guardar", "Save"), { asking = true }, bg = Orange, fg = Color.White, border = null, height = 44.dp)
                             if (ready) {

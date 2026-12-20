@@ -35,6 +35,7 @@ object GuitarPro {
     fun read(bytes: ByteArray, voice: Int = 0, low: Boolean = false): List<Track> {
         val (raws, tempo) = try {
             when {
+                String(bytes, 0, minOf(4, bytes.size), Charsets.ISO_8859_1) == "MThd" -> readMidi(bytes)
                 bytes.size > 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte() -> readGpif(unzipGpif(bytes))
                 String(bytes, 0, minOf(4, bytes.size), Charsets.ISO_8859_1).startsWith("BCF") -> readGpif(gpxGpif(bytes))
                 else -> readBinary(bytes)
@@ -174,6 +175,113 @@ object GuitarPro {
             }
         }
         return Track(raw.name.trim().ifEmpty { tr("Pista", "Track") }, notes.size, text, tempo.roundToInt().coerceIn(30, 300), (1 / unit).roundToInt(), voiced.size, chords)
+    }
+
+    // ---------- MIDI (.mid): one instrument per track and channel ----------
+
+    private fun readMidi(bytes: ByteArray): Pair<List<Raw>, Double> {
+        var p = 0
+        fun u8() = bytes[p++].toInt() and 0xFF
+        fun u16() = (u8() shl 8) or u8()
+        fun u32() = (u16() shl 16) or u16()
+        fun vlq(): Int { var v = 0; repeat(4) { val b = u8(); v = (v shl 7) or (b and 0x7F); if (b < 0x80) return v }; return v }
+        need(u32() == 0x4D546864); val headLen = u32()
+        u16(); val count = u16(); val division = u16(); p += headLen - 6
+        require(division in 1..0x7FFF) { tr("Este MIDI mide el tiempo en cuadros de video; no lo puedo leer.", "This MIDI counts time in video frames; I can't read it.") }
+        class N(val start: Double, var end: Double, val midi: Int)
+        class Part(val name: String, val drums: Boolean, val notes: List<N>)
+        val parts = mutableListOf<Part>()
+        var tempo = 0.0
+        val signs = sortedMapOf(0.0 to (4 to 4))  // quarter where it starts -> time signature
+        val marks = sortedMapOf<Double, String>()
+        repeat(count) { t ->
+            if (p + 8 > bytes.size) return@repeat
+            val id = u32(); val len = u32(); val end = p + len
+            need(len >= 0 && end <= bytes.size)
+            if (id != 0x4D54726B) { p = end; return@repeat }  // not MTrk
+            var tick = 0L; var status = 0; var name = ""
+            val open = HashMap<Int, N>()  // channel * 128 + key
+            val byChannel = sortedMapOf<Int, MutableList<N>>()
+            while (p < end) {
+                tick += vlq()
+                val q = tick.toDouble() / division
+                var s = u8()
+                if (s < 0x80) { s = status; p-- } else if (s < 0xF0) status = s  // running status
+                when {
+                    s == 0xFF -> {
+                        val type = u8(); val l = vlq(); val at = p
+                        when (type) {
+                            0x03 -> if (name.isEmpty()) name = String(bytes, at, l, Charsets.ISO_8859_1)
+                            0x06 -> marks[q] = String(bytes, at, l, Charsets.ISO_8859_1)
+                            0x51 -> if (tempo == 0.0 && l == 3) tempo = 60_000_000.0 / ((u8() shl 16) or u16())
+                            0x58 -> if (l >= 2) signs[q] = u8() to (1 shl u8().coerceAtMost(6))
+                        }
+                        p = at + l
+                    }
+                    s == 0xF0 || s == 0xF7 -> p += vlq()
+                    s < 0x80 -> need(false)
+                    else -> {
+                        val ch = s and 0x0F
+                        when (s and 0xF0) {
+                            0x80, 0x90 -> {
+                                val key = u8(); val vel = u8()
+                                open.remove(ch * 128 + key)?.let { it.end = q }
+                                if (s and 0xF0 == 0x90 && vel > 0) N(q, q, key).also { open[ch * 128 + key] = it; byChannel.getOrPut(ch) { mutableListOf() } += it }
+                            }
+                            0xC0, 0xD0 -> u8()
+                            else -> { u8(); u8() }
+                        }
+                    }
+                }
+            }
+            p = end
+            for ((ch, notes) in byChannel) {
+                val label = name.trim().ifEmpty { tr("Pista ${t + 1}", "Track ${t + 1}") }
+                parts += Part(if (byChannel.size > 1) "$label · " + tr("canal ${ch + 1}", "channel ${ch + 1}") else label, ch == 9, notes.filter { it.end > it.start })
+            }
+        }
+        // Notes played by hand never land exactly on the beat: snap them to the coarsest grid that is close.
+        // shortcut: swing and rubato snap to 16ths at most, upgrade if people bring played-in MIDI with triplets.
+        val all = parts.flatMap { it.notes }
+        fun err(g: Int) = all.sumOf { abs(it.start * g - (it.start * g).roundToInt()) } / all.size.coerceAtLeast(1)
+        val grid = listOf(1, 2, 4, 3, 6, 8, 12, 16, 24).firstOrNull { err(it) < 0.02 } ?: 4
+        fun snap(q: Double) = (q * grid).roundToInt().toDouble() / grid
+        val last = all.maxOfOrNull { snap(it.end) } ?: 0.0
+        // Bar starts in quarters, following the time signatures.
+        val starts = mutableListOf(0.0)
+        while (starts.last() < last && starts.size < 100_000) {
+            val (num, den) = signs.headMap(starts.last() + 1e-9).let { it[it.lastKey()]!! }
+            starts += starts.last() + num * 4.0 / den
+        }
+        if (starts.size < 2) starts += 4.0
+        val raws = parts.map { part ->
+            // One beat per onset: every note starting there, until the next onset or until they all stop (then a rest).
+            val onsets = part.notes.groupBy { snap(it.start) }.toSortedMap()
+            val evs = mutableListOf<Triple<Double, Double, List<Hit>>>()  // start, end, notes (empty = rest)
+            val keys = onsets.keys.toList()
+            for ((i, at) in keys.withIndex()) {
+                val next = keys.getOrNull(i + 1) ?: Double.MAX_VALUE
+                val stop = minOf(next, maxOf(at + 1.0 / grid, onsets.getValue(at).maxOf { snap(it.end) }))
+                evs += Triple(at, stop, onsets.getValue(at).map { Hit(it.midi, "") })
+                if (next != Double.MAX_VALUE && stop < next) evs += Triple(stop, next, emptyList())
+            }
+            val bars = starts.zipWithNext().map { (from, to) ->
+                // A beat across the bar line goes on as a tie; a rest before the first beat fills the gap.
+                val inBar = mutableListOf<Ev>()
+                var t = from
+                for ((a, b, hits) in evs) {
+                    if (b <= from || a >= to) continue
+                    if (a > t) inBar += Ev(a - t, emptyList(), false)
+                    val s = maxOf(a, from); val e = minOf(b, to)
+                    inBar += if (a < from) Ev(e - s, emptyList(), hits.isNotEmpty()) else Ev(e - s, hits, false)
+                    t = e
+                }
+                if (t < to && inBar.isNotEmpty()) inBar += Ev(to - t, emptyList(), false)
+                Bar(to - from, listOf(inBar), marks.subMap(from - 1e-9, to - 1e-9).values.firstOrNull())
+            }
+            Raw(part.name, part.drums, unfold(bars, bars.indices.toList()))
+        }
+        return raws to (if (tempo > 0) tempo else 120.0)
     }
 
     // ---------- Guitar Pro 7/8: zip with Content/score.gpif ----------
@@ -333,7 +441,7 @@ object GuitarPro {
         val r = Bin(bytes)
         val ver = r.byteStr(30)
         val major = Regex("GUITAR PRO v(\\d)").find(ver)?.groupValues?.get(1)?.toInt()
-        require(major != null && major in 3..5) { tr("No es un archivo de Guitar Pro (3 a 8).", "This is not a Guitar Pro file (3 to 8).") }
+        require(major != null && major in 3..5) { tr("No es un archivo de Guitar Pro (3 a 8) ni MIDI.", "This is not a Guitar Pro (3 to 8) or MIDI file.") }
         val v510 = major == 5 && !ver.contains("5.00")
 
         repeat(if (major == 5) 9 else 8) { r.intByteStr() }  // title, artist, album, ...

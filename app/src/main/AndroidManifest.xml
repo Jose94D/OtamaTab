@@ -15,7 +15,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Guitar Pro files have no official type: most apps send them as octet-stream, and .gpx passes for a GPS track. -->
+            <!-- MIDI and Guitar Pro. Guitar Pro files have no official type: most apps send them as octet-stream, and .gpx passes for a GPS track. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -26,6 +26,9 @@
                 <data android:mimeType="audio/x-gtp" />
                 <data android:mimeType="application/gpx+xml" />
                 <data android:mimeType="application/gpx" />
+                <data android:mimeType="audio/midi" />
+                <data android:mimeType="audio/x-midi" />
+                <data android:mimeType="audio/mid" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -36,6 +39,9 @@
                 <data android:mimeType="audio/x-gtp" />
                 <data android:mimeType="application/gpx+xml" />
                 <data android:mimeType="application/gpx" />
+                <data android:mimeType="audio/midi" />
+                <data android:mimeType="audio/x-midi" />
+                <data android:mimeType="audio/mid" />
             </intent-filter>
         </activity>
         <provider

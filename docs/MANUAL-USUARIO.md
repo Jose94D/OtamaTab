@@ -13,7 +13,7 @@ Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abri
 2. [Instalar y actualizar](#2-instalar-y-actualizar)
 3. [Antes de empezar: calibrar y marcar el tallo](#3-antes-de-empezar-calibrar-y-marcar-el-tallo)
 4. [Escribir o pegar una tab](#4-escribir-o-pegar-una-tab)
-5. [Abrir un archivo de Guitar Pro](#5-abrir-un-archivo-de-guitar-pro)
+5. [Abrir un archivo de Guitar Pro o MIDI](#5-abrir-un-archivo-de-guitar-pro-o-midi)
 6. [Leer la tab para Otamatone](#6-leer-la-tab-para-otamatone)
 7. [Escuchar y practicar](#7-escuchar-y-practicar)
 8. [Tocar yo](#8-tocar-yo)
@@ -156,19 +156,21 @@ La app las pasa sola al formato de arriba:
 - **Otras líneas:** la letra y los nombres de acordes se borran.
 - **Afinación:** se lee siempre como afinación estándar.
 
-## 5. Abrir un archivo de Guitar Pro
+## 5. Abrir un archivo de Guitar Pro o MIDI
 
 <img src="capturas/importar.png" width="230" align="right" alt="Diálogo para elegir el instrumento de un archivo de Guitar Pro, con la cantidad de notas de cada uno y las opciones de voz y acordes">
 
-OtamaTab abre archivos de Guitar Pro 3, 4, 5, 6 y 7/8 (`.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp`).
+OtamaTab abre archivos de Guitar Pro 3, 4, 5, 6 y 7/8 (`.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp`) y archivos MIDI (`.mid`).
 
-1. En **Tab**, abre la tarjeta de arriba, toca **Abrir Guitar Pro** y elige el archivo.
+1. En **Tab**, abre la tarjeta de arriba, toca **Abrir archivo** y elige el archivo.
 2. Si tiene varios instrumentos, elige cuál quieres tocar. Bajo cada uno ves cuántas notas tiene y si trae acordes o varias voces. La batería no aparece.
 3. Opciones que pueden aparecer:
    - **Voz:** algunos instrumentos tienen dos melodías a la vez; elige cuál seguir.
    - **En acordes, toca la nota… Aguda / Grave:** el Otamatone toca una nota a la vez, así que de cada acorde se queda con una. La aguda suele ser la melodía.
 
 La app toma el tempo real de la canción, la afinación, la cejilla y las secciones del archivo (Intro, Coro…), que pasan a ser partes para practicar.
+
+**En un MIDI**, cada pista (y cada canal dentro de una pista) es un instrumento; el canal 10, la batería, no aparece. Las notas grabadas tocando, que nunca caen justo en el pulso, se acomodan al ritmo más cercano, como mucho a semicorcheas. Los marcadores del MIDI pasan a ser secciones. Un MIDI no trae cuerdas ni adornos: la app escribe cada nota en la cuerda más aguda que la alcanza, y no hay repeticiones que seguir porque el MIDI ya trae la canción entera.
 
 **Desde otra app.** También puedes tocar el archivo en WhatsApp, el correo o Descargas y elegir OtamaTab, o usar **Compartir → OtamaTab**. Un `.gpx` puede ser también una ruta de GPS: en ese caso la app avisa que no es de Guitar Pro.
 

@@ -89,6 +89,9 @@ object Otamatone {
     fun plain(s: String): String =
         java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase()
 
+    fun marksText(n: Int) = if (n == 1) tr("1 marca", "1 mark") else tr("$n marcas", "$n marks")
+    fun barsText(n: Int) = if (n == 1) tr("1 compás", "1 bar") else tr("$n compases", "$n bars")
+
     fun noteName(midi: Int) = tr(NAMES[midi % 12], LETTERS[midi % 12]) + (midi / 12 - 1)
 
     fun parse(text: String): List<Tok> = buildList {

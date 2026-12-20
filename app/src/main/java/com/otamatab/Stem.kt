@@ -48,7 +48,7 @@ object Stem {
         c.drawText(title, mm(14.0), y, bold)
         val model = if (deluxe) "Deluxe" else tr("Normal", "Classic")
         for (line in listOf(
-            tr("Otamatone $model · ${marks.size} marcas · rango calibrado ${Otamatone.noteName(low)} a ${Otamatone.noteName(high)}", "Otamatone $model · ${marks.size} marks · calibrated range ${Otamatone.noteName(low)} to ${Otamatone.noteName(high)}"),
+            "Otamatone $model · ${Otamatone.marksText(marks.size)} · " + tr("rango calibrado ${Otamatone.noteName(low)} a ${Otamatone.noteName(high)}", "calibrated range ${Otamatone.noteName(low)} to ${Otamatone.noteName(high)}"),
             tr("1. Imprime a tamaño real (100 %). La línea de abajo debe medir 5 cm.", "1. Print at actual size (100%). The line below must measure 5 cm."),
             tr("2. Recorta la tira y ponla junto al tallo negro, con el borde de arriba en la punta de arriba (cerca de la cola).", "2. Cut out the strip and lay it beside the black stem, its top edge at the top end (near the tail)."),
             tr("3. Pega cada marca en su línea y revísala con el Afinador: cada Otamatone, y sus pilas, cambian un poco.", "3. Stick each mark on its line and check it with the Tuner: every Otamatone, and its batteries, differ a little."),

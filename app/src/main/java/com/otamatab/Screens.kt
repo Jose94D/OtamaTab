@@ -16,6 +16,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -403,7 +404,7 @@ fun TabScreen(
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(name.ifEmpty { tr("Tu tab de guitarra", "Your guitar tab") }, style = Title.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (ready) Text("${setting.label} · " + tr("${r.marks.size} marcas · ${Otamatone.bars(r.tokens)} compases", "${r.marks.size} marks · ${Otamatone.bars(r.tokens)} bars"), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold), maxLines = 1)
+                            if (ready) Text("${setting.label} · ${Otamatone.marksText(r.marks.size)} · ${Otamatone.barsText(Otamatone.bars(r.tokens))}", style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold), maxLines = 1)
                         }
                         if (ready) SvgIcon(if (unfolded) Icons.UNFOLD else Icons.FOLD, Ink)
                     }
@@ -450,12 +451,12 @@ fun TabScreen(
                                 Text(tr("medio tono", "semitone"), Modifier.padding(horizontal = 8.dp), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold))
                                 RoundStep("+", tr("Subir medio tono", "Up a semitone")) { shift(1) }
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.toggleable(easy, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onEasy), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(tr("Versión fácil", "Easy version"), style = Body.copy(fontWeight = FontWeight.Black))
                                     Text(tr("Solo ${Otamatone.EASY_MARKS} marcas: las notas poco usadas pasan a la marca más cercana.", "Only ${Otamatone.EASY_MARKS} marks: rarely used notes move to the closest one."), style = Body.copy(fontSize = 13.sp, color = Muted))
                                 }
-                                Switch(easy, onEasy, Modifier.semantics { contentDescription = tr("Versión fácil", "Easy version") })
+                                Switch(easy, null)
                             }
                             val signs = r.tokens.mapNotNull { (it as? Otamatone.Tok.Note)?.fx }.distinct().joinToString("")
                             if (signs.isNotEmpty()) Text(
@@ -704,7 +705,7 @@ fun MisTabsScreen(
                 val i = saved.keys.indexOf(n)  // same face and colour whatever the order
                 val (bpm, perBeat) = tempoOf(n)
                 val r = remember(t, low, high) { runCatching { Otamatone.convert(t, low, high) } }.getOrNull()
-                val meta = r?.let { tr("${it.marks.size} marcas · ${Otamatone.noteName(it.marks.first())}–${Otamatone.noteName(it.marks.last())}\n$bpm BPM", "${it.marks.size} marks · ${Otamatone.noteName(it.marks.first())}–${Otamatone.noteName(it.marks.last())}\n$bpm BPM") } ?: tr("Tiene errores", "Has errors")
+                val meta = r?.let { Otamatone.marksText(it.marks.size) + tr(" · ${Otamatone.noteName(it.marks.first())}–${Otamatone.noteName(it.marks.last())}\n$bpm BPM", " · ${Otamatone.noteName(it.marks.first())}–${Otamatone.noteName(it.marks.last())}\n$bpm BPM") } ?: tr("Tiene errores", "Has errors")
                 Row(
                     Modifier.fillMaxWidth().toyCard(shadow = 4.dp)
                         .combinedClickable(onClickLabel = tr("Abrir", "Open"), onLongClickLabel = tr("Renombrar o borrar", "Rename or delete"), onLongClick = { options = n }) { onOpen(n, t) }

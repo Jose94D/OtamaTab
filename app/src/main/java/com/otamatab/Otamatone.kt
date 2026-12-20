@@ -32,6 +32,25 @@ object Otamatone {
     private val LETTERS = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
     /** Ornaments, written after the fret: h = tied to the next note, / = slides to it, b = bend, ~ = vibrato, o = open the mouth. */
     const val FX = "h/b~o"
+    /**
+     * Length of the black stem: the Classic's from Maywa Denki's real-size practice sheets (otamatone.jp); the Deluxe's
+     * scaled by the height of the two instruments, 440 and 270 mm.
+     * shortcut: the Deluxe stem is not measured anywhere, upgrade when someone measures one.
+     */
+    const val CLASSIC_STEM_MM = 142.0
+    const val DELUXE_STEM_MM = CLASSIC_STEM_MM * 440 / 270
+
+    /**
+     * Where [midi] sits, in mm from the top (tail end) of a [bar] mm stem whose ends play [low] and [high].
+     * The stem is a resistor and the circuit an RC oscillator, so the period of the sound grows with the length:
+     * each semitone takes a bit less room than the one before. That model fits both official practice sheets
+     * within 3 mm, and puts 29.7 semitones on the Classic stem, as measured in lesswrong.com/posts/WahFJkcXZBM936rLh.
+     */
+    fun stemMm(midi: Int, low: Int, high: Int, bar: Double): Double {
+        fun rise(s: Int) = 1 - Math.pow(2.0, -s / 12.0)
+        return (bar * rise(midi - low) / rise(high - low)).coerceIn(0.0, bar)
+    }
+
     /** Marks left by the easy version. */
     const val EASY_MARKS = 6
     private val NOTE = Regex("^([EADGBe])(\\d{1,2})([$FX]*)$")

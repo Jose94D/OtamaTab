@@ -59,6 +59,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 - **Abrir MIDI** (`.mid`): cada pista es un instrumento, con su tempo, compases y marcadores.
 - **Calibración:** la app mide con el micrófono qué nota da cada marca de tu tallo, y la tab se arma con esas marcas. Cada posición del interruptor (Low, Mid, High) guarda su propia calibración.
 - **Interruptor recomendado:** para cada canción, la app indica con una ★ si conviene Low, Mid o High. Si la canción no cabe en tu calibración moviéndola por octavas, ajusta el tono los semitonos justos y te lo dice.
+- **Plantilla del tallo** para imprimir a tamaño real, para Otamatone normal o Deluxe.
 - **Versión fácil:** deja la canción en 6 marcas, las más tocadas.
 - **Abrir la boca:** mantén pulsada una nota para marcar dónde abrir la boca del Otamatone.
 - **Escuchar** con un sonido parecido al Otamatone, con su "boca" que se abre, deslizamiento entre notas y vibrato. La nota que suena se resalta en la tab y en el tallo, y la tab avanza sola. Si tocas una nota, empieza desde ahí.
@@ -126,7 +127,7 @@ app/src/main/java/com/otamatab/
 └── Style.kt                 Colores, fuentes y componentes de la interfaz
 app/src/main/assets/licenses/  Licencias de las fuentes (OFL)
 app/src/test/
-├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (45)
+├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (46)
 └── resources/gp/            Archivos de Guitar Pro de prueba (ver SOURCES.txt)
 docs/
 ├── MANUAL-USUARIO.md        Cómo usar la app paso a paso

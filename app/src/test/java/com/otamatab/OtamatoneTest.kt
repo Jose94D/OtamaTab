@@ -161,6 +161,15 @@ class OtamatoneTest {
         assertEquals(1, Otamatone.Follow(listOf(60, 62), start = 1).at)
     }
 
+    @Test fun placesMarksOnTheStem() {
+        val bar = Otamatone.CLASSIC_STEM_MM
+        assertEquals(0.0, Otamatone.stemMm(56, 56, 83, bar), 1e-9)
+        assertEquals(bar, Otamatone.stemMm(83, 56, 83, bar), 1e-9)
+        // Semitones get closer toward the face: about 10 mm at the top, under 3 mm at the bottom.
+        val gaps = (56 until 83).map { Otamatone.stemMm(it + 1, 56, 83, bar) - Otamatone.stemMm(it, 56, 83, bar) }
+        assertTrue(gaps.zipWithNext().all { (a, b) -> b < a } && gaps.first() in 9.0..11.0 && gaps.last() < 3.0)
+    }
+
     @Test fun easyVersionKeepsTheMostPlayedNotes() {
         // e0..e7 once or twice each, plus e12 many times: e12 stays, the rarest notes move to the closest kept one.
         val text = "e0 e0 e1 e2 e2 e3 e3 e4 e4 e5 e5 e7 e12 e12 e12"

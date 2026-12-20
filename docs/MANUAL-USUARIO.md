@@ -106,6 +106,17 @@ Con una canción abierta en Tab, el Afinador te guía para encontrar cada marca:
 
 Usa cinta de papel o pegatinas pequeñas: se despegan sin dañar el tallo y puedes cambiarlas para cada canción.
 
+### 3.3 Plantilla para imprimir
+
+Si prefieres partir de una guía en papel, toca el tallo dibujado en **Tab** para abrir **Marcas en el tallo**. Ahí elige **Normal** o **Deluxe** y toca **Imprimir plantilla**. Se abre la pantalla de imprimir de Android, que también puede guardar un PDF.
+
+1. Imprime a tamaño real (100 %, sin ajustar a la página). La línea de arriba de la hoja debe medir 5 cm.
+2. Recorta la tira. Mide lo mismo que la parte negra del tallo.
+3. Ponla junto al tallo, con el borde de arriba en la punta de arriba (cerca de la cola), y pega cada marca en su línea.
+4. Revisa cada marca con el Afinador. La plantilla sale de tu calibración y de las hojas de práctica oficiales del Otamatone, pero cada unidad, y sus pilas, suenan un poco distinto.
+
+Las notas agudas quedan más juntas: unos 10 mm entre las de arriba y unos 2 o 3 mm entre las de abajo, cerca de la cara.
+
 <br clear="right">
 
 ## 4. Escribir o pegar una tab

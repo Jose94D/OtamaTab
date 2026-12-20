@@ -146,6 +146,7 @@ app/src/main/java/com/otamatab/
 │                     convert, parts, measures, rows, timeline, synth, withClicks,
 │                     Follow, detectPitch, shareText, transpose
 ├── GuitarPro.kt      object GuitarPro: read() y los lectores GP3–5, GP6 (.gpx) y GP7/8 (.gp)
+├── Stem.kt           object Stem: plantilla del tallo en PDF (PdfDocument) que se manda a imprimir (PrintManager)
 ├── Update.kt         object Update (newer, notes, check, download, install) y los diálogos UpdateCheck y UpdateDialog
 ├── Intro.kt          Animación de apertura (Intro)
 ├── Art.kt            Face (caras), tallo, StemMarks (vertical), StemLine y StemStrip (horizontales), MeasureView (un compás), MarkDot,
@@ -378,7 +379,7 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 
 ### 12.2 Qué cubren
 
-- **`OtamatoneTest` (25):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), compases y renglones de la pantalla, números de compás con saltos y partes repetidas, seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), tabs pegadas de seis líneas, versión fácil, poner y quitar la señal de abrir la boca, transponer, búsqueda sin acentos (`plain`), ajuste de tono, interruptor recomendado, detección de todas las notas de Low a High con el sonido del sintetizador, y la app en inglés (notas, mensaje compartido que se lee en español, novedades). Las pruebas corren en español sea cual sea el idioma del computador (`user.language` en `build.gradle.kts`).
+- **`OtamatoneTest` (26):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), compases y renglones de la pantalla, números de compás con saltos y partes repetidas, seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), tabs pegadas de seis líneas, posición de las marcas en el tallo, versión fácil, poner y quitar la señal de abrir la boca, transponer, búsqueda sin acentos (`plain`), ajuste de tono, interruptor recomendado, detección de todas las notas de Low a High con el sonido del sintetizador, y la app en inglés (notas, mensaje compartido que se lee en español, novedades). Las pruebas corren en español sea cual sea el idioma del computador (`user.language` en `build.gradle.kts`).
 - **`UpdateTest` (3):** que `newer` compare las versiones como números y no como texto, que `notes` deje solo la primera sección en texto simple, y que después de "Más tarde" la misma versión espere un día pero una más nueva se ofrezca al tiro.
 - **`GuitarProTest` (17):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos y quintillos exactos en una grilla de 15, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, números de compás del archivo, adornos, repeticiones y finales alternativos (reglas sueltas y la misma canción en GP5, GP6 y GP7), que cada pista se pueda convertir, un MIDI armado en la prueba (tempo, 3/4, marcador, notas corridas, acorde, nota que cruza la barra y batería), rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos; con `PartialCapoFret` en todas las cuerdas, que no cambian).
 
@@ -465,6 +466,7 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 - La grilla de ritmo es una por pista y llega a 24 casilleros por negra: solo se aproximan figuras más cortas aún. Una sola figura rara (un quintillo) afina la grilla de toda la pista, lo que alarga el texto de la tab.
 - La cejilla parcial se interpreta según la documentación de Guitar Pro, sin un archivo real que la use para comprobarlo.
 - La canción se genera completa antes de sonar.
+- El largo del tallo del Deluxe es una estimación; la plantilla pide revisar cada marca con el Afinador.
 - Los adornos se ven pero no se oyen: Escuchar toca la nota sin estirón, deslizamiento, vibrato ni boca abierta.
 - La versión fácil (`Otamatone.easy`, `convert(simple = true)`) deja las `EASY_MARKS` notas más tocadas y mueve las demás a la más cercana; es un interruptor para todas las tabs (`Store.easy`), no por tab.
 - Las tabs de seis líneas se leen en afinación estándar y su ritmo se adivina por los espacios.
@@ -478,7 +480,9 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 3. ~~Pegar tablaturas comunes de seis líneas (`e|--0--3--|`).~~ Listo.
 4. ~~Abrir archivos MIDI.~~ Listo.
 5. ~~Versión fácil (menos marcas) y señales para abrir la boca.~~ Listo.
-6. Plantilla imprimible del tallo, a tamaño real.
+6. ~~Plantilla imprimible del tallo, a tamaño real.~~ Listo.
+
+**Plantilla del tallo.** `Otamatone.stemMm` pone cada nota a `bar · (1 − 2^(−s/12)) / (1 − 2^(−R/12))` mm de la punta de arriba del tallo negro. `s` son los semitonos sobre la nota más grave calibrada y `R` el rango calibrado. El modelo supone que el tallo es una resistencia y el circuito un oscilador RC, así que el período crece con el largo. Se ajustó a las dos hojas de práctica oficiales de Maywa Denki, que son A4 a tamaño real: *Cumpleaños feliz* y *Himno de la alegría*. Quedó dentro de unos 3 mm, el error del dibujo. Además, le da al tallo 29,7 semitonos, en línea con los 29 a 31 que midió jefftk. El tallo negro del normal mide 142 mm en esas hojas. El del Deluxe no está publicado: se escala por la altura de los instrumentos (440 y 270 mm).
 
 Más adelante:
 

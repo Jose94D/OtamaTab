@@ -516,7 +516,19 @@ fun TabScreen(
     if (stem) AlertDialog(
         onDismissRequest = { stem = false },
         title = { Text(if (part < 0) tr("Marcas en el tallo", "Marks on the stem") else tr("Marcas de ${parts[part].label}", "Marks for ${parts[part].label}")) },
-        text = { Box(Modifier.verticalScroll(rememberScrollState())) { StemMarks(r.marks, activeMark, used) } },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                StemMarks(r.marks, activeMark, used)
+                val prefs = remember { context.getSharedPreferences("otamatab", android.content.Context.MODE_PRIVATE) }
+                var deluxe by remember { mutableStateOf(prefs.getBoolean("deluxe", false)) }
+                Text(tr("Plantilla para imprimir, a tamaño real", "Printable template, at actual size"), style = Body.copy(fontWeight = FontWeight.Black))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((d, label) in listOf(false to tr("Normal", "Classic"), true to "Deluxe"))
+                        FilterChip(deluxe == d, { deluxe = d; prefs.edit().putBoolean("deluxe", d).apply() }, { Text(label) })
+                }
+                ToyButton(tr("Imprimir plantilla", "Print template"), { Stem.print(context, name, r.marks, low, high, deluxe) }, height = 44.dp)
+            }
+        },
         confirmButton = { TextButton(onClick = { stem = false }) { Text(tr("Cerrar", "Close")) } },
     )
     if (practice) Dialog({ practice = false }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {

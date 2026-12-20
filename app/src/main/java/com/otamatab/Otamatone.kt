@@ -30,10 +30,23 @@ object Otamatone {
     private val OPEN = mapOf('E' to 40, 'A' to 45, 'D' to 50, 'G' to 55, 'B' to 59, 'e' to 64)
     private val NAMES = listOf("Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si")
     private val LETTERS = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-    private val NOTE = Regex("^([EADGBe])(\\d{1,2})$")
+    /** Ornaments, written after the fret: h = tied to the next note, / = slides to it, b = bend, ~ = vibrato. */
+    const val FX = "h/b~"
+    private val NOTE = Regex("^([EADGBe])(\\d{1,2})([$FX]*)$")
+
+    /** What the ornaments in [fx] ask the player to do, or "" when there are none. */
+    fun fxText(fx: String): String = FX.filter { it in fx }.map {
+        when (it) {
+            'h' -> tr("ligada a la siguiente", "tied to the next")
+            '/' -> tr("desliza a la siguiente", "slide to the next")
+            'b' -> tr("estirón", "bend")
+            else -> "vibrato"
+        }
+    }.joinToString(" · ")
 
     sealed interface Tok {
-        data class Note(val midi: Int) : Tok
+        /** [fx] = its ornaments, letters of [FX]. */
+        data class Note(val midi: Int, val fx: String = "") : Tok
         data object Hold : Tok
         data object Rest : Tok
         data object Bar : Tok
@@ -66,7 +79,7 @@ object Otamatone {
             for (t in line.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
                 val m = NOTE.matchEntire(t)
                 when {
-                    m != null -> add(Tok.Note(OPEN.getValue(m.groupValues[1][0]) + m.groupValues[2].toInt()))
+                    m != null -> add(Tok.Note(OPEN.getValue(m.groupValues[1][0]) + m.groupValues[2].toInt(), m.groupValues[3]))
                     t.all { it == '-' } -> repeat(t.length) { add(Tok.Hold) }
                     t.all { it == '.' } -> repeat(t.length) { add(Tok.Rest) }
                     t == "|" -> add(Tok.Bar)
@@ -87,11 +100,11 @@ object Otamatone {
         // When no octave fits but the range is wide enough, change the key by as few semitones as possible.
         val lowest = low - notes.min(); val highest = high - notes.max()
         val shift = if (lowest <= highest) octaves.coerceIn(lowest, highest) else octaves
-        val tokens = parsed.map { if (it is Tok.Note) Tok.Note(it.midi + shift) else it }
+        val tokens = parsed.map { if (it is Tok.Note) it.copy(midi = it.midi + shift) else it }
         val marks = notes.map { it + shift }.distinct().sorted()
         val tab = buildString {
             for (t in tokens) when (t) {
-                is Tok.Note -> append(marks.indexOf(t.midi) + 1).append(' ')
+                is Tok.Note -> append(marks.indexOf(t.midi) + 1).append(t.fx).append(' ')
                 Tok.Hold -> append("- ")
                 Tok.Rest -> append(". ")
                 Tok.Bar -> append("| ")
@@ -131,6 +144,8 @@ object Otamatone {
     fun shareText(title: String, bpm: Int, r: Result, guitar: String, perBeat: Int = 1): String = buildString {
         appendLine("// OtamaTab · ${title.ifBlank { tr("Mi tab", "My tab") }} · $bpm BPM" + if (perBeat > 1) tr(" · $perBeat casillas por pulso", " · $perBeat slots per beat") else "")
         appendLine(tr("// Marcas: ", "// Marks: ") + r.marks.mapIndexed { i, m -> "${i + 1} = ${noteName(m)}" }.joinToString(" · "))
+        val fx = r.tokens.filterIsInstance<Tok.Note>().joinToString("") { it.fx }
+        if (fx.isNotEmpty()) appendLine(tr("// Adornos: ", "// Ornaments: ") + FX.filter { it in fx }.map { "$it ${fxText("$it")}" }.joinToString(" · "))
         appendLine(tr("// Tab para Otamatone:", "// Otamatone tab:"))
         r.tab.trim().lines().forEach { appendLine("// $it") }
         appendLine(tr("// Tab de guitarra (pega este mensaje entero en OtamaTab para abrirla):", "// Guitar tab (paste this whole message into OtamaTab to open it):"))
@@ -155,7 +170,7 @@ object Otamatone {
      */
     fun transpose(text: String, n: Int): String = text.lines().joinToString("\n") { line ->
         if (line.trimStart().startsWith("#") || line.trimStart().startsWith("//")) line
-        else line.replace(Regex("(?<=^|\\s)([EADGBe])(\\d{1,2})(?=\\s|$)")) { m ->
+        else line.replace(Regex("(?<=^|\\s)([EADGBe])(\\d{1,2})(?=[$FX]*(?:\\s|$))")) { m ->
             val midi = OPEN.getValue(m.groupValues[1][0]) + m.groupValues[2].toInt() + n
             require(midi >= 40) { tr("No se puede bajar más: la nota más grave ya es Mi2 (cuerda E al aire).", "Can't go lower: the lowest note is already E2 (open E string).") }
             val (s, open) = OPEN.entries.sortedByDescending { it.value }.first { it.value <= midi }

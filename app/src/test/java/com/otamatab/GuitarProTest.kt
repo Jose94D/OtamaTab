@@ -123,6 +123,20 @@ class GuitarProTest {
     }
 
     @Test
+    fun readsOrnaments() {
+        val expected = mapOf(
+            "slides" to "B1/ - B2 - A1/ - A2 - | B1 - B2 - B3 - B4 -",  // slides in from or out to nowhere are left out
+            "hammer" to "B1 - B2 - e0h - e1 - | e4h - e5h - e6 - e10h - e11 -",
+            "bends" to "G3b --- G3b --- | e1b -------",
+            "vibrato" to "B3~ - B3~ - B4~ - B4~ -",  // two on the note, two on the whole beat
+        )
+        for ((name, text) in expected) for (ext in listOf("gp5", "gp")) assertEquals("$name.$ext", text, read("$name.$ext").single().text)
+        val old = read("Effects.gp4").single().text.replace("\n", " ")
+        for (note in listOf("A2h", "A3b", "D0/", "D1/", "B4~", "G2~")) assertTrue("$note: $old", " $note " in old)
+        assertTrue("D4 - G0 -" in old)  // GP4 slides out of the note, not to the next one
+    }
+
+    @Test
     fun barsKeepTheNumbersOfTheFile() =
         assertEquals(listOf(1, 18, 1, 30), read("serenade.gp").map { numbers(it).first() })
 

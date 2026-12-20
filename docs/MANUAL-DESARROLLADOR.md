@@ -169,6 +169,7 @@ La tab de texto es lo que el usuario escribe, lo que produce el importador y lo 
 | Elemento | Ejemplo | Significado |
 |---|---|---|
 | Nota | `e0`, `B3`, `G12` | Cuerda + traste. Cuerdas en afinación estándar: `E` (Mi2, MIDI 40), `A` 45, `D` 50, `G` 55, `B` 59, `e` 64 |
+| Adornos | `G7h`, `G7/`, `G7b~` | Letras de `Otamatone.FX` pegadas a la nota (`Tok.Note.fx`): `h` ligada, `/` desliza a la siguiente, `b` estirón, `~` vibrato. Las versiones hasta la 0.3.1 no las entienden |
 | Mantener | `-` o `---` | Alarga la nota anterior un tiempo por cada guion |
 | Silencio | `.` o `...` | Un tiempo de silencio por cada punto |
 | Compás | `\|` | Separa compases |
@@ -272,6 +273,7 @@ En todos los casos:
 - **Ritmo:** toda la pista usa una sola grilla: la más gruesa, de 2 a 24 casilleros por negra (`GuitarPro.MAX_PER_BEAT`), en la que todas las notas empiezan y terminan exactamente: 2 para corcheas, 3 para tresillos, 4 para semicorcheas, 12 para semicorcheas con tresillos, 5, 10 o 20 para quintillos, 16 para semifusas, 24 para tresillos de fusa… Solo lo que no cabe en ninguna (garrapateas, septillos de fusa) se aproxima a la de menor error. Ese número queda como `perBeat`. En pantalla, el ancho de cada compás depende de sus dos notas más cercanas (`Measure.gap`), no de la grilla.
 - **Compases:** los silenciosos antes de la primera nota y después de la última se quitan; si faltan al comienzo, la tab parte con `barLine` para conservar la numeración del archivo.
 - **Repeticiones:** cada lector junta los signos (`Signs`) y `playOrder` da el orden en que suenan los compases, con las reglas de alphaTab: un signo de cierre sin apertura vuelve al comienzo del grupo, y con finales alternativos cada pasada toca solo los suyos. `unfold` copia los compases en ese orden, con su número y su sección, para todas las pistas. Con más de 5000 compases se ignoran las repeticiones, para que un archivo roto no cuelgue la app.
+- **Adornos:** cada `Hit` lleva los suyos: ligado (hammer/pull), slide hacia la nota siguiente (1 y 2; los que entran o salen sin destino se ignoran), bend y vibrato, de la nota o de todo el golpe. Los de un tramo ligado pasan a la nota que lo empezó. `MeasureView` los dibuja; el sonido todavía no los imita.
 - **Secciones:** los marcadores del archivo pasan a líneas `# Nombre`; sin marcadores, 4 compases por línea.
 - **Tempo:** el del archivo, limitado a 30–300 BPM.
 
@@ -373,9 +375,9 @@ Se prueba el **dominio** (`Otamatone` y `GuitarPro`) con JUnit en la JVM, porque
 
 ### 12.2 Qué cubren
 
-- **`OtamatoneTest` (21):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), compases y renglones de la pantalla, números de compás con saltos y partes repetidas, seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, búsqueda sin acentos (`plain`), ajuste de tono, interruptor recomendado, detección de todas las notas de Low a High con el sonido del sintetizador, y la app en inglés (notas, mensaje compartido que se lee en español, novedades). Las pruebas corren en español sea cual sea el idioma del computador (`user.language` en `build.gradle.kts`).
+- **`OtamatoneTest` (22):** conversión y marcas con centrado por octavas, rango calibrado, línea de tiempo que une las notas mantenidas, rechazo de texto inválido, detector de tono con una onda pura, partes por compases y por secciones (con las secciones largas divididas y la cuenta de compases), compases y renglones de la pantalla, números de compás con saltos y partes repetidas, seguimiento de notas (Tocar yo), silencios y volumen del sintetizador, cuenta de entrada y metrónomo, compartir y volver a leer (con su tempo), transponer, búsqueda sin acentos (`plain`), ajuste de tono, interruptor recomendado, detección de todas las notas de Low a High con el sonido del sintetizador, y la app en inglés (notas, mensaje compartido que se lee en español, novedades). Las pruebas corren en español sea cual sea el idioma del computador (`user.language` en `build.gradle.kts`).
 - **`UpdateTest` (3):** que `newer` compare las versiones como números y no como texto, que `notes` deje solo la primera sección en texto simple, y que después de "Más tarde" la misma versión espere un día pero una más nueva se ofrezca al tiro.
-- **`GuitarProTest` (15):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos y quintillos exactos en una grilla de 15, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, números de compás del archivo, repeticiones y finales alternativos (reglas sueltas y la misma canción en GP5, GP6 y GP7), que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos; con `PartialCapoFret` en todas las cuerdas, que no cambian).
+- **`GuitarProTest` (16):** GP3, GP4 con su marcador de sección, GP5 (primera voz), GP7 con tresillos y quintillos exactos en una grilla de 15, una pista sin figuras raras que queda en grilla de 2, GP6 frente al mismo tema en GP7, lista de instrumentos sin batería, números de compás del archivo, adornos, repeticiones y finales alternativos (reglas sueltas y la misma canción en GP5, GP6 y GP7), que cada pista se pueda convertir, rechazo de archivos que no son Guitar Pro, otra voz y nota grave de los acordes, tempo real, y la cejilla (se rearma un `.gp` con `CapoFret` cambiado y se comprueba que todas las notas suben 2 semitonos; con `PartialCapoFret` en todas las cuerdas, que no cambian).
 
 Los archivos de `app/src/test/resources/gp/` vienen de los datos de prueba de alphaTab; el detalle está en `SOURCES.txt`.
 
@@ -460,12 +462,13 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 - La grilla de ritmo es una por pista y llega a 24 casilleros por negra: solo se aproximan figuras más cortas aún. Una sola figura rara (un quintillo) afina la grilla de toda la pista, lo que alarga el texto de la tab.
 - La cejilla parcial se interpreta según la documentación de Guitar Pro, sin un archivo real que la use para comprobarlo.
 - La canción se genera completa antes de sonar.
+- Los adornos se ven pero no se oyen: Escuchar toca la nota sin estirón, deslizamiento ni vibrato.
 - No se siguen las repeticiones dentro de otras ni los saltos D.C., D.S. y Coda.
 
 **Próximos pasos:**
 
 1. ~~Repeticiones de Guitar Pro y abrir archivos desde otras apps.~~ Listo.
-2. Mostrar los adornos del archivo: ligados, estirones y vibratos.
+2. ~~Mostrar los adornos del archivo: ligados, estirones y vibratos.~~ Listo.
 3. Pegar tablaturas comunes de seis líneas (`e|--0--3--|`).
 4. Abrir archivos MIDI.
 5. Versión fácil (menos marcas) y señales para abrir la boca.

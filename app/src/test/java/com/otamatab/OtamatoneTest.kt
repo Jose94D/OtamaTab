@@ -161,6 +161,15 @@ class OtamatoneTest {
         assertEquals(1, Otamatone.Follow(listOf(60, 62), start = 1).at)
     }
 
+    @Test fun ornamentsSurviveEverything() {
+        val text = "G7b~ - B8/ | e5h e0"
+        assertEquals("e0b~ - e5/ | e7h e2", Otamatone.transpose(text, 2))
+        val r = Otamatone.convert(text)
+        assertEquals(listOf("b~", "/", "h", ""), r.tokens.filterIsInstance<Otamatone.Tok.Note>().map { it.fx })
+        assertEquals(r.tokens, Otamatone.convert(Otamatone.shareText("X", 100, r, text)).tokens)
+        assertEquals("ligada a la siguiente · vibrato", Otamatone.fxText("~h"))
+    }
+
     @Test fun numbersBarsFromTheOneInTheText() {
         fun numbers(text: String) = Otamatone.measures(Otamatone.parse(text), 1).map { it.number }
         for (line in listOf("// compás 55", "// bar 55")) assertEquals(listOf(55, 56), numbers("$line\ne0 | e1"))

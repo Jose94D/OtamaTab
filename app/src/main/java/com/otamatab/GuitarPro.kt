@@ -17,8 +17,12 @@ object GuitarPro {
     /** [voices] = voices with notes, [chords] = some beat has several notes (so lowest/highest matters). */
     class Track(val name: String, val notes: Int, val text: String, val bpm: Int, val perBeat: Int, val voices: Int, val chords: Boolean)
 
-    // A beat of one voice: the notes struck (empty = rest, or only a tie when [tie]).
-    private class Ev(val len: Double, val notes: List<Int>, val tie: Boolean)
+    private class Hit(val midi: Int, val fx: String)
+    // A beat of one voice: the notes struck (empty = rest, or only a tie when [tie], whose ornaments are in [tieFx]).
+    private class Ev(val len: Double, val notes: List<Hit>, val tie: Boolean, val tieFx: String = "")
+
+    private fun fx(legato: Boolean, slide: Boolean, bend: Boolean, vibrato: Boolean) =
+        (if (legato) "h" else "") + (if (slide) "/" else "") + (if (bend) "b" else "") + (if (vibrato) "~" else "")
     // voices[v] = beats of voice v. marker = section name (Intro, Coro…).
     // number = its place in the file, section = the marker it is under; both are set by unfold().
     private class Bar(val len: Double, val voices: List<List<Ev>>, val marker: String? = null, val number: Int = 0, val section: String? = null)
@@ -96,7 +100,7 @@ object GuitarPro {
 
     private val OPEN = listOf('e' to 64, 'B' to 59, 'G' to 55, 'D' to 50, 'A' to 45, 'E' to 40)
 
-    private class One(val len: Double, val midi: Int?, val tie: Boolean)
+    private class One(val len: Double, val midi: Int?, val tie: Boolean, var fx: String)
     private class OneBar(val len: Double, val evs: List<One>, val marker: String?, val number: Int, val section: String?)
 
     private fun toTrack(full: Raw, tempo: Double, voice: Int, lowest: Boolean): Track? {
@@ -108,12 +112,19 @@ object GuitarPro {
             val name = full.name
             val bars = full.bars.map { b ->
                 OneBar(b.len, b.voices.getOrNull(v).orEmpty().map { e ->
-                    One(e.len, if (e.notes.isEmpty()) (if (e.tie) 0 else null) else if (lowest) e.notes.min() else e.notes.max(), e.tie && e.notes.isEmpty())
+                    val hit = if (lowest) e.notes.minByOrNull { it.midi } else e.notes.maxByOrNull { it.midi }
+                    One(e.len, hit?.midi ?: if (e.tie) 0 else null, hit == null && e.tie, hit?.fx ?: e.tieFx)
                 }, b.marker, b.number, b.section)
             }
         }
         val notes = raw.bars.flatMap { it.evs }.filter { it.midi != null && !it.tie }
         if (notes.isEmpty()) return null
+        // A tied stretch is the same note for the player, so its ornaments go to the note that started it.
+        var struck: One? = null
+        for (ev in raw.bars.flatMap { it.evs }) when {
+            !ev.tie -> struck = ev.takeIf { it.midi != null }
+            else -> struck?.let { n -> n.fx = Otamatone.FX.filter { it in n.fx || it in ev.fx } }
+        }
         // Whole-octave shift so every note can be written on a standard-tuned string; convert() re-centres later.
         val low = notes.minOf { it.midi!! }
         val shift = if (low < 40) 12 * ((40 - low + 11) / 12) else 0
@@ -139,7 +150,7 @@ object GuitarPro {
                         else -> {
                             val m = ev.midi + shift
                             val (s, open) = OPEN.first { it.second <= m }
-                            toks += "$s${m - open}"
+                            toks += "$s${m - open}${ev.fx}"
                             if (n > 1) toks += "-".repeat(n - 1)
                         }
                     }
@@ -285,8 +296,14 @@ object GuitarPro {
                         when (r?.kid("AugmentationDot")?.getAttribute("count")) { "1" -> len *= 1.5; "2" -> len *= 1.75 }
                         r?.kid("PrimaryTuplet")?.let { len *= it.getAttribute("den").toDouble() / it.getAttribute("num").toDouble() }
                         val ns = ids(beat.text("Notes")).mapNotNull { notes[it] }
-                        val fresh = ns.filter { it.kid("Tie")?.getAttribute("destination") != "true" }.mapNotNull { pitch(it) }
-                        Ev(len, fresh, fresh.isEmpty() && ns.isNotEmpty())
+                        val shaken = beat.prop("VibratoWTremBar") != null
+                        fun fxOf(n: Element) = fx(
+                            n.prop("HopoOrigin") != null, (n.prop("Slide")?.text("Flags")?.toIntOrNull() ?: 0) and 3 != 0,  // 1, 2 = to the next note
+                            n.prop("Bended") != null, shaken || n.kid("Vibrato") != null,
+                        )
+                        val (tied, struck) = ns.partition { it.kid("Tie")?.getAttribute("destination") == "true" }
+                        val fresh = struck.mapNotNull { n -> pitch(n)?.let { Hit(it, fxOf(n)) } }
+                        Ev(len, fresh, fresh.isEmpty() && ns.isNotEmpty(), tied.joinToString("") { fxOf(it) })
                     } })
             }, order))
         }
@@ -386,15 +403,18 @@ object GuitarPro {
                 else -> { r.skip(16); r.byteStr(21); r.skip(4 + 4 + 28 + 32) }
             }
         }
-        fun beatEffects() {
+        /** True when the whole beat has vibrato. */
+        fun beatEffects(): Boolean {
             if (major == 3) {
                 val f = r.u8(); if (f and 0x20 != 0) r.skip(5); if (f and 0x40 != 0) r.skip(2)
+                return f and 0x03 != 0
             } else {
                 val f1 = r.u8(); val f2 = r.u8()
                 if (f1 and 0x20 != 0) r.skip(1)
                 if (f2 and 0x04 != 0) bend()
                 if (f1 and 0x40 != 0) r.skip(2)
                 if (f2 and 0x02 != 0) r.skip(1)
+                return f1 and 0x03 != 0
             }
         }
         fun mixTable() {
@@ -408,21 +428,22 @@ object GuitarPro {
             if (major >= 4) r.skip(1)
             if (major == 5) { r.skip(1); if (v510) { r.intByteStr(); r.intByteStr() } }
         }
-        fun noteEffects() {
+        fun noteEffects(): String {
             if (major == 3) {
                 val f = r.u8(); if (f and 0x01 != 0) bend(); if (f and 0x10 != 0) r.skip(4)
-                return
+                return fx(f and 0x02 != 0, f and 0x04 != 0, f and 0x01 != 0, false)
             }
             val f1 = r.u8(); val f2 = r.u8()
             if (f1 and 0x01 != 0) bend()
             if (f1 and 0x10 != 0) r.skip(if (major == 5) 5 else 4)  // grace note
             if (f2 and 0x04 != 0) r.skip(1)
-            if (f2 and 0x08 != 0) r.skip(1)
+            val slide = if (f2 and 0x08 != 0) r.i8() else 0  // to the next note: 1 or 2, in GP5 those bits among others
             if (f2 and 0x10 != 0) { val h = r.i8(); if (major == 5) r.skip(when (h) { 2 -> 3; 3 -> 1; else -> 0 }) }
             if (f2 and 0x20 != 0) r.skip(2)
+            return fx(f1 and 0x02 != 0, if (major == 5) slide and 3 != 0 else slide == 1 || slide == 2, f1 and 0x01 != 0, f2 and 0x40 != 0)
         }
-        /** Returns (fret, note type): type 2 = tied, 3 = dead. */
-        fun note(): Pair<Int, Int> {
+        /** Returns (fret, note type, ornaments): type 2 = tied, 3 = dead. */
+        fun note(): Triple<Int, Int, String> {
             val f = r.u8()
             val type = if (f and 0x20 != 0) r.u8() else 1
             if (major < 5 && f and 0x01 != 0) r.skip(2)
@@ -430,8 +451,7 @@ object GuitarPro {
             val fret = if (f and 0x20 != 0) r.i8() else 0
             if (f and 0x80 != 0) r.skip(2)
             if (major == 5) { if (f and 0x01 != 0) r.skip(8); r.skip(1) }
-            if (f and 0x08 != 0) noteEffects()
-            return fret to type
+            return Triple(fret, type, if (f and 0x08 != 0) noteEffects() else "")
         }
         val tupletTimes = mapOf(3 to 2, 5 to 4, 6 to 4, 7 to 4, 9 to 8, 10 to 8, 11 to 8, 12 to 8, 13 to 8)
         fun beat(t: T): Ev {
@@ -442,19 +462,20 @@ object GuitarPro {
             if (f and 0x20 != 0) { val n = r.i32(); len *= (tupletTimes[n] ?: n).toDouble() / n }
             if (f and 0x02 != 0) chord()
             if (f and 0x04 != 0) r.intByteStr()
-            if (f and 0x08 != 0) beatEffects()
+            val shaken = f and 0x08 != 0 && beatEffects()
             if (f and 0x10 != 0) mixTable()
             val strings = r.u8()
-            val fresh = mutableListOf<Int>(); var tied = false
+            val fresh = mutableListOf<Hit>(); var tied = false; var tiedFx = ""
             for (s in 1..7) if (strings and (1 shl (7 - s)) != 0) {
-                val (fret, type) = note()
+                val (fret, type, own) = note()
+                val fx = if (shaken && '~' !in own) "$own~" else own
                 when {
-                    type == 2 -> tied = true
-                    type != 3 && s <= t.tuning.size -> fresh += t.tuning[s - 1] + fret
+                    type == 2 -> { tied = true; tiedFx += fx }
+                    type != 3 && s <= t.tuning.size -> fresh += Hit(t.tuning[s - 1] + fret, fx)
                 }
             }
             if (major == 5) { r.skip(1); if (r.u8() and 0x08 != 0) r.skip(1) }
-            return Ev(len, fresh, fresh.isEmpty() && tied)
+            return Ev(len, fresh, fresh.isEmpty() && tied, tiedFx)
         }
 
         val evs = List(trackCount) { List(measureCount) { List(2) { mutableListOf<Ev>() } } }

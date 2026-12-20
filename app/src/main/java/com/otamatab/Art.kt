@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.style.TextAlign
@@ -182,7 +184,7 @@ fun StemStrip(marks: List<Int>, active: Int, only: List<Int>, modifier: Modifier
  * out of [lanes]. [active] = token of the note being heard. Touching anywhere above or below a note counts as touching it.
  */
 @Composable
-fun MeasureView(m: Otamatone.Measure, mark: IntArray, lane: IntArray, lanes: Int, active: Int, width: Dp, height: Dp, label: String?, onNote: (Int) -> Unit) {
+fun MeasureView(m: Otamatone.Measure, mark: IntArray, lane: IntArray, fx: List<String>, lanes: Int, active: Int, width: Dp, height: Dp, label: String?, onNote: (Int) -> Unit) {
     val slot = (width - 8.dp) / m.slots
     val dot = (slot * m.gap).coerceIn(20.dp, 30.dp)
     val inset = ((slot - dot) / 2).coerceAtLeast(0.dp)
@@ -210,8 +212,41 @@ fun MeasureView(m: Otamatone.Measure, mark: IntArray, lane: IntArray, lanes: Int
         drawLine(Ink, Offset(size.width, 4.dp.toPx()), Offset(size.width, size.height - 4.dp.toPx()), 2.dp.toPx())
     }) {
         for (n in m.notes) if (!n.held) Box(
-            Modifier.offset(x(n.at)).size(maxOf(dot, slot * n.len - 2.dp), height).clickable(null, indication = null, onClickLabel = tr("Empezar aquí", "Start here")) { onNote(n.k) },
+            Modifier.offset(x(n.at)).size(maxOf(dot, slot * n.len - 2.dp), height).clickable(null, indication = null, onClickLabel = tr("Empezar aquí", "Start here")) { onNote(n.k) }
+                .semantics { if (fx[n.k].isNotEmpty()) stateDescription = Otamatone.fxText(fx[n.k]) },
         ) { Box(Modifier.offset(y = y(n.k))) { MarkDot(mark[n.k], dot, filled = true, active = n.k == active) } }
+        // Ornaments, over the notes. Higher notes are further down, so a bend points down.
+        if (m.notes.any { !it.held && fx[it.k].isNotEmpty() }) Canvas(Modifier.matchParentSize()) {
+            val dp = 1.dp.toPx()
+            val r = dot.toPx() / 2
+            val line = Stroke(2 * dp, cap = StrokeCap.Round)
+            m.notes.forEachIndexed { i, n ->
+                if (n.held || fx[n.k].isEmpty()) return@forEachIndexed
+                val c = Offset(x(n.at).toPx() + r, y(n.k).toPx() + r)
+                // The note it leads to; in the next bar, the sign runs to the bar line.
+                val next = m.notes.getOrNull(i + 1)?.let { Offset(x(it.at).toPx() + r, y(it.k).toPx() + r) } ?: Offset(size.width, c.y)
+                if ('/' in fx[n.k]) {
+                    val d = next - c; val len = d.getDistance().coerceAtLeast(1f)
+                    val end = if (i + 1 < m.notes.size) len - r else len
+                    if (end > r) drawLine(markColor(mark[n.k]), c + d * (r / len), c + d * (end / len), 4 * dp, StrokeCap.Round)
+                }
+                if ('h' in fx[n.k]) drawPath(Path().apply {
+                    moveTo(c.x, c.y - r - 1 * dp)
+                    quadraticTo((c.x + next.x) / 2, minOf(c.y, next.y) - r - 9 * dp, next.x, next.y - r - 1 * dp)
+                }, Ink, style = line)
+                if ('~' in fx[n.k]) drawPath(Path().apply {
+                    moveTo(c.x - 8 * dp, c.y - r - 2 * dp)
+                    for (k in 0 until 4) relativeQuadraticTo(2 * dp, (if (k % 2 == 0) -5 else 5) * dp, 4 * dp, 0f)
+                }, Ink, style = line)
+                if ('b' in fx[n.k]) {
+                    val tip = Offset(c.x + r + 2 * dp, c.y + r + 3 * dp)
+                    drawPath(Path().apply {
+                        moveTo(c.x + r * 0.7f, c.y - r * 0.2f); quadraticTo(tip.x, c.y, tip.x, tip.y)
+                        moveTo(tip.x - 3 * dp, tip.y - 4 * dp); lineTo(tip.x, tip.y); lineTo(tip.x + 3 * dp, tip.y - 4 * dp)
+                    }, Ink, style = line)
+                }
+            }
+        }
         if (label != null) Text(label, Modifier.align(Alignment.BottomStart).padding(start = 6.dp, bottom = 1.dp), style = Body.copy(fontSize = 11.sp, lineHeight = 13.sp, color = Muted, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 1)
     }
 }

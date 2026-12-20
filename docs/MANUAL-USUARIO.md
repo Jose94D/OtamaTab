@@ -119,6 +119,7 @@ El cuadro de texto acepta tablaturas escritas así, separadas por espacios:
 | `e3`, `B1`, `G0` | Una nota: la cuerda y el traste. Las cuerdas son `E A D G B e`; la `e` minúscula es la más aguda |
 | `-` | Alarga la nota anterior un tiempo (`---` = tres tiempos) |
 | `.` | Un tiempo de silencio (`...` = tres) |
+| `G7h`, `G7/`, `G7b`, `G7~` | Un adorno, pegado a la nota: ligada a la siguiente, desliza a la siguiente, estirón y vibrato. Se pueden juntar (`G7b~`) |
 | `\|` | Fin de compás |
 | `# Coro` | En una línea sola: empieza una sección llamada "Coro" |
 | `// texto` | En una línea sola: un comentario que la app ignora |
@@ -170,6 +171,11 @@ Después de importar, la tarjeta se pliega. Para ver o cambiar el texto de la ta
 - **Círculo con número:** presiona esa marca.
 - **Altura:** mientras más abajo está el círculo, más aguda es la nota, igual que en el tallo. La línea gris une las notas para seguir el movimiento.
 - **Barra de color después del círculo:** mantén la nota; mientras más larga la barra, más tiempo.
+- **Adornos**, cuando la canción los trae. La tarjeta de arriba, abierta, recuerda qué significa cada uno:
+  - **Curva** hasta la nota siguiente: ligada. Pasa a la otra marca sin cortar el sonido.
+  - **Línea gruesa** hasta la nota siguiente: desliza el dedo por el tallo sin soltarlo.
+  - **Flecha hacia abajo:** estirón. Baja un poco el dedo hacia la cara, para que la nota suba.
+  - **Onda:** vibrato. Mueve el dedo de un lado a otro mientras suena.
 - **Rayita gris:** un silencio. **"silencio · 4 compases"**: varios compases seguidos sin tocar.
 - **Línea vertical:** fin de compás. El número de abajo es el compás, y el que suena se ilumina.
 

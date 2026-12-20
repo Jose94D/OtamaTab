@@ -55,7 +55,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 **Ya funcionan:**
 
 - **Convertir tablaturas** escritas a mano o pegadas: `cuerda + traste` (`e3`, `B1`…), `-` alarga la nota, `.` es silencio y `|` separa compases. Las líneas con `#` marcan secciones y las con `//` son comentarios.
-- **Importar Guitar Pro** 3, 4, 5, 6 (`.gpx`) y 7/8 (`.gp`), también desde otras apps y con sus repeticiones: eliges el instrumento, la voz y si en los acordes se toca la nota aguda o la grave. Se respetan la afinación de cada pista, la cejilla y el tempo real de la canción, y las secciones del archivo pasan a ser partes. El ritmo se respeta, incluidos tresillos y fusas. Las baterías se descartan solas.
+- **Importar Guitar Pro** 3, 4, 5, 6 (`.gpx`) y 7/8 (`.gp`), también desde otras apps y con sus repeticiones y adornos (ligados, deslizamientos, estirones y vibratos): eliges el instrumento, la voz y si en los acordes se toca la nota aguda o la grave. Se respetan la afinación de cada pista, la cejilla y el tempo real de la canción, y las secciones del archivo pasan a ser partes. El ritmo se respeta, incluidos tresillos y fusas. Las baterías se descartan solas.
 - **Calibración:** la app mide con el micrófono qué nota da cada marca de tu tallo, y la tab se arma con esas marcas. Cada posición del interruptor (Low, Mid, High) guarda su propia calibración.
 - **Interruptor recomendado:** para cada canción, la app indica con una ★ si conviene Low, Mid o High. Si la canción no cabe en tu calibración moviéndola por octavas, ajusta el tono los semitonos justos y te lo dice.
 - **Escuchar** con un sonido parecido al Otamatone, con su "boca" que se abre, deslizamiento entre notas y vibrato. La nota que suena se resalta en la tab y en el tallo, y la tab avanza sola. Si tocas una nota, empieza desde ahí.
@@ -123,7 +123,7 @@ app/src/main/java/com/otamatab/
 └── Style.kt                 Colores, fuentes y componentes de la interfaz
 app/src/main/assets/licenses/  Licencias de las fuentes (OFL)
 app/src/test/
-├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (39)
+├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (41)
 └── resources/gp/            Archivos de Guitar Pro de prueba (ver SOURCES.txt)
 docs/
 ├── MANUAL-USUARIO.md        Cómo usar la app paso a paso

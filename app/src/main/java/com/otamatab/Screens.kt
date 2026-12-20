@@ -261,6 +261,7 @@ fun TabScreen(
         job?.cancel()
     }
     val mark = remember(toks, r) { IntArray(toks.size) { k -> (toks[k] as? Otamatone.Tok.Note)?.let { r.marks.indexOf(it.midi) } ?: -1 } }
+    val fx = remember(toks) { toks.map { (it as? Otamatone.Tok.Note)?.fx.orEmpty() } }
     val used = remember(mark) { mark.filter { it >= 0 }.distinct().sorted() }
     val lane = remember(mark) { IntArray(mark.size) { used.indexOf(mark[it]) } }
     val activeMark = sounding?.let { mark[it] } ?: -1
@@ -270,6 +271,7 @@ fun TabScreen(
         at >= noteKs.size -> tr("¡Terminaste! Elige otra parte o activa Bucle", "You finished! Pick another part or turn on Loop")
         else -> (toks[noteKs[at]] as Otamatone.Tok.Note).midi.let { n ->
             tr("Toca la marca ${r.marks.indexOf(n) + 1} (${Otamatone.noteName(n)})", "Play mark ${r.marks.indexOf(n) + 1} (${Otamatone.noteName(n)})") +
+                (if (fx[noteKs[at]].isEmpty()) "" else " · " + Otamatone.fxText(fx[noteKs[at]])) +
                 (heard?.let { tr(" · oigo ${Otamatone.noteName(Otamatone.midiOf(it).roundToInt())}", " · I hear ${Otamatone.noteName(Otamatone.midiOf(it).roundToInt())}") } ?: "")
         }
     }
@@ -303,7 +305,7 @@ fun TabScreen(
                 if (m.notes.isEmpty()) Column(Modifier.height(h), verticalArrangement = Arrangement.Center) {
                     m.section?.let { Text(it, Modifier.padding(start = 10.dp, bottom = 6.dp), style = Body.copy(fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)) }
                     Silence(b.count { it.number > 0 }, Modifier.padding(horizontal = 10.dp))
-                } else MeasureView(m, mark, lane, used.size, if (i == row) sounding ?: -1 else -1, width(m), h, listOfNotNull(m.section, m.number.takeIf { it > 0 }).joinToString(" · ")) { tapNote(it) }
+                } else MeasureView(m, mark, lane, fx, used.size, if (i == row) sounding ?: -1 else -1, width(m), h, listOfNotNull(m.section, m.number.takeIf { it > 0 }).joinToString(" · ")) { tapNote(it) }
             }
         }
     }
@@ -320,7 +322,7 @@ fun TabScreen(
                 Column {
                     b[0].section?.let { Text(it, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp), style = Title.copy(fontSize = 15.sp)) }
                     if (b.all { it.notes.isEmpty() }) Silence(b.count { it.number > 0 }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                    else Row { b.forEach { m -> MeasureView(m, mark, lane, used.size, if (i == row) sounding ?: -1 else -1, w / b.size, h, m.number.takeIf { it > 0 }?.toString()) { tapNote(it) } } }
+                    else Row { b.forEach { m -> MeasureView(m, mark, lane, fx, used.size, if (i == row) sounding ?: -1 else -1, w / b.size, h, m.number.takeIf { it > 0 }?.toString()) { tapNote(it) } } }
                     Box(Modifier.fillMaxWidth().height(1.5.dp).background(Track))
                 }
             }
@@ -442,6 +444,12 @@ fun TabScreen(
                                 Text(tr("medio tono", "semitone"), Modifier.padding(horizontal = 8.dp), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold))
                                 RoundStep("+", tr("Subir medio tono", "Up a semitone")) { shift(1) }
                             }
+                            val signs = r.tokens.mapNotNull { (it as? Otamatone.Tok.Note)?.fx }.distinct().joinToString("")
+                            if (signs.isNotEmpty()) Text(
+                                tr("Adornos: ", "Ornaments: ") + listOf('h' to tr("curva", "curve"), '/' to tr("línea gruesa", "thick line"), 'b' to tr("flecha", "arrow"), '~' to tr("onda", "wave"))
+                                    .filter { it.first in signs }.joinToString(" · ") { (c, sign) -> "$sign = ${Otamatone.fxText("$c")}" },
+                                style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold),
+                            )
                         }
                     }
                 }

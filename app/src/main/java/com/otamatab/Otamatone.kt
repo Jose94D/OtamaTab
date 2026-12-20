@@ -138,6 +138,14 @@ object Otamatone {
         m.groupValues[1].toInt().coerceIn(30, 300) to (m.groupValues[2].toIntOrNull() ?: 1).coerceIn(1, GuitarPro.MAX_PER_BEAT)
     }
 
+    private val FIRST = Regex("""^// (?:compás|bar) (\d{1,5})$""", RegexOption.MULTILINE)
+
+    /** The line that says the tab starts at bar [n] of its song. A comment, so any version of the app can open the tab. */
+    fun firstBarLine(n: Int) = tr("// compás $n", "// bar $n")
+
+    /** Number of the tab's first bar: the one in its [firstBarLine], or 1. */
+    fun firstBar(text: String): Int = FIRST.find(text)?.groupValues?.get(1)?.toInt()?.coerceAtLeast(1) ?: 1
+
     /**
      * Moves every note of a guitar tab [n] semitones, rewriting it as string+fret (on the highest string that can
      * play it). The text is changed, so saving and sharing keep the new key. Comments and "# sections" stay.
@@ -158,9 +166,9 @@ object Otamatone {
     /**
      * Splits a tab into practice parts: by its "# Section" lines when it has them, else every [barsPer] bars.
      * A line break also ends a bar. Bars before the first section form "Inicio". A section longer than [maxBars]
-     * is cut into even pieces ("Coro 1", "Coro 2"…), so 9 bars become 5 + 4, not 8 + 1.
+     * is cut into even pieces ("Coro 1", "Coro 2"…), so 9 bars become 5 + 4, not 8 + 1. [first] is the first bar's number.
      */
-    fun parts(tokens: List<Tok>, barsPer: Int = 4, maxBars: Int = 8): List<Part> {
+    fun parts(tokens: List<Tok>, barsPer: Int = 4, maxBars: Int = 8, first: Int = 1): List<Part> {
         class B(val section: String?, val toks: MutableList<Tok> = mutableListOf())
         val bars = mutableListOf(B(null))
         for (t in tokens) when (t) {
@@ -184,7 +192,7 @@ object Otamatone {
             }
         }
         val full = bars.filter { it.toks.isNotEmpty() }
-        return full.chunked(barsPer).mapIndexed { i, g -> Part(tr("c.", "b.") + " ${i * barsPer + 1}–${i * barsPer + g.size}", join(g)) }
+        return full.chunked(barsPer).mapIndexed { i, g -> Part(tr("c.", "b.") + " ${first + i * barsPer}–${first + i * barsPer + g.size - 1}", join(g)) }
     }
 
     /** Number of bars, whatever the sections. */

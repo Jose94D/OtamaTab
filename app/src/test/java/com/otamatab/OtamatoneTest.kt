@@ -161,6 +161,14 @@ class OtamatoneTest {
         assertEquals(1, Otamatone.Follow(listOf(60, 62), start = 1).at)
     }
 
+    @Test fun numbersBarsFromTheOneInTheText() {
+        for (line in listOf("// compás 55", "// bar 55")) assertEquals(55, Otamatone.firstBar("$line\ne0 | e1"))
+        assertEquals(1, Otamatone.firstBar("// OtamaTab · compás 9 · 100 BPM\ne0"))
+        val toks = Otamatone.parse(Otamatone.firstBarLine(55) + "\n" + List(6) { "e0" }.joinToString(" | "))
+        assertEquals(listOf("55–58", "59–60"), Otamatone.parts(toks, first = 55).map { it.label.substringAfter(' ') })
+        assertEquals(listOf(55, 60), Otamatone.measures(toks, 1, 55).map { it.number }.let { listOf(it.first(), it.last()) })
+    }
+
     @Test fun barsAreLaidOutInRows() {
         val bars = Otamatone.measures(Otamatone.parse("e0 - e1 . | - . . e3\n# Coro\n. . | . . | e0 e1"), 1)
         assertEquals(listOf(1, 2, 3, 4, 5), bars.map { it.number })

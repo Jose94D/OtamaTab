@@ -103,12 +103,15 @@ object GuitarPro {
         }
         // "# Name" lines mark sections; inside one, 4 bars per line.
         val text = buildString {
+            // The silent bars before the first note are left out, but the rest keep the numbers they have in the file.
+            if (used.first() > 0) append(Otamatone.firstBarLine(used.first() + 1))
             var inLine = 0
             cells.forEachIndexed { i, cell ->
                 val marker = if (i == 0) lead else bars[i].marker
                 if (marker != null) { if (isNotEmpty()) append('\n'); append("# ").append(marker.trim().ifEmpty { tr("Sección", "Section") }).append('\n'); inLine = 0 }
                 else if (inLine == 4) { append('\n'); inLine = 0 }
                 else if (inLine > 0) append(" | ")
+                else if (isNotEmpty()) append('\n')
                 append(cell); inLine++
             }
         }

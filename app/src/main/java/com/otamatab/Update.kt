@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -110,7 +111,11 @@ fun UpdateCheck() {
     var found by remember { mutableStateOf<Update.Release?>(null) }
     val prefs = remember { context.getSharedPreferences("otamatab", Context.MODE_PRIVATE) }
     LaunchedEffect(Unit) {
-        val r = withContext(Dispatchers.IO) { runCatching { Update.check(Update.installed(context)) }.getOrNull() } ?: return@LaunchedEffect
+        // The phone may still be connecting when the app opens, so a failed check is tried again for about a minute.
+        val r = listOf(0L, 5L, 15L, 45L).firstNotNullOfOrNull { wait ->
+            delay(wait * 1000)
+            withContext(Dispatchers.IO) { runCatching { Update.check(Update.installed(context)) } }.takeIf { it.isSuccess }
+        }?.getOrNull() ?: return@LaunchedEffect
         if (!Update.waiting(r.version, prefs.getString("laterVersion", null), prefs.getLong("laterAt", 0), System.currentTimeMillis())) found = r
     }
     found?.let { r ->

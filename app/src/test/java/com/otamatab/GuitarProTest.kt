@@ -102,6 +102,10 @@ class GuitarProTest {
     fun plainRhythmsKeepACoarseGrid() = assertEquals(2, read("serenade.gp").first { it.name == "Bass" }.perBeat)
 
     @Test
+    fun barsKeepTheNumbersOfTheFile() =
+        assertEquals(listOf(1, 18, 1, 30), read("serenade.gp").map { Otamatone.firstBar(it.text) })
+
+    @Test
     fun listsInstrumentsAndSkipsDrums() {
         assertEquals(listOf("Lead", "Rhythm", "Bass", "Keyboard"), read("serenade.gp").map { it.name })
         assertEquals(listOf("Electric Bass"), read("001_Funky_Guy.gp5").map { it.name })  // its drum kit is left out

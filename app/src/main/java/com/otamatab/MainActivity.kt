@@ -20,11 +20,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.darkColorScheme
@@ -33,6 +38,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -106,6 +112,10 @@ private class Store(context: Context) {
     var current: String
         get() = p.getString("current", EXAMPLE)!!
         set(v) = p.edit().putString("current", v).apply()
+    /** Name of the tab in the editor ("" while it has none). */
+    var name: String
+        get() = p.getString("name", "")!!
+        set(v) = p.edit().putString("name", v).apply()
     /** Where the Otamatone's pitch switch is. */
     var setting: Setting
         get() = Setting.entries.find { it.name == p.getString("setting", null) } ?: Setting.Mid
@@ -188,7 +198,8 @@ private fun App() {
     val store = remember { Store(context) }
     var screen by rememberSaveable { mutableStateOf(Screen.Tab) }
     var text by remember { mutableStateOf(store.current) }
-    var name by rememberSaveable { mutableStateOf("") }
+    var name by remember { mutableStateOf(store.name) }
+    fun rename(n: String) { name = n; store.name = n }
     var setting by remember { mutableStateOf(store.setting) }
     var ranges by remember { mutableStateOf(store.ranges) }
     val low = ranges.getValue(setting).first
@@ -199,6 +210,10 @@ private fun App() {
     fun setTempo(t: Pair<Int, Int>) { tempo = t; store.tempo = t }
     val result = remember(text, low, high) { runCatching { Otamatone.convert(text, low, high) } }
     val best = remember(text, ranges) { runCatching { Otamatone.bestSetting(text, ranges) }.getOrNull() }
+
+    var replacing by remember { mutableStateOf<(() -> Unit)?>(null) }  // opens another tab, once the user says what to do with this one
+    fun replace(action: () -> Unit) { if (text.isBlank() || text == EXAMPLE || text in saved.values) action() else replacing = action }
+    fun save(n: String) { store.saveTab(n, text, tempo); saved = store.tabs(); rename(n) }
 
     BackHandler(screen != Screen.Tab) { screen = Screen.Tab }
     Column(Modifier.fillMaxSize().dots().imePadding()) {
@@ -211,17 +226,19 @@ private fun App() {
                         if (shared != null && shared != Otamatone.sharedTempo(text)) setTempo(shared)
                         text = it; store.current = it
                     }, result, low, high, name, setting, best, ::pickSetting,
-                    onSave = { n -> store.saveTab(n, text, tempo); saved = store.tabs(); name = n },
+                    onSave = ::save,
                     onRange = { screen = Screen.Calibrar },
-                    onImport = { t, n -> text = t; store.current = t; name = n },
+                    onImport = { t, n -> text = t; store.current = t; rename(n) },
+                    onReplace = ::replace,
                     tempo = tempo, onTempo = ::setTempo,
                 )
                 Screen.Mis -> MisTabsScreen(
                     saved, low, high, tempoOf = store::tempoOf, dateOf = store::dateOf,
-                    onOpen = { n, t -> text = t; store.current = t; name = n; setTempo(store.tempoOf(n)); screen = Screen.Tab },
-                    onNew = { text = ""; store.current = ""; name = ""; setTempo(100 to 1); screen = Screen.Tab },
+                    // Read again: the user may have just saved over the tab being opened.
+                    onOpen = { n, t -> replace { text = saved[n] ?: t; store.current = text; rename(n); setTempo(store.tempoOf(n)); screen = Screen.Tab } },
+                    onNew = { replace { text = ""; store.current = ""; rename(""); setTempo(100 to 1); screen = Screen.Tab } },
                     onDelete = { store.deleteTab(it); saved = store.tabs() },
-                    onRename = { old, new -> store.renameTab(old, new); saved = store.tabs(); if (name == old) name = new },
+                    onRename = { old, new -> store.renameTab(old, new); saved = store.tabs(); if (name == old) rename(new) },
                     onBackup = store::backup,
                     onRestore = { json -> store.restore(json).also { saved = store.tabs() } },
                 )
@@ -234,6 +251,27 @@ private fun App() {
             }
         }
         Menu(screen) { screen = it }
+    }
+    replacing?.let { go ->
+        var n by remember { mutableStateOf(name) }
+        AlertDialog(
+            onDismissRequest = { replacing = null },
+            title = { Text(tr("¿Guardar la tab actual?", "Save the current tab?")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(tr("Tiene cambios sin guardar. Si sigues sin guardarla, se pierden.", "It has unsaved changes. If you go on without saving, they are lost."))
+                    OutlinedTextField(
+                        n, { n = it }, label = { Text(tr("Nombre", "Name")) }, singleLine = true,
+                        supportingText = if (n.trim() in saved) { { Text(tr("Reemplaza la tab guardada con ese nombre.", "Replaces the saved tab with that name.")) } } else null,
+                    )
+                }
+            },
+            confirmButton = { TextButton(enabled = n.isNotBlank(), onClick = { replacing = null; save(n.trim()); go() }) { Text(tr("Guardar", "Save")) } },
+            dismissButton = {
+                TextButton(onClick = { replacing = null }) { Text(tr("Cancelar", "Cancel")) }
+                TextButton(onClick = { replacing = null; go() }) { Text(tr("No guardar", "Don't save")) }
+            },
+        )
     }
     UpdateCheck()
 }

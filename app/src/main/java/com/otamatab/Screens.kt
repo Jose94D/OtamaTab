@@ -125,6 +125,7 @@ fun TabScreen(
     low: Int, high: Int, name: String, setting: Setting, best: Setting?, onSetting: (Setting) -> Unit,
     onSave: (String) -> Unit, onRange: () -> Unit,
     onImport: (text: String, name: String) -> Unit,
+    onReplace: (() -> Unit) -> Unit,  // runs the action, asking first when the open tab is not saved
     tempo: Pair<Int, Int>, onTempo: (Pair<Int, Int>) -> Unit,  // (BPM, tab slots per beat: 1 typed, 2 or 4 Guitar Pro)
 ) {
     val (bpm, perBeat) = tempo
@@ -159,7 +160,7 @@ fun TabScreen(
         runCatching { withContext(Dispatchers.IO) { GuitarPro.read(bytes, voice, lowest) } }.onSuccess { choices = it }
     }
 
-    fun pick(t: GuitarPro.Track, many: Boolean) {
+    fun pick(t: GuitarPro.Track, many: Boolean) = onReplace {
         onImport(t.text, if (many) "$song · ${t.name}" else song)
         onTempo(t.bpm to t.perBeat)
         editing = false
@@ -195,7 +196,8 @@ fun TabScreen(
     val r = result.getOrNull() ?: Otamatone.Result(emptyList(), "", emptyList(), true)
     val ready = result.isSuccess
     LaunchedEffect(ready) { if (!ready) unfolded = true }
-    val parts = remember(r) { Otamatone.parts(r.tokens) }
+    val first = remember(text) { Otamatone.firstBar(text) }
+    val parts = remember(r, first) { Otamatone.parts(r.tokens, first = first) }
     var part by remember(parts.size) { mutableIntStateOf(-1) }  // -1 = whole song; kept when transposing
     val toks = if (part in parts.indices) parts[part].tokens else r.tokens
     val soundAt = remember(toks) {  // beat slot -> index of the note sounding then, or -1
@@ -256,7 +258,7 @@ fun TabScreen(
     val used = remember(mark) { mark.filter { it >= 0 }.distinct().sorted() }
     val lane = remember(mark) { IntArray(mark.size) { used.indexOf(mark[it]) } }
     val activeMark = sounding?.let { mark[it] } ?: -1
-    val bars = remember(toks, perBeat) { Otamatone.measures(toks, perBeat, 1 + parts.take(part.coerceAtLeast(0)).sumOf { Otamatone.bars(it.tokens) }) }
+    val bars = remember(toks, perBeat, first) { Otamatone.measures(toks, perBeat, first + parts.take(part.coerceAtLeast(0)).sumOf { Otamatone.bars(it.tokens) }) }
     val hint = when {
         !following -> tr("La tab espera a que toques cada nota", "The tab waits for you to play each note")
         at >= noteKs.size -> tr("¡Terminaste! Elige otra parte o activa Bucle", "You finished! Pick another part or turn on Loop")

@@ -1,7 +1,7 @@
 # Manual de usuario
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.3.0 · Android 8.0 o superior
+Versión del documento: diciembre de 2026 · app 0.3.1 · Android 8.0 o superior
 
 Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
 
@@ -122,6 +122,7 @@ El cuadro de texto acepta tablaturas escritas así, separadas por espacios:
 | `\|` | Fin de compás |
 | `# Coro` | En una línea sola: empieza una sección llamada "Coro" |
 | `// texto` | En una línea sola: un comentario que la app ignora |
+| `// compás 18` | En una línea sola: la tab empieza en el compás 18 de la canción |
 
 Ejemplo:
 
@@ -145,6 +146,10 @@ OtamaTab abre archivos de Guitar Pro 3, 4, 5, 6 y 7/8 (`.gp3`, `.gp4`, `.gp5`, `
    - **En acordes, toca la nota… Aguda / Grave:** el Otamatone toca una nota a la vez, así que de cada acorde se queda con una. La aguda suele ser la melodía.
 
 La app toma el tempo real de la canción, la afinación, la cejilla y las secciones del archivo (Intro, Coro…), que pasan a ser partes para practicar.
+
+Si el instrumento entra más tarde, la app se salta los compases en silencio del comienzo, pero conserva los números del archivo: si entra en el compás 18, la tab empieza en el 18.
+
+Si la tab que tenías abierta no está guardada, antes de reemplazarla la app pregunta si quieres guardarla. Lo mismo pasa al abrir otra desde **Mis tabs** o al crear una nueva.
 
 Después de importar, la tarjeta se pliega. Para ver o cambiar el texto de la tab, ábrela y toca **Editar**.
 

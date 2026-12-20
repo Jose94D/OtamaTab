@@ -81,7 +81,7 @@ class GuitarProTest {
     @Test
     fun readsGp4WithItsSectionMarker() {
         val text = read("Measure_Header.gp4").single().text
-        assertEquals("A2 - A4 - D1 - D2 -\n# Marker\nA4 - .. ..", text)
+        assertEquals("A2 - A4 - D1 - D2 -\n// compás 1\nA2 - A4 - D1 - D2 -\n# Marker\nA4 - .. ..", text)
         assertEquals(listOf("Inicio", "Marker"), Otamatone.parts(Otamatone.parse(text)).map { it.label })
     }
 
@@ -101,9 +101,30 @@ class GuitarProTest {
     @Test
     fun plainRhythmsKeepACoarseGrid() = assertEquals(2, read("serenade.gp").first { it.name == "Bass" }.perBeat)
 
+    private fun numbers(t: GuitarPro.Track) = Otamatone.measures(Otamatone.parse(t.text), t.perBeat).map { it.number }.filter { it > 0 }
+
+    @Test
+    fun followsRepeatsAndAlternateEndings() {
+        // "[" opens, "xN" closes after N times, "eN" = only on pass N.
+        fun order(vararg bars: String) = GuitarPro.playOrder(bars.map { b ->
+            GuitarPro.Signs('[' in b, Regex("x(\\d)").find(b)?.groupValues?.get(1)?.toInt() ?: 1, Regex("e(\\d)").findAll(b).sumOf { 1 shl (it.groupValues[1].toInt() - 1) })
+        }).map { it + 1 }
+        assertEquals(listOf(1, 2, 3, 2, 3, 4), order("", "[", "x2", ""))
+        assertEquals(listOf(1, 2, 1, 2, 3), order("", "x2", ""))  // no start sign: from the beginning
+        assertEquals(listOf(1, 1, 1, 2), order("[x3", ""))
+        assertEquals(listOf(1, 2, 1, 3, 4), order("[", "e1 x2", "e2", ""))
+        assertEquals(listOf(1, 2, 1, 2, 1, 3, 4), order("[", "e1 e2 x3", "e3", ""))
+        assertEquals(listOf(1, 1, 2, 3, 2, 3), order("[x2", "[", "x2"))
+        assertEquals(listOf(1, 2), order("[", ""))  // never closed
+        assertEquals(listOf(1, 1, 2, 1, 1, 2), order("[x2", "x2"))  // the second sign repeats the first one too
+        // The same song in three formats; the order is the one alphaTab's own tests expect.
+        for (f in listOf("endings.gp5", "endings.gpx", "endings.gp")) assertEquals(f, listOf(1, 2, 1, 3, 4, 1, 2, 1, 5), numbers(read(f).single()))
+        assertEquals(4000, GuitarPro.playOrder(List(4000) { GuitarPro.Signs(true, 100, 0) }).size)
+    }
+
     @Test
     fun barsKeepTheNumbersOfTheFile() =
-        assertEquals(listOf(1, 18, 1, 30), read("serenade.gp").map { Otamatone.firstBar(it.text) })
+        assertEquals(listOf(1, 18, 1, 30), read("serenade.gp").map { numbers(it).first() })
 
     @Test
     fun listsInstrumentsAndSkipsDrums() {

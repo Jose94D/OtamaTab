@@ -122,7 +122,7 @@ El cuadro de texto acepta tablaturas escritas así, separadas por espacios:
 | `\|` | Fin de compás |
 | `# Coro` | En una línea sola: empieza una sección llamada "Coro" |
 | `// texto` | En una línea sola: un comentario que la app ignora |
-| `// compás 18` | En una línea sola: la tab empieza en el compás 18 de la canción |
+| `// compás 18` | En una línea sola: lo que sigue es el compás 18 de la canción. Sirve cuando la tab empieza más tarde o vuelve atrás |
 
 Ejemplo:
 
@@ -146,6 +146,10 @@ OtamaTab abre archivos de Guitar Pro 3, 4, 5, 6 y 7/8 (`.gp3`, `.gp4`, `.gp5`, `
    - **En acordes, toca la nota… Aguda / Grave:** el Otamatone toca una nota a la vez, así que de cada acorde se queda con una. La aguda suele ser la melodía.
 
 La app toma el tempo real de la canción, la afinación, la cejilla y las secciones del archivo (Intro, Coro…), que pasan a ser partes para practicar.
+
+**Desde otra app.** También puedes tocar el archivo en WhatsApp, el correo o Descargas y elegir OtamaTab, o usar **Compartir → OtamaTab**. Un `.gpx` puede ser también una ruta de GPS: en ese caso la app avisa que no es de Guitar Pro.
+
+**Repeticiones.** Los compases entre signos de repetición se tocan las veces que dice el archivo, y cada final alternativo suena solo en su vuelta. Los compases repetidos conservan su número, así que la tab puede ir del 8 de vuelta al 1. En las partes, un trozo repetido aparece una sola vez. Los saltos *D.C.*, *D.S.* y *Coda* todavía no se siguen.
 
 Si el instrumento entra más tarde, la app se salta los compases en silencio del comienzo, pero conserva los números del archivo: si entra en el compás 18, la tab empieza en el 18.
 

@@ -1,6 +1,7 @@
 package com.otamatab
 
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -125,6 +126,7 @@ fun TabScreen(
     low: Int, high: Int, name: String, setting: Setting, best: Setting?, onSetting: (Setting) -> Unit,
     onSave: (String) -> Unit, onRange: () -> Unit,
     onImport: (text: String, name: String) -> Unit,
+    incoming: Uri?, onIncoming: () -> Unit,  // a file another app sent; call onIncoming once it is taken
     onReplace: (() -> Unit) -> Unit,  // runs the action, asking first when the open tab is not saved
     tempo: Pair<Int, Int>, onTempo: (Pair<Int, Int>) -> Unit,  // (BPM, tab slots per beat: 1 typed, 2 or 4 Guitar Pro)
 ) {
@@ -176,14 +178,17 @@ fun TabScreen(
                 .onFailure { problem = tr("No pude guardar el archivo.", "I couldn't save the file.") }
         }
     }
-    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    fun load(uri: Uri) {
         scope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
                     song = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                         ?.use { c -> if (c.moveToFirst()) c.getString(0) else null }?.substringBeforeLast('.') ?: tr("Canción", "Song")
-                    val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                    val bytes = context.contentResolver.openInputStream(uri)!!.use {
+                        // Other apps can send anything, like a video; no Guitar Pro file comes close to this size.
+                        require(it.available() < 20_000_000) { tr("No es un archivo de Guitar Pro (3 a 8).", "This is not a Guitar Pro file (3 to 8).") }
+                        it.readBytes()
+                    }
                     voice = 0; lowest = false
                     GuitarPro.read(bytes).also { file = bytes }
                 }
@@ -191,13 +196,14 @@ fun TabScreen(
              .onFailure { problem = (it as? IllegalArgumentException)?.message ?: tr("No pude abrir ese archivo.", "I couldn't open that file.") }
         }
     }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { load(it) } }
+    LaunchedEffect(incoming) { incoming?.let { practice = false; load(it); onIncoming() } }
 
     // While the text has errors the screen keeps its shape, so the field keeps the focus.
     val r = result.getOrNull() ?: Otamatone.Result(emptyList(), "", emptyList(), true)
     val ready = result.isSuccess
     LaunchedEffect(ready) { if (!ready) unfolded = true }
-    val first = remember(text) { Otamatone.firstBar(text) }
-    val parts = remember(r, first) { Otamatone.parts(r.tokens, first = first) }
+    val parts = remember(r) { Otamatone.parts(r.tokens) }
     var part by remember(parts.size) { mutableIntStateOf(-1) }  // -1 = whole song; kept when transposing
     val toks = if (part in parts.indices) parts[part].tokens else r.tokens
     val soundAt = remember(toks) {  // beat slot -> index of the note sounding then, or -1
@@ -258,7 +264,7 @@ fun TabScreen(
     val used = remember(mark) { mark.filter { it >= 0 }.distinct().sorted() }
     val lane = remember(mark) { IntArray(mark.size) { used.indexOf(mark[it]) } }
     val activeMark = sounding?.let { mark[it] } ?: -1
-    val bars = remember(toks, perBeat, first) { Otamatone.measures(toks, perBeat, first + parts.take(part.coerceAtLeast(0)).sumOf { Otamatone.bars(it.tokens) }) }
+    val bars = remember(toks, perBeat) { Otamatone.measures(toks, perBeat) }
     val hint = when {
         !following -> tr("La tab espera a que toques cada nota", "The tab waits for you to play each note")
         at >= noteKs.size -> tr("¡Terminaste! Elige otra parte o activa Bucle", "You finished! Pick another part or turn on Loop")

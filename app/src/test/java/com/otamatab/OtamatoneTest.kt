@@ -79,7 +79,7 @@ class OtamatoneTest {
         assertEquals(2, parts.size)
         assertEquals(4, parts[0].tokens.count { it is Otamatone.Tok.Note })
         assertEquals(3, parts[0].tokens.count { it == Otamatone.Tok.Bar })
-        assertEquals(listOf(Otamatone.Tok.Note(59 + 3), Otamatone.Tok.Bar, Otamatone.Tok.Note(59 + 1)), parts[1].tokens)
+        assertEquals(listOf(Otamatone.Tok.At(5), Otamatone.Tok.Note(59 + 3), Otamatone.Tok.Bar, Otamatone.Tok.Note(59 + 1)), parts[1].tokens)
         assertEquals("c. 5–6", parts[1].label)
     }
 
@@ -162,11 +162,16 @@ class OtamatoneTest {
     }
 
     @Test fun numbersBarsFromTheOneInTheText() {
-        for (line in listOf("// compás 55", "// bar 55")) assertEquals(55, Otamatone.firstBar("$line\ne0 | e1"))
-        assertEquals(1, Otamatone.firstBar("// OtamaTab · compás 9 · 100 BPM\ne0"))
-        val toks = Otamatone.parse(Otamatone.firstBarLine(55) + "\n" + List(6) { "e0" }.joinToString(" | "))
-        assertEquals(listOf("55–58", "59–60"), Otamatone.parts(toks, first = 55).map { it.label.substringAfter(' ') })
-        assertEquals(listOf(55, 60), Otamatone.measures(toks, 1, 55).map { it.number }.let { listOf(it.first(), it.last()) })
+        fun numbers(text: String) = Otamatone.measures(Otamatone.parse(text), 1).map { it.number }
+        for (line in listOf("// compás 55", "// bar 55")) assertEquals(listOf(55, 56), numbers("$line\ne0 | e1"))
+        assertEquals(listOf(1), numbers("// OtamaTab · compás 9 · 100 BPM\ne0"))
+        // Bars 3 to 8, then back to 3: the repeated part is listed once, and each part keeps its numbers.
+        val six = "e0 | e1 | e3 | B1 | B3 | e0"
+        val toks = Otamatone.parse("// compás 3\n$six\n// compás 3\n$six | e5")
+        val parts = Otamatone.parts(toks)
+        assertEquals(listOf("3–6", "7–8", "7–9"), parts.map { it.label.substringAfter(' ') })
+        assertEquals(listOf(7, 8), Otamatone.measures(parts[1].tokens, 1).map { it.number })
+        assertEquals(13, Otamatone.bars(toks))
     }
 
     @Test fun barsAreLaidOutInRows() {

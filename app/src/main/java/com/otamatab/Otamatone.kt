@@ -40,6 +40,8 @@ object Otamatone {
         data object Newline : Tok
         /** "# Coro" line: a named section, used as a practice part. */
         data class Section(val name: String) : Tok
+        /** "// compás 18" line: the next bar is number [bar] of the song (the tab starts later, or a repeat goes back). */
+        data class At(val bar: Int) : Tok
     }
 
     /**
@@ -56,7 +58,10 @@ object Otamatone {
 
     fun parse(text: String): List<Tok> = buildList {
         for (line in text.lines()) {
-            if (line.trimStart().startsWith("//")) continue  // comment, e.g. the header of a shared tab
+            if (line.trimStart().startsWith("//")) {  // comment, e.g. the header of a shared tab
+                AT.matchEntire(line.trim())?.let { add(Tok.At(it.groupValues[1].toInt().coerceAtLeast(1))) }
+                continue
+            }
             if (line.trimStart().startsWith("#")) { add(Tok.Section(line.trim().removePrefix("#").trim())); continue }
             for (t in line.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
                 val m = NOTE.matchEntire(t)
@@ -92,6 +97,7 @@ object Otamatone {
                 Tok.Bar -> append("| ")
                 Tok.Newline -> { while (isNotEmpty() && last() == ' ') setLength(length - 1); append('\n') }
                 is Tok.Section -> append("# ").append(t.name).append('\n')
+                is Tok.At -> {}
             }
         }.trim()
         return Result(marks, tab, tokens, marks.first() >= low && marks.last() <= high, shift - octaves)
@@ -138,13 +144,10 @@ object Otamatone {
         m.groupValues[1].toInt().coerceIn(30, 300) to (m.groupValues[2].toIntOrNull() ?: 1).coerceIn(1, GuitarPro.MAX_PER_BEAT)
     }
 
-    private val FIRST = Regex("""^// (?:compás|bar) (\d{1,5})$""", RegexOption.MULTILINE)
+    private val AT = Regex("""// (?:compás|bar) (\d{1,5})""")
 
-    /** The line that says the tab starts at bar [n] of its song. A comment, so any version of the app can open the tab. */
-    fun firstBarLine(n: Int) = tr("// compás $n", "// bar $n")
-
-    /** Number of the tab's first bar: the one in its [firstBarLine], or 1. */
-    fun firstBar(text: String): Int = FIRST.find(text)?.groupValues?.get(1)?.toInt()?.coerceAtLeast(1) ?: 1
+    /** The line that gives the next bar its number in the song ([Tok.At]). A comment, so any version of the app can open the tab. */
+    fun barLine(n: Int) = tr("// compás $n", "// bar $n")
 
     /**
      * Moves every note of a guitar tab [n] semitones, rewriting it as string+fret (on the highest string that can
@@ -166,17 +169,23 @@ object Otamatone {
     /**
      * Splits a tab into practice parts: by its "# Section" lines when it has them, else every [barsPer] bars.
      * A line break also ends a bar. Bars before the first section form "Inicio". A section longer than [maxBars]
-     * is cut into even pieces ("Coro 1", "Coro 2"…), so 9 bars become 5 + 4, not 8 + 1. [first] is the first bar's number.
+     * is cut into even pieces ("Coro 1", "Coro 2"…), so 9 bars become 5 + 4, not 8 + 1. A repeated part is listed once.
      */
-    fun parts(tokens: List<Tok>, barsPer: Int = 4, maxBars: Int = 8, first: Int = 1): List<Part> {
-        class B(val section: String?, val toks: MutableList<Tok> = mutableListOf())
+    fun parts(tokens: List<Tok>, barsPer: Int = 4, maxBars: Int = 8): List<Part> {
+        class B(val section: String?, val toks: MutableList<Tok> = mutableListOf(), var number: Int = 0)
         val bars = mutableListOf(B(null))
+        var next = 1
         for (t in tokens) when (t) {
             Tok.Bar, Tok.Newline -> if (bars.last().toks.isNotEmpty()) bars += B(null)
             is Tok.Section -> if (bars.last().toks.isEmpty()) bars[bars.lastIndex] = B(t.name) else bars += B(t.name)
-            else -> bars.last().toks += t
+            is Tok.At -> { if (bars.last().toks.isNotEmpty()) bars += B(null); next = t.bar }
+            else -> bars.last().let { if (it.toks.isEmpty()) it.number = next++; it.toks += t }
         }
-        fun join(group: List<B>) = group.flatMapIndexed { i, b -> if (i == 0) b.toks else listOf(Tok.Bar) + b.toks }
+        fun join(group: List<B>) = group.flatMapIndexed { i, b ->
+            val at = if (b.number == (if (i == 0) 0 else group[i - 1].number) + 1) emptyList() else listOf(Tok.At(b.number))
+            (if (i == 0) emptyList() else listOf(Tok.Bar)) + at + b.toks
+        }
+        fun List<Part>.once() = distinctBy { it.label to it.tokens }
         if (bars.any { it.section != null }) {
             val groups = mutableListOf<Pair<String, MutableList<B>>>()
             for (b in bars) if (b.section != null || groups.isEmpty()) groups += (b.section ?: tr("Inicio", "Start")) to mutableListOf(b) else groups.last().second += b
@@ -189,14 +198,16 @@ object Otamatone {
                     1 -> listOf(Part(label, join(full)))
                     else -> full.chunked((full.size + pieces - 1) / pieces).mapIndexed { i, c -> Part("$label ${i + 1}", join(c)) }
                 }
-            }
+            }.once()
         }
         val full = bars.filter { it.toks.isNotEmpty() }
-        return full.chunked(barsPer).mapIndexed { i, g -> Part(tr("c.", "b.") + " ${first + i * barsPer}–${first + i * barsPer + g.size - 1}", join(g)) }
+        val runs = mutableListOf<MutableList<B>>()  // a jump back starts a new group, so every label is a real range
+        for (b in full) runs.lastOrNull()?.takeIf { it.size < barsPer && it.last().number + 1 == b.number }?.add(b) ?: runs.add(mutableListOf(b))
+        return runs.map { g -> Part(tr("c.", "b.") + " ${g.first().number}" + (if (g.size > 1) "–${g.last().number}" else ""), join(g)) }.once()
     }
 
     /** Number of bars, whatever the sections. */
-    fun bars(tokens: List<Tok>) = parts(tokens.filter { it !is Tok.Section }, 1).size
+    fun bars(tokens: List<Tok>) = measures(tokens, 1).count { it.number > 0 }
 
     /** A note inside a bar: its token [k], the slot where it starts and how many it lasts. [held] = it started in the bar before. */
     data class NoteAt(val k: Int, val at: Int, val len: Int, val held: Boolean = false)
@@ -207,13 +218,13 @@ object Otamatone {
         val gap = (notes.filter { !it.held }.map { it.at } + slots).zipWithNext { a, b -> b - a }.minOrNull()?.coerceAtLeast(1) ?: slots
     }
 
-    /** The bars of [tokens], numbered from [first]. A bar longer than 8 beats (a tab typed without "|") is cut every 8 beats. */
-    fun measures(tokens: List<Tok>, perBeat: Int, first: Int = 1): List<Measure> {
+    /** The bars of [tokens], numbered from 1 or as their [Tok.At] say. A bar longer than 8 beats (a tab typed without "|") is cut every 8 beats. */
+    fun measures(tokens: List<Tok>, perBeat: Int): List<Measure> {
         val out = mutableListOf<Measure>()
         var section: String? = null
         var notes = mutableListOf<NoteAt>()
         var slots = 0
-        var number = first
+        var number = 1
         var goesOn = false
         var last = -1  // the note sounding, or -1
         fun close() {
@@ -226,6 +237,7 @@ object Otamatone {
             when (t) {
                 Tok.Bar, Tok.Newline -> end()
                 is Tok.Section -> { end(); section = t.name }
+                is Tok.At -> { end(); number = t.bar }
                 else -> {
                     if (slots == 8 * perBeat) close()
                     if (t is Tok.Note) { last = k; notes += NoteAt(k, slots, 1) }

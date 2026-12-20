@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.UiModeManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.AudioAttributes
@@ -11,6 +12,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -39,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.IntentCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -54,6 +57,21 @@ private const val EXAMPLE = "e0 e0 e1 e3 | e3 e1 e0 B3 | B1 B1 B3 e0 | e0 - B3 B
 private const val RATE = 44100
 
 class MainActivity : ComponentActivity() {
+    private var incoming by mutableStateOf<Uri?>(null)  // file opened or shared from another app, until the Tab screen takes it
+
+    /** The file of an "open with" or "share"; null for anything else, like coming back from the recent apps. */
+    private fun fileIn(i: Intent): Uri? = when {
+        i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        i.action == Intent.ACTION_VIEW -> i.data
+        i.action == Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java)
+        else -> null
+    }?.takeIf { it.scheme == "content" }  // a file:// address could point at the app's own data
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        fileIn(intent)?.let { incoming = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Navy header and menu sit under the system bars, so their icons must be light.
         enableEdgeToEdge(
@@ -61,6 +79,7 @@ class MainActivity : ComponentActivity() {
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) incoming = fileIn(intent)
         dark = when (Theme.saved(this)) {
             Theme.System -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
             Theme.Light -> false
@@ -81,7 +100,7 @@ class MainActivity : ComponentActivity() {
                 ),
             ) {
                 var intro by rememberSaveable { mutableStateOf(true) }
-                if (intro) Intro { intro = false } else App()
+                if (intro) Intro { intro = false } else App(incoming) { incoming = null }
             }
         }
     }
@@ -193,7 +212,7 @@ private class Store(context: Context) {
 }
 
 @Composable
-private fun App() {
+private fun App(incoming: Uri?, onIncoming: () -> Unit) {
     val context = LocalContext.current
     val store = remember { Store(context) }
     var screen by rememberSaveable { mutableStateOf(Screen.Tab) }
@@ -215,6 +234,7 @@ private fun App() {
     fun replace(action: () -> Unit) { if (text.isBlank() || text == EXAMPLE || text in saved.values) action() else replacing = action }
     fun save(n: String) { store.saveTab(n, text, tempo); saved = store.tabs(); rename(n) }
 
+    LaunchedEffect(incoming) { if (incoming != null) screen = Screen.Tab }
     BackHandler(screen != Screen.Tab) { screen = Screen.Tab }
     Column(Modifier.fillMaxSize().dots().imePadding()) {
         Box(Modifier.weight(1f)) {
@@ -229,7 +249,7 @@ private fun App() {
                     onSave = ::save,
                     onRange = { screen = Screen.Calibrar },
                     onImport = { t, n -> text = t; store.current = t; rename(n) },
-                    onReplace = ::replace,
+                    incoming = incoming, onIncoming = onIncoming, onReplace = ::replace,
                     tempo = tempo, onTempo = ::setTempo,
                 )
                 Screen.Mis -> MisTabsScreen(

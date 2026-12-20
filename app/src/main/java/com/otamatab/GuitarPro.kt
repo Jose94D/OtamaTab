@@ -20,7 +20,8 @@ object GuitarPro {
     // A beat of one voice: the notes struck (empty = rest, or only a tie when [tie]).
     private class Ev(val len: Double, val notes: List<Int>, val tie: Boolean)
     // voices[v] = beats of voice v. marker = section name (Intro, Coro…).
-    private class Bar(val len: Double, val voices: List<List<Ev>>, val marker: String? = null)
+    // number = its place in the file, section = the marker it is under; both are set by unfold().
+    private class Bar(val len: Double, val voices: List<List<Ev>>, val marker: String? = null, val number: Int = 0, val section: String? = null)
     private class Raw(val name: String, val drums: Boolean, val bars: List<Bar>)
 
     /**
@@ -42,6 +43,53 @@ object GuitarPro {
         return tracks
     }
 
+    /** Repeat signs of a bar: [start] opens a repeat, [times] > 1 closes it (how often it is played), [endings] = passes that play it (bit 0 = first, 0 = all). */
+    class Signs(val start: Boolean, val times: Int, val endings: Int)
+
+    private const val MAX_BARS = 5000
+
+    /**
+     * The bars in the order they are heard, following repeats and alternate endings the way Guitar Pro plays them.
+     * shortcut: repeats inside repeats and jumps (D.C., D.S., Coda) are not followed, add them when a song needs them.
+     */
+    fun playOrder(signs: List<Signs>): List<Int> {
+        val out = mutableListOf<Int>()
+        var i = 0
+        while (i < signs.size) {
+            // One repeat group: up to the next start sign. Without a closing sign it is just played.
+            val open = i
+            val end = (open + 1 until signs.size).firstOrNull { signs[it].start } ?: signs.size
+            val closes = (open until end).filter { signs[it].times > 1 }
+            val hasEndings = (open until end).any { signs[it].endings != 0 }
+            val done = IntArray(signs.size)  // times each closing sign has sent the music back
+            var pass = 0
+            var ending = 0
+            while (i < end) {
+                if (signs[i].endings != 0) ending = signs[i].endings
+                val inside = closes.isNotEmpty() && i <= closes.last()
+                val played = !inside || ending == 0 || ending and (1 shl pass) != 0
+                if (played) out += i
+                if (out.size > MAX_BARS) return signs.indices.toList()  // a broken file; better without repeats than endless
+                val back = when {
+                    i !in closes -> false
+                    hasEndings -> (played || i == closes.last()) && pass < signs[i].times - 1
+                    else -> done[i] < signs[i].times - 1
+                }
+                if (back) {
+                    pass++; done[i]++; ending = 0
+                    for (c in closes) if (c < i) done[c] = 0  // a later sign repeats the earlier ones again
+                    i = open
+                } else i++
+            }
+        }
+        return out
+    }
+
+    private fun unfold(bars: List<Bar>, order: List<Int>): List<Bar> {
+        val sections = bars.runningFold(null as String?) { s, b -> b.marker ?: s }.drop(1)
+        return order.map { i -> bars[i].let { Bar(it.len, it.voices, it.marker, i + 1, sections[i]) } }
+    }
+
     /** Tab slots per quarter note, coarsest first: 24 covers 64ths (16), 32nd triplets with 32nds (24) and quintuplets (5, 10, 20). */
     const val MAX_PER_BEAT = 24
     private val GRIDS = (2..MAX_PER_BEAT).toList()
@@ -49,7 +97,7 @@ object GuitarPro {
     private val OPEN = listOf('e' to 64, 'B' to 59, 'G' to 55, 'D' to 50, 'A' to 45, 'E' to 40)
 
     private class One(val len: Double, val midi: Int?, val tie: Boolean)
-    private class OneBar(val len: Double, val evs: List<One>, val marker: String?)
+    private class OneBar(val len: Double, val evs: List<One>, val marker: String?, val number: Int, val section: String?)
 
     private fun toTrack(full: Raw, tempo: Double, voice: Int, lowest: Boolean): Track? {
         val voiced = (0 until 4).filter { v -> full.bars.any { b -> b.voices.getOrNull(v)?.any { it.notes.isNotEmpty() } == true } }
@@ -61,7 +109,7 @@ object GuitarPro {
             val bars = full.bars.map { b ->
                 OneBar(b.len, b.voices.getOrNull(v).orEmpty().map { e ->
                     One(e.len, if (e.notes.isEmpty()) (if (e.tie) 0 else null) else if (lowest) e.notes.min() else e.notes.max(), e.tie && e.notes.isEmpty())
-                }, b.marker)
+                }, b.marker, b.number, b.section)
             }
         }
         val notes = raw.bars.flatMap { it.evs }.filter { it.midi != null && !it.tie }
@@ -78,8 +126,6 @@ object GuitarPro {
         val unit = 1.0 / per
         val used = raw.bars.indices.filter { b -> raw.bars[b].evs.any { it.midi != null } }
         val bars = raw.bars.subList(used.first(), used.last() + 1)
-        // A section the trimmed lead-in started still names the first bar kept.
-        val lead = raw.bars.subList(0, used.first() + 1).lastOrNull { it.marker != null }?.marker
         val cells = bars.map { bar ->
                 val toks = mutableListOf<String>()
                 var t = 0.0
@@ -101,17 +147,18 @@ object GuitarPro {
                 if (bar.evs.isEmpty()) toks += ".".repeat((bar.len / unit).roundToInt().coerceAtLeast(1))
                 toks.joinToString(" ")
         }
-        // "# Name" lines mark sections; inside one, 4 bars per line.
+        // "# Name" lines mark sections; inside one, 4 bars per line. The bars keep the numbers they have in the file, so a
+        // "// compás 5" line goes before the first one (the silent lead-in is left out) and wherever a repeat jumps.
         val text = buildString {
-            // The silent bars before the first note are left out, but the rest keep the numbers they have in the file.
-            if (used.first() > 0) append(Otamatone.firstBarLine(used.first() + 1))
             var inLine = 0
             cells.forEachIndexed { i, cell ->
-                val marker = if (i == 0) lead else bars[i].marker
-                if (marker != null) { if (isNotEmpty()) append('\n'); append("# ").append(marker.trim().ifEmpty { tr("Sección", "Section") }).append('\n'); inLine = 0 }
-                else if (inLine == 4) { append('\n'); inLine = 0 }
-                else if (inLine > 0) append(" | ")
-                else if (isNotEmpty()) append('\n')
+                val bar = bars[i]; val before = bars.getOrNull(i - 1)
+                val jump = bar.number != (before?.number ?: 0) + 1
+                val section = bar.section.takeIf { bar.marker != null || it != before?.section }
+                if (jump || section != null || inLine == 4) { if (isNotEmpty()) append('\n'); inLine = 0 }
+                if (jump) append(Otamatone.barLine(bar.number)).append('\n')
+                if (section != null) append("# ").append(section.trim().ifEmpty { tr("Sección", "Section") }).append('\n')
+                if (inLine > 0) append(" | ")
                 append(cell); inLine++
             }
         }
@@ -198,6 +245,11 @@ object GuitarPro {
         val tempo = root.kid("MasterTrack")?.kid("Automations")?.kids("Automation")
             ?.firstOrNull { it.text("Type") == "Tempo" }?.text("Value")?.split(" ")?.first()?.toDoubleOrNull() ?: 120.0
         val masters = root.kid("MasterBars")?.kids("MasterBar").orEmpty()
+        val order = playOrder(masters.map { mb ->
+            val rep = mb.kid("Repeat")
+            val times = if (rep?.getAttribute("end") == "true") rep.getAttribute("count").toIntOrNull() ?: 1 else 1
+            Signs(rep?.getAttribute("start") == "true", times, ids(mb.text("AlternateEndings")).filter { it in 1..8 }.sumOf { 1 shl (it - 1) })
+        })
         val steps = mapOf("C" to 0, "D" to 2, "E" to 4, "F" to 5, "G" to 7, "A" to 9, "B" to 11)
 
         val raws = root.kid("Tracks")?.kids("Track").orEmpty().mapIndexed { ti, track ->
@@ -219,7 +271,7 @@ object GuitarPro {
             val drums = track.kid("InstrumentSet")?.text("Type")?.contains("drum", ignoreCase = true) == true ||
                 track.kid("GeneralMidi")?.text("PrimaryChannel") == "9" ||  // GP6
                 track.kid("Instrument")?.getAttribute("ref")?.startsWith("drm") == true
-            Raw(track.text("Name").orEmpty(), drums, masters.map { mb ->
+            Raw(track.text("Name").orEmpty(), drums, unfold(masters.map { mb ->
                 val (num, den) = (mb.text("Time") ?: "4/4").split("/").map { it.toInt() }
                 val bar = bars[ids(mb.text("Bars")).getOrNull(ti)]
                 Bar(num * 4.0 / den, marker = mb.kid("Section")?.text("Text"), voices = ids(bar?.text("Voices")).filter { it >= 0 }.map { vid -> ids(voices[vid]?.text("Beats")).mapNotNull { beats[it] }
@@ -236,7 +288,7 @@ object GuitarPro {
                         val fresh = ns.filter { it.kid("Tie")?.getAttribute("destination") != "true" }.mapNotNull { pitch(it) }
                         Ev(len, fresh, fresh.isEmpty() && ns.isNotEmpty())
                     } })
-            })
+            }, order))
         }
         return raws to tempo
     }
@@ -286,21 +338,28 @@ object GuitarPro {
 
         var num = 4; var den = 4
         val markers = arrayOfNulls<String>(measureCount)
+        val signs = mutableListOf<Signs>()
         val barLen = DoubleArray(measureCount) { i ->
+            var times = 1; var endings = 0
             if (major == 5 && i > 0) r.skip(1)
             val f = r.u8()
             if (f and 0x01 != 0) num = r.i8()
             if (f and 0x02 != 0) den = r.i8()
-            if (f and 0x08 != 0) r.i8()  // repeat close
-            if (major < 5 && f and 0x10 != 0) r.u8()  // alternate ending
+            if (f and 0x08 != 0) times = r.i8() + (if (major < 5) 1 else 0)  // repeat close
+            if (major < 5 && f and 0x10 != 0) {
+                // "Up to ending N": the passes the earlier endings of this repeat have not taken.
+                val before = signs.indices.reversed().takeWhile { !signs[it].start && (it == i - 1 || signs[it].times < 2) }
+                endings = (1 shl r.u8().coerceAtMost(8)) - 1 and before.fold(0) { m, b -> m or signs[b].endings }.inv()
+            }
             if (f and 0x20 != 0) { markers[i] = r.intByteStr(); r.skip(4) }  // marker name, colour
             if (f and 0x40 != 0) r.skip(2)  // key
             if (major == 5) {
-                if (f and 0x10 != 0) r.u8()
+                if (f and 0x10 != 0) endings = r.u8()
                 if (f and 0x03 != 0) r.skip(4)  // beams
                 if (f and 0x10 == 0) r.skip(1)
                 r.u8()  // triplet feel
             }
+            signs += Signs(f and 0x04 != 0, times, endings)
             num * 4.0 / den
         }
 
@@ -407,6 +466,7 @@ object GuitarPro {
             }
             if (major == 5) r.p = minOf(r.p + 1, bytes.size)  // line-break byte, missing after the very last measure
         }
-        return tracks.mapIndexed { t, tr -> Raw(tr.name, tr.drums, List(measureCount) { Bar(barLen[it], evs[t][it], markers[it]) }) } to tempo
+        val order = playOrder(signs)
+        return tracks.mapIndexed { t, tr -> Raw(tr.name, tr.drums, unfold(List(measureCount) { Bar(barLen[it], evs[t][it], markers[it]) }, order)) } to tempo
     }
 }

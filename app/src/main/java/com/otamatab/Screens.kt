@@ -129,6 +129,7 @@ fun TabScreen(
     incoming: Uri?, onIncoming: () -> Unit,  // a file another app sent; call onIncoming once it is taken
     onReplace: (() -> Unit) -> Unit,  // runs the action, asking first when the open tab is not saved
     tempo: Pair<Int, Int>, onTempo: (Pair<Int, Int>) -> Unit,  // (BPM, tab slots per beat: 1 typed, 2 or 4 Guitar Pro)
+    easy: Boolean, onEasy: (Boolean) -> Unit,  // the easy version, with fewer marks
 ) {
     val (bpm, perBeat) = tempo
     val scope = rememberCoroutineScope()
@@ -282,6 +283,11 @@ fun TabScreen(
     }
     // A lambda, not ::goTo: two references to a local function count as equal, so a new song would keep the old one.
     val tapNote by rememberUpdatedState<(Int) -> Unit> { goTo(it) }
+    // Holding a note puts the "open the mouth" sign on it, or takes it off, in the tab text.
+    val holdNote by rememberUpdatedState<(Int) -> Unit> { k ->
+        val j = r.tokens.filterIsInstance<Otamatone.Tok.Note>().indexOfFirst { it === toks.getOrNull(k) }
+        if (j >= 0) onText(Otamatone.toggleFx(text, j, 'o'))
+    }
     // Lazy lists: only what is on screen is built, and the list scrolls itself to the note being heard.
     @Composable
     fun Line() = BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -305,7 +311,7 @@ fun TabScreen(
                 if (m.notes.isEmpty()) Column(Modifier.height(h), verticalArrangement = Arrangement.Center) {
                     m.section?.let { Text(it, Modifier.padding(start = 10.dp, bottom = 6.dp), style = Body.copy(fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)) }
                     Silence(b.count { it.number > 0 }, Modifier.padding(horizontal = 10.dp))
-                } else MeasureView(m, mark, lane, fx, used.size, if (i == row) sounding ?: -1 else -1, width(m), h, listOfNotNull(m.section, m.number.takeIf { it > 0 }).joinToString(" · ")) { tapNote(it) }
+                } else MeasureView(m, mark, lane, fx, used.size, if (i == row) sounding ?: -1 else -1, width(m), h, listOfNotNull(m.section, m.number.takeIf { it > 0 }).joinToString(" · "), { holdNote(it) }) { tapNote(it) }
             }
         }
     }
@@ -322,7 +328,7 @@ fun TabScreen(
                 Column {
                     b[0].section?.let { Text(it, Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp), style = Title.copy(fontSize = 15.sp)) }
                     if (b.all { it.notes.isEmpty() }) Silence(b.count { it.number > 0 }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                    else Row { b.forEach { m -> MeasureView(m, mark, lane, fx, used.size, if (i == row) sounding ?: -1 else -1, w / b.size, h, m.number.takeIf { it > 0 }?.toString()) { tapNote(it) } } }
+                    else Row { b.forEach { m -> MeasureView(m, mark, lane, fx, used.size, if (i == row) sounding ?: -1 else -1, w / b.size, h, m.number.takeIf { it > 0 }?.toString(), { holdNote(it) }) { tapNote(it) } } }
                     Box(Modifier.fillMaxWidth().height(1.5.dp).background(Track))
                 }
             }
@@ -444,9 +450,16 @@ fun TabScreen(
                                 Text(tr("medio tono", "semitone"), Modifier.padding(horizontal = 8.dp), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold))
                                 RoundStep("+", tr("Subir medio tono", "Up a semitone")) { shift(1) }
                             }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(tr("Versión fácil", "Easy version"), style = Body.copy(fontWeight = FontWeight.Black))
+                                    Text(tr("Solo ${Otamatone.EASY_MARKS} marcas: las notas poco usadas pasan a la marca más cercana.", "Only ${Otamatone.EASY_MARKS} marks: rarely used notes move to the closest one."), style = Body.copy(fontSize = 13.sp, color = Muted))
+                                }
+                                Switch(easy, onEasy, Modifier.semantics { contentDescription = tr("Versión fácil", "Easy version") })
+                            }
                             val signs = r.tokens.mapNotNull { (it as? Otamatone.Tok.Note)?.fx }.distinct().joinToString("")
                             if (signs.isNotEmpty()) Text(
-                                tr("Adornos: ", "Ornaments: ") + listOf('h' to tr("curva", "curve"), '/' to tr("línea gruesa", "thick line"), 'b' to tr("flecha", "arrow"), '~' to tr("onda", "wave"))
+                                tr("Adornos: ", "Ornaments: ") + listOf('h' to tr("curva", "curve"), '/' to tr("línea gruesa", "thick line"), 'b' to tr("flecha", "arrow"), '~' to tr("onda", "wave"), 'o' to tr("círculo", "circle"))
                                     .filter { it.first in signs }.joinToString(" · ") { (c, sign) -> "$sign = ${Otamatone.fxText("$c")}" },
                                 style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold),
                             )

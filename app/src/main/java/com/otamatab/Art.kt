@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -184,7 +185,7 @@ fun StemStrip(marks: List<Int>, active: Int, only: List<Int>, modifier: Modifier
  * out of [lanes]. [active] = token of the note being heard. Touching anywhere above or below a note counts as touching it.
  */
 @Composable
-fun MeasureView(m: Otamatone.Measure, mark: IntArray, lane: IntArray, fx: List<String>, lanes: Int, active: Int, width: Dp, height: Dp, label: String?, onNote: (Int) -> Unit) {
+fun MeasureView(m: Otamatone.Measure, mark: IntArray, lane: IntArray, fx: List<String>, lanes: Int, active: Int, width: Dp, height: Dp, label: String?, onHold: (Int) -> Unit, onNote: (Int) -> Unit) {
     val slot = (width - 8.dp) / m.slots
     val dot = (slot * m.gap).coerceIn(20.dp, 30.dp)
     val inset = ((slot - dot) / 2).coerceAtLeast(0.dp)
@@ -212,7 +213,8 @@ fun MeasureView(m: Otamatone.Measure, mark: IntArray, lane: IntArray, fx: List<S
         drawLine(Ink, Offset(size.width, 4.dp.toPx()), Offset(size.width, size.height - 4.dp.toPx()), 2.dp.toPx())
     }) {
         for (n in m.notes) if (!n.held) Box(
-            Modifier.offset(x(n.at)).size(maxOf(dot, slot * n.len - 2.dp), height).clickable(null, indication = null, onClickLabel = tr("Empezar aquí", "Start here")) { onNote(n.k) }
+            Modifier.offset(x(n.at)).size(maxOf(dot, slot * n.len - 2.dp), height).combinedClickable(null, indication = null, onClickLabel = tr("Empezar aquí", "Start here"),
+                onLongClickLabel = tr("Poner o quitar abrir la boca", "Add or remove open the mouth"), onLongClick = { onHold(n.k) }) { onNote(n.k) }
                 .semantics { if (fx[n.k].isNotEmpty()) stateDescription = Otamatone.fxText(fx[n.k]) },
         ) { Box(Modifier.offset(y = y(n.k))) { MarkDot(mark[n.k], dot, filled = true, active = n.k == active) } }
         // Ornaments, over the notes. Higher notes are further down, so a bend points down.
@@ -238,6 +240,7 @@ fun MeasureView(m: Otamatone.Measure, mark: IntArray, lane: IntArray, fx: List<S
                     moveTo(c.x - 8 * dp, c.y - r - 2 * dp)
                     for (k in 0 until 4) relativeQuadraticTo(2 * dp, (if (k % 2 == 0) -5 else 5) * dp, 4 * dp, 0f)
                 }, Ink, style = line)
+                if ('o' in fx[n.k]) drawCircle(OrangeText, 4 * dp, Offset(c.x + r, c.y + r), style = line)  // an open mouth
                 if ('b' in fx[n.k]) {
                     val tip = Offset(c.x + r + 2 * dp, c.y + r + 3 * dp)
                     drawPath(Path().apply {

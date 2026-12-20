@@ -119,7 +119,7 @@ El cuadro de texto acepta tablaturas escritas así, separadas por espacios:
 | `e3`, `B1`, `G0` | Una nota: la cuerda y el traste. Las cuerdas son `E A D G B e`; la `e` minúscula es la más aguda |
 | `-` | Alarga la nota anterior un tiempo (`---` = tres tiempos) |
 | `.` | Un tiempo de silencio (`...` = tres) |
-| `G7h`, `G7/`, `G7b`, `G7~` | Un adorno, pegado a la nota: ligada a la siguiente, desliza a la siguiente, estirón y vibrato. Se pueden juntar (`G7b~`) |
+| `G7h`, `G7/`, `G7b`, `G7~`, `G7o` | Un adorno, pegado a la nota: ligada a la siguiente, desliza a la siguiente, estirón, vibrato y abrir la boca. Se pueden juntar (`G7b~`) |
 | `\|` | Fin de compás |
 | `# Coro` | En una línea sola: empieza una sección llamada "Coro" |
 | `// texto` | En una línea sola: un comentario que la app ignora |
@@ -200,6 +200,7 @@ Después de importar, la tarjeta se pliega. Para ver o cambiar el texto de la ta
   - **Línea gruesa** hasta la nota siguiente: desliza el dedo por el tallo sin soltarlo.
   - **Flecha hacia abajo:** estirón. Baja un poco el dedo hacia la cara, para que la nota suba.
   - **Onda:** vibrato. Mueve el dedo de un lado a otro mientras suena.
+  - **Círculo naranja** abajo a la derecha: abre la boca del Otamatone en esa nota (el "uá"). Esta señal la pones tú: **mantén pulsada una nota** para ponerla o quitarla. Queda escrita en la tab como `o` y se guarda con ella.
 - **Rayita gris:** un silencio. **"silencio · 4 compases"**: varios compases seguidos sin tocar.
 - **Línea vertical:** fin de compás. El número de abajo es el compás, y el que suena se ilumina.
 
@@ -212,6 +213,8 @@ Con 10 marcas o más, las alturas quedan juntas. Elige una parte: solo se dibuja
 **Ajuste de tono.** La app mueve la canción por octavas hasta tu rango calibrado. Si así no cabe, la sube o la baja los semitonos justos; la tarjeta abierta dice cuántos. La tab de guitarra que escribiste no cambia.
 
 **Tono − / +**, también en la tarjeta, sube o baja toda la canción un semitono. Úsalo si las marcas te quedan muy juntas, muy arriba o muy abajo. El cambio se guarda con la tab.
+
+**Versión fácil**, en la misma tarjeta, deja la canción en solo 6 marcas: las más tocadas. Cada nota que no tiene marca pasa a la marca más cercana, así que la melodía cambia un poco, pero hay menos que aprender. El texto de la tab no cambia; apaga el interruptor para volver a la canción completa. Vale para todas las tabs.
 
 Si ves el aviso *"La melodía es más amplia que tu rango calibrado"*, algunas notas no caben en tu Otamatone: prueba otra voz, la nota grave de los acordes o practica solo una parte.
 

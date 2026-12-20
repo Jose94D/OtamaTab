@@ -161,6 +161,23 @@ class OtamatoneTest {
         assertEquals(1, Otamatone.Follow(listOf(60, 62), start = 1).at)
     }
 
+    @Test fun easyVersionKeepsTheMostPlayedNotes() {
+        // e0..e7 once or twice each, plus e12 many times: e12 stays, the rarest notes move to the closest kept one.
+        val text = "e0 e0 e1 e2 e2 e3 e3 e4 e4 e5 e5 e7 e12 e12 e12"
+        val r = Otamatone.convert(text, simple = true)
+        assertEquals(Otamatone.EASY_MARKS, r.marks.size)
+        assertEquals(Otamatone.convert(text).marks.size, Otamatone.EASY_MARKS + 2)
+        val notes = Otamatone.easy(Otamatone.parse(text)).filterIsInstance<Otamatone.Tok.Note>().map { it.midi - 64 }
+        assertEquals(listOf(0, 0, 0, 2, 2, 3, 3, 4, 4, 5, 5, 5, 12, 12, 12), notes)  // e1 -> e0 (more played than e2), e7 -> e5
+    }
+
+    @Test fun togglesTheMouthSign() {
+        val text = "// compás 3\n# Coro\ne0 - B1h | G2"
+        assertEquals("// compás 3\n# Coro\ne0 - B1ho | G2", Otamatone.toggleFx(text, 1, 'o'))
+        assertEquals(text, Otamatone.toggleFx(Otamatone.toggleFx(text, 1, 'o'), 1, 'o'))
+        assertEquals("o", Otamatone.convert(Otamatone.toggleFx(text, 2, 'o')).tokens.filterIsInstance<Otamatone.Tok.Note>()[2].fx)
+    }
+
     @Test fun readsSixLineTabs() {
         val pasted = """
             [Intro]

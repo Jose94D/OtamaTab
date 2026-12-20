@@ -30,8 +30,10 @@ object Otamatone {
     private val OPEN = mapOf('E' to 40, 'A' to 45, 'D' to 50, 'G' to 55, 'B' to 59, 'e' to 64)
     private val NAMES = listOf("Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si")
     private val LETTERS = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-    /** Ornaments, written after the fret: h = tied to the next note, / = slides to it, b = bend, ~ = vibrato. */
-    const val FX = "h/b~"
+    /** Ornaments, written after the fret: h = tied to the next note, / = slides to it, b = bend, ~ = vibrato, o = open the mouth. */
+    const val FX = "h/b~o"
+    /** Marks left by the easy version. */
+    const val EASY_MARKS = 6
     private val NOTE = Regex("^([EADGBe])(\\d{1,2})([$FX]*)$")
 
     /** What the ornaments in [fx] ask the player to do, or "" when there are none. */
@@ -40,6 +42,7 @@ object Otamatone {
             'h' -> tr("ligada a la siguiente", "tied to the next")
             '/' -> tr("desliza a la siguiente", "slide to the next")
             'b' -> tr("estirón", "bend")
+            'o' -> tr("abre la boca", "open the mouth")
             else -> "vibrato"
         }
     }.joinToString(" · ")
@@ -150,9 +153,33 @@ object Otamatone {
         return out.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
     }
 
-    fun convert(text: String, low: Int = Setting.Mid.factory.first, high: Int = Setting.Mid.factory.last): Result {
+    /**
+     * The easy version: only the [EASY_MARKS] most played notes keep a mark, and every other note moves to the
+     * closest of them (the more played one on a tie). The tune bends a little, but there are fewer marks to learn.
+     */
+    fun easy(tokens: List<Tok>): List<Tok> {
+        val uses = tokens.filterIsInstance<Tok.Note>().groupingBy { it.midi }.eachCount()
+        val kept = uses.entries.sortedByDescending { it.value }.take(EASY_MARKS).map { it.key }
+        fun near(m: Int) = kept.minWith(compareBy<Int> { abs(it - m) }.thenByDescending { uses.getValue(it) })
+        return tokens.map { if (it is Tok.Note && it.midi !in kept) it.copy(midi = near(it.midi)) else it }
+    }
+
+    /** [text] with the ornament [c] put on, or taken off, its note number [j] (counted from 0, in the order parse() reads them). */
+    fun toggleFx(text: String, j: Int, c: Char): String {
+        var seen = 0
+        return text.lines().joinToString("\n") { line ->
+            if (line.trimStart().startsWith("//") || line.trimStart().startsWith("#")) line
+            else Regex("\\S+").replace(line) { m ->
+                val n = NOTE.matchEntire(m.value) ?: return@replace m.value
+                if (seen++ != j) m.value
+                else n.groupValues[1] + n.groupValues[2] + FX.filter { it in n.groupValues[3] != (it == c) }
+            }
+        }
+    }
+
+    fun convert(text: String, low: Int = Setting.Mid.factory.first, high: Int = Setting.Mid.factory.last, simple: Boolean = false): Result {
         require(low < high) { tr("La nota más grave debe ser menor que la más aguda.", "The lowest note must be below the highest one.") }
-        val parsed = parse(text)
+        val parsed = parse(text).let { if (simple) easy(it) else it }
         val notes = parsed.filterIsInstance<Tok.Note>().map { it.midi }
         require(notes.isNotEmpty()) { tr("Escribe al menos una nota.", "Write at least one note.") }
         // Move by whole octaves so the melody's center sits at the center of the Otamatone range.

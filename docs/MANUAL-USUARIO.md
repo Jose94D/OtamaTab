@@ -134,6 +134,28 @@ e0 e0 e1 e3 | e3 e1 e0 B3 | B1 B1 B3 e0 | e0 - B3 B3 -
 
 Debajo aparece la tab para Otamatone al instante. Si algo no se entiende, la app te dice qué palabra revisar.
 
+### 4.1 Pegar una tab de internet
+
+También puedes pegar las tablaturas comunes de seis líneas, las que se ven en páginas de tabs:
+
+```text
+e|-------0-----|
+B|---1-------1-|
+G|-2---2-------|
+D|-------------|
+A|-0-----------|
+E|-------------|
+```
+
+La app las pasa sola al formato de arriba:
+
+- **Acordes:** de un acorde queda la nota más aguda, que suele ser la melodía.
+- **Ritmo:** casi nunca viene escrito, así que la app lo calcula con la separación entre los números. Revisa los `-` y corrígelos si hace falta.
+- **Adornos:** se entienden `h` y `p` (ligada), `/`, `\` y `s` (deslizamiento), `b` (estirón) y `~` (vibrato).
+- **Secciones:** las líneas como `[Coro]` se vuelven secciones.
+- **Otras líneas:** la letra y los nombres de acordes se borran.
+- **Afinación:** se lee siempre como afinación estándar.
+
 ## 5. Abrir un archivo de Guitar Pro
 
 <img src="capturas/importar.png" width="230" align="right" alt="Diálogo para elegir el instrumento de un archivo de Guitar Pro, con la cantidad de notas de cada uno y las opciones de voz y acordes">

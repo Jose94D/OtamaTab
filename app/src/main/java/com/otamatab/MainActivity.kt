@@ -240,7 +240,8 @@ private fun App(incoming: Uri?, onIncoming: () -> Unit) {
         Box(Modifier.weight(1f)) {
             when (screen) {
                 Screen.Tab -> TabScreen(
-                    text, {
+                    text, { typed ->
+                        val it = Otamatone.fromSixLines(typed) ?: typed
                         // Pasting a shared tab brings its tempo; typing in it afterwards leaves the BPM alone.
                         val shared = Otamatone.sharedTempo(it)
                         if (shared != null && shared != Otamatone.sharedTempo(text)) setTempo(shared)

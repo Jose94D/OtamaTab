@@ -90,6 +90,66 @@ object Otamatone {
         }
     }
 
+    private val ROW = Regex("""^\s*[A-Ga-g]?[#b]?\s*[|:]([-0-9|:hpbrsvx~/\\()*<>. ]*)$""")  // only tab signs, so this app's own "| G2" lines never match
+
+    /**
+     * Turns pasted six-line tab blocks ("e|--0--3--|" and five more lines, high string on top) into this
+     * app's text; null when there is none. Chords keep their highest note, [Coro] lines become sections,
+     * and other text that isn't a tab line (lyrics, chord names) is dropped.
+     * shortcut: the length of each note is guessed from the spacing and every block is read in standard
+     * tuning, upgrade if people paste rhythm marks or other tunings.
+     */
+    fun fromSixLines(text: String): String? {
+        val lines = text.lines()
+        fun block(i: Int) = i + 6 <= lines.size && (i until i + 6).all { ROW.matches(lines[it]) && lines[it].count { c -> c == '-' } >= 3 }
+        if (lines.indices.none(::block)) return null
+        val out = mutableListOf<String>()
+        var i = 0
+        while (i < lines.size) {
+            if (!block(i)) {
+                val line = lines[i++].trim()
+                when {
+                    line.startsWith("[") && line.endsWith("]") -> out += "# " + line.trim('[', ']').trim()
+                    runCatching { parse(line) }.isSuccess -> out += line
+                }
+                continue
+            }
+            val rows = (0 until 6).map { ROW.matchEntire(lines[i + it])!!.groupValues[1] }
+            i += 6
+            // (column, slot) of each note onset, highest string first so it wins a chord.
+            val hits = sortedMapOf<Int, String>()
+            val bars = sortedSetOf<Int>()
+            val width = rows.maxOf { it.length }
+            for (c in 0 until width) if (rows.count { it.getOrNull(c) == '|' } >= 4) bars += c
+            for ((s, row) in rows.withIndex()) {
+                var c = 0
+                while (c < row.length) {
+                    if (!row[c].isDigit()) { c++; continue }
+                    val end = (c + 1 until minOf(c + 2, row.length)).firstOrNull { !row[it].isDigit() } ?: minOf(c + 2, row.length)
+                    var fx = when (row.getOrNull(end)) { 'h', 'p' -> "h"; '/', '\\', 's' -> "/"; 'b' -> "b"; '~', 'v' -> "~"; else -> "" }
+                    if (fx == "b") { var e = end + 1; while (e < row.length && row[e].isDigit()) e++; if (row.getOrNull(e) == '~') fx += "~" }
+                    hits.putIfAbsent(c, "${"eBGDAE"[s]}${row.substring(c, end)}$fx")
+                    c = end
+                }
+            }
+            if (hits.isEmpty()) continue
+            fun pos(c: Int) = c - bars.count { it < c }  // bar lines take a column but no time
+            val gaps = hits.keys.zipWithNext { a, b -> pos(b) - pos(a) }
+            val unit = gaps.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: 1
+            val next = hits.keys.toList()
+            out += buildList {
+                for ((k, c) in next.withIndex()) {
+                    if (bars.any { it < c && (k == 0 || it > next[k - 1]) } && k > 0) add("|")
+                    add(hits.getValue(c))
+                    val len = if (k + 1 < next.size) ((pos(next[k + 1]) - pos(c)).toDouble() / unit).roundToInt().coerceIn(1, 8) else 1
+                    if (len > 1) add("-".repeat(len - 1))
+                }
+                if (bars.any { it > next.last() }) add("|")
+            }.joinToString(" ")
+        }
+        return out.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
+    }
+
     fun convert(text: String, low: Int = Setting.Mid.factory.first, high: Int = Setting.Mid.factory.last): Result {
         require(low < high) { tr("La nota más grave debe ser menor que la más aguda.", "The lowest note must be below the highest one.") }
         val parsed = parse(text)

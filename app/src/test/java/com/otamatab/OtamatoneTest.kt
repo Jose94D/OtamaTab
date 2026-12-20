@@ -161,6 +161,23 @@ class OtamatoneTest {
         assertEquals(1, Otamatone.Follow(listOf(60, 62), start = 1).at)
     }
 
+    @Test fun readsSixLineTabs() {
+        val pasted = """
+            [Intro]
+            Am      G
+            e|-------0-----|----------3h5-|
+            B|---1-------1-|--3--5h6~-----|
+            G|-2---2-------|--------------|
+            D|-------------|--------------|
+            A|-0-----------|--------------|
+            E|-------------|--------------|
+            la la la
+        """.trimIndent()
+        assertEquals("# Intro\nG2 B1 G2 e0 - B1 - | B3 - B5h B6~ - e3h e5 |", Otamatone.fromSixLines(pasted))
+        assertEquals(null, Otamatone.fromSixLines(List(6) { "| G2 --- B1 | e0" }.joinToString("\n")))
+        Otamatone.convert(Otamatone.fromSixLines(pasted)!!)  // the result is a tab the app reads
+    }
+
     @Test fun ornamentsSurviveEverything() {
         val text = "G7b~ - B8/ | e5h e0"
         assertEquals("e0b~ - e5/ | e7h e2", Otamatone.transpose(text, 2))

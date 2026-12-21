@@ -13,8 +13,8 @@ android {
         applicationId = "com.otamatab"
         minSdk = 26
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.4.0"
+        versionCode = 15
+        versionName = "0.5.0"
     }
 
     compileOptions {

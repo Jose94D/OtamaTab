@@ -224,9 +224,14 @@ object Otamatone {
     /**
      * [new] after an edit of [old]: six-line tab blocks are converted only when they arrive at once, as when
      * pasting. Typing one by hand would otherwise convert it at the sixth line's third dash, half written.
-     * The smallest block (six lines of "e|---") is 30 characters.
+     * The smallest block (six lines of "e|---") is 30 characters. Counts what was inserted, so a paste over a longer text counts too.
      */
-    fun edited(old: String, new: String): String = if (new.length - old.length >= 30) fromSixLines(new) ?: new else new
+    fun edited(old: String, new: String): String {
+        val start = old.commonPrefixWith(new).length
+        val end = minOf(old.length, new.length) - start
+        val inserted = new.length - start - old.takeLast(end).commonSuffixWith(new.takeLast(end)).length
+        return if (inserted >= 30) fromSixLines(new) ?: new else new
+    }
 
     private val EASY_LINES = setOf("// versión fácil", "// easy version")
 

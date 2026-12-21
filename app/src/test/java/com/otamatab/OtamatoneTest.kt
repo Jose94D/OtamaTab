@@ -222,6 +222,7 @@ class OtamatoneTest {
         val typed = pasted.indices.fold("") { old, i -> Otamatone.edited(old, pasted.substring(0, i + 1)) }
         assertEquals(pasted, typed)
         assertEquals(Otamatone.fromSixLines(pasted), Otamatone.edited("", pasted))
+        assertEquals(Otamatone.fromSixLines(pasted), Otamatone.edited("e0 e1 ".repeat(40), pasted))  // pasted over a longer tab
         // The letters give each string's tuning: drop D goes below the low E, so the song moves up an octave.
         val drop = "e|------|\nB|------|\nG|------|\nD|------|\nA|------|\nD|-0--2-|"
         assertEquals("D0 D2 |", Otamatone.fromSixLines(drop))

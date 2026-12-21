@@ -2,6 +2,13 @@
   <img src="docs/banner.png" alt="OtamaTab: tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone">
 </p>
 
+<p align="center">
+  <a href="https://jose94d.github.io/OtamaTab/"><b>Página web</b></a> ·
+  <a href="https://github.com/Jose94D/OtamaTab/releases/latest/download/OtamaTab.apk"><b>Descargar APK</b></a> ·
+  <a href="docs/MANUAL-USUARIO.md">Manual</a> ·
+  <a href="docs/USER-MANUAL.md">English manual</a>
+</p>
+
 App Android que convierte tablaturas de guitarra y archivos de **Guitar Pro** en tabs para **Otamatone**: cada nota pasa a ser una marca numerada en el tallo, ya calibrada para tu instrumento. Escuchas cómo suena, practicas por partes y la app te sigue con el micrófono mientras tocas.
 
 Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y la calibración se guardan en el dispositivo. Internet solo se usa para avisar cuando hay una versión nueva y descargarla.
@@ -95,7 +102,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 
 Requiere Android 8.0 o superior.
 
-1. Descarga el `.apk` de [la última versión](https://github.com/Jose94D/OtamaTab/releases/latest), o compílalo (ver **Compilar**) y cópialo al teléfono.
+1. Descarga el `.apk` desde la [página web](https://jose94d.github.io/OtamaTab/) o desde [la última versión](https://github.com/Jose94D/OtamaTab/releases/latest), o compílalo (ver **Compilar**) y cópialo al teléfono.
 2. Ábrelo. La primera vez Android pide permitir "instalar apps desconocidas" para la app de archivos: acéptalo y vuelve atrás.
 3. Presiona **Instalar**. Al abrir OtamaTab, calibra tu Otamatone en **Calibrar** antes de la primera tab.
 
@@ -145,7 +152,8 @@ App personal sin relación con Maywa Denki ni con los fabricantes del Otamatone.
 
 ## Documentación
 
-- [Manual de usuario](docs/MANUAL-USUARIO.md): instalar, calibrar, abrir canciones, escuchar, practicar, guardar y compartir
+- [Página web](https://jose94d.github.io/OtamaTab/): presentación de la app en español e inglés, con descarga, capturas y un audio de cómo suena. Es `docs/index.html`, publicada con GitHub Pages desde la carpeta `docs` de `main`: cada cambio que se sube ahí se publica solo.
+- [Manual de usuario](docs/MANUAL-USUARIO.md) ([English](docs/USER-MANUAL.md)): instalar, calibrar, abrir canciones, escuchar, practicar, guardar y compartir
 - [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md): arquitectura, flujos, lector de Guitar Pro, audio, datos, pruebas, publicación y cómo extender la app
 
 ## Licencia

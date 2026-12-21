@@ -155,11 +155,6 @@ private class Store(context: Context) {
         }
     }
 
-    /** The easy version, with fewer marks, for every tab. */
-    var easy: Boolean
-        get() = p.getBoolean("easy", false)
-        set(v) = p.edit().putBoolean("easy", v).apply()
-
     /** Tempo of the tab in the editor: (BPM, tab slots per beat). */
     var tempo: Pair<Int, Int>
         get() = p.getInt("bpm", 100) to p.getInt("perBeat", 1)
@@ -232,8 +227,7 @@ private fun App(incoming: Uri?, onIncoming: () -> Unit) {
     var saved by remember { mutableStateOf(store.tabs()) }
     var tempo by remember { mutableStateOf(store.tempo) }
     fun setTempo(t: Pair<Int, Int>) { tempo = t; store.tempo = t }
-    var easy by remember { mutableStateOf(store.easy) }
-    val result = remember(text, low, high, easy) { runCatching { Otamatone.convert(text, low, high, easy) } }
+    val result = remember(text, low, high) { runCatching { Otamatone.convert(text, low, high) } }
     val best = remember(text, ranges) { runCatching { Otamatone.bestSetting(text, ranges) }.getOrNull() }
 
     var replacing by remember { mutableStateOf<(() -> Unit)?>(null) }  // opens another tab, once the user says what to do with this one
@@ -258,7 +252,6 @@ private fun App(incoming: Uri?, onIncoming: () -> Unit) {
                     onImport = { t, n -> text = t; store.current = t; rename(n) },
                     incoming = incoming, onIncoming = onIncoming, onReplace = ::replace,
                     tempo = tempo, onTempo = ::setTempo,
-                    easy = easy, onEasy = { easy = it; store.easy = it },
                 )
                 Screen.Mis -> MisTabsScreen(
                     saved, low, high, tempoOf = store::tempoOf, dateOf = store::dateOf,

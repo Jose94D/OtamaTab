@@ -217,11 +217,26 @@ fun MeasureView(m: Otamatone.Measure, mark: IntArray, lane: IntArray, fx: List<S
                 onLongClickLabel = tr("Poner o quitar abrir la boca", "Add or remove open the mouth"), onLongClick = { onHold(n.k) }) { onNote(n.k) }
                 .semantics { if (fx[n.k].isNotEmpty()) stateDescription = Otamatone.fxText(fx[n.k]) },
         ) { Box(Modifier.offset(y = y(n.k))) { MarkDot(mark[n.k], dot, filled = true, active = n.k == active) } }
+        // A slide or tie from the last note of the bar before (mark is -1 on anything but a note): it goes on from the bar line.
+        val first = m.notes.firstOrNull { !it.held }
+        val from = first?.let { f -> (f.k - 1 downTo 0).firstOrNull { mark[it] >= 0 } }?.takeIf { '/' in fx[it] || 'h' in fx[it] }
         // Ornaments, over the notes. Higher notes are further down, so a bend points down.
-        if (m.notes.any { !it.held && fx[it.k].isNotEmpty() }) Canvas(Modifier.matchParentSize()) {
+        if (from != null || m.notes.any { !it.held && fx[it.k].isNotEmpty() }) Canvas(Modifier.matchParentSize()) {
             val dp = 1.dp.toPx()
             val r = dot.toPx() / 2
             val line = Stroke(2 * dp, cap = StrokeCap.Round)
+            if (from != null) {
+                val start = Offset(0f, y(from).toPx() + r)
+                val c = Offset(x(first.at).toPx() + r, y(first.k).toPx() + r)
+                if ('/' in fx[from]) {
+                    val d = c - start; val len = d.getDistance()
+                    if (len > r) drawLine(markColor(mark[from]), start, start + d * ((len - r) / len), 4 * dp, StrokeCap.Round)
+                }
+                if ('h' in fx[from]) drawPath(Path().apply {
+                    moveTo(start.x, start.y - r - 1 * dp)
+                    quadraticTo((start.x + c.x) / 2, minOf(start.y, c.y) - r - 9 * dp, c.x, c.y - r - 1 * dp)
+                }, Ink, style = line)
+            }
             m.notes.forEachIndexed { i, n ->
                 if (n.held || fx[n.k].isEmpty()) return@forEachIndexed
                 val c = Offset(x(n.at).toPx() + r, y(n.k).toPx() + r)

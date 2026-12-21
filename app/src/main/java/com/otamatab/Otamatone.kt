@@ -115,20 +115,22 @@ object Otamatone {
         }
     }
 
-    private val ROW = Regex("""^\s*[A-Ga-g]?[#b]?\s*[|:]([-0-9|:hpbrsvx~/\\()*<>. ]*)$""")  // only tab signs, so this app's own "| G2" lines never match
+    private val ROW = Regex("""^\s*([A-Ga-g][#b]?)?\s*[|:]([-0-9|:hpbrsvx~/\\()*<>. ]*)$""")  // only tab signs, so this app's own "| G2" lines never match
 
     /**
      * Turns pasted six-line tab blocks ("e|--0--3--|" and five more lines, high string on top) into this
      * app's text; null when there is none. Chords keep their highest note, [Coro] lines become sections,
-     * and other text that isn't a tab line (lyrics, chord names) is dropped.
-     * shortcut: the length of each note is guessed from the spacing and every block is read in standard
-     * tuning, upgrade if people paste rhythm marks or other tunings.
+     * and other text that isn't a tab line (lyrics, chord names) is dropped. The letter before each line is
+     * the string's tuning (D| in drop D, Eb| tuned down): each string takes the octave closest to standard.
+     * shortcut: the length of each note is guessed from the spacing, upgrade if people paste rhythm marks.
      */
     fun fromSixLines(text: String): String? {
         val lines = text.lines()
         fun block(i: Int) = i + 6 <= lines.size && (i until i + 6).all { ROW.matches(lines[it]) && lines[it].count { c -> c == '-' } >= 3 }
         if (lines.indices.none(::block)) return null
-        val out = mutableListOf<String>()
+        val strings6 = "eBGDAE"
+        class Hit(val midi: Int, val name: String?, val fx: String)  // name = as written, when the string is in standard tuning
+        val out = mutableListOf<Any>()  // a line of text, or a block's tokens: Hit or String
         var i = 0
         while (i < lines.size) {
             if (!block(i)) {
@@ -139,10 +141,18 @@ object Otamatone {
                 }
                 continue
             }
-            val rows = (0 until 6).map { ROW.matchEntire(lines[i + it])!!.groupValues[1] }
+            val matches = (0 until 6).map { ROW.matchEntire(lines[i + it])!! }
+            val rows = matches.map { it.groupValues[2] }
+            val strings = strings6
+            val open = matches.mapIndexed { s, m ->
+                val standard = OPEN.getValue(strings[s])
+                val label = m.groupValues[1].takeIf { it.isNotEmpty() } ?: return@mapIndexed standard
+                val pc = (LETTERS.indexOf(label.take(1).uppercase()) + when (label.getOrNull(1)) { '#' -> 1; 'b' -> -1; else -> 0 } + 12) % 12
+                standard + ((pc - standard % 12 + 18) % 12) - 6  // the same note closest to the standard string
+            }
             i += 6
             // (column, slot) of each note onset, highest string first so it wins a chord.
-            val hits = sortedMapOf<Int, String>()
+            val hits = sortedMapOf<Int, Hit>()
             val bars = sortedSetOf<Int>()
             val width = rows.maxOf { it.length }
             for (c in 0 until width) if (rows.count { it.getOrNull(c) == '|' } >= 4) bars += c
@@ -153,7 +163,11 @@ object Otamatone {
                     val end = (c + 1 until minOf(c + 2, row.length)).firstOrNull { !row[it].isDigit() } ?: minOf(c + 2, row.length)
                     var fx = when (row.getOrNull(end)) { 'h', 'p' -> "h"; '/', '\\', 's' -> "/"; 'b' -> "b"; '~', 'v' -> "~"; else -> "" }
                     if (fx == "b") { var e = end + 1; while (e < row.length && row[e].isDigit()) e++; if (row.getOrNull(e) == '~') fx += "~" }
-                    hits.putIfAbsent(c, "${"eBGDAE"[s]}${row.substring(c, end)}$fx")
+                    val fret = row.substring(c, end)
+                    val hit = Hit(open[s] + fret.toInt(), if (open[s] == OPEN.getValue(strings[s])) "${strings[s]}$fret" else null, fx)
+                    if ((hits[c]?.midi ?: -1) < hit.midi) hits[c] = hit
+                    c = end
+                    continue
                     c = end
                 }
             }
@@ -162,17 +176,25 @@ object Otamatone {
             val gaps = hits.keys.zipWithNext { a, b -> pos(b) - pos(a) }
             val unit = gaps.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: 1
             val next = hits.keys.toList()
-            out += buildList {
+            out.add(buildList {
                 for ((k, c) in next.withIndex()) {
                     if (bars.any { it < c && (k == 0 || it > next[k - 1]) } && k > 0) add("|")
-                    add(hits.getValue(c))
+                    add(hits.getValue(c))  // a Hit, written once the whole text is read
                     val len = if (k + 1 < next.size) ((pos(next[k + 1]) - pos(c)).toDouble() / unit).roundToInt().coerceIn(1, 8) else 1
                     if (len > 1) add("-".repeat(len - 1))
                 }
                 if (bars.any { it > next.last() }) add("|")
-            }.joinToString(" ")
+            })
         }
-        return out.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
+        // Below a standard E string (drop tunings) the text has no string to write it on: the song moves up whole octaves.
+        val low = out.flatMap { (it as? List<*>).orEmpty() }.filterIsInstance<Hit>().minOfOrNull { it.midi } ?: 40
+        val shift = if (low < 40) 12 * ((40 - low + 11) / 12) else 0
+        fun write(h: Hit) = (h.name.takeIf { shift == 0 } ?: (h.midi + shift).let { m ->
+            val s = strings6.first { OPEN.getValue(it) <= m }
+            "$s${m - OPEN.getValue(s)}"
+        }) + h.fx
+        return out.joinToString("\n") { if (it is List<*>) it.joinToString(" ") { t -> if (t is Hit) write(t) else t.toString() } else it.toString() }
+            .replace(Regex("\n{3,}"), "\n\n").trim()
     }
 
     /**
@@ -206,7 +228,16 @@ object Otamatone {
      */
     fun edited(old: String, new: String): String = if (new.length - old.length >= 30) fromSixLines(new) ?: new else new
 
-    fun convert(text: String, low: Int = Setting.Mid.factory.first, high: Int = Setting.Mid.factory.last, simple: Boolean = false): Result {
+    private val EASY_LINES = setOf("// versión fácil", "// easy version")
+
+    /** The easy version is a comment line in the tab, so it is saved and shared with it and older versions skip it. */
+    fun isEasy(text: String) = text.lineSequence().any { it.trim() in EASY_LINES }
+    fun withEasy(text: String, on: Boolean): String {
+        val rest = text.lines().filter { it.trim() !in EASY_LINES }.joinToString("\n")
+        return if (on) tr("// versión fácil", "// easy version") + "\n" + rest else rest
+    }
+
+    fun convert(text: String, low: Int = Setting.Mid.factory.first, high: Int = Setting.Mid.factory.last, simple: Boolean = isEasy(text)): Result {
         require(low < high) { tr("La nota más grave debe ser menor que la más aguda.", "The lowest note must be below the highest one.") }
         val parsed = parse(text).let { if (simple) easy(it) else it }
         val notes = parsed.filterIsInstance<Tok.Note>().map { it.midi }

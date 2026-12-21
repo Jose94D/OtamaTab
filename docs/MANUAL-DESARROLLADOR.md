@@ -468,8 +468,8 @@ Agrega una propiedad o un mapa JSON a `Store`, siguiendo `tempos` y `dates`: lec
 - La canción se genera completa antes de sonar.
 - El largo del tallo del Deluxe es una estimación; la plantilla pide revisar cada marca con el Afinador.
 - Los adornos se ven pero no se oyen: Escuchar toca la nota sin estirón, deslizamiento, vibrato ni boca abierta.
-- La versión fácil (`Otamatone.easy`, `convert(simple = true)`) deja las `EASY_MARKS` notas más tocadas y mueve las demás a la más cercana; es un interruptor para todas las tabs (`Store.easy`), no por tab.
-- Las tabs de seis líneas se leen en afinación estándar y su ritmo se adivina por los espacios.
+- La versión fácil (`Otamatone.easy`, `convert(simple = true)`) deja las `EASY_MARKS` notas más tocadas y mueve las demás a la más cercana. Se activa por tab con la línea `// versión fácil` (o `// easy version`) en el texto (`isEasy`, `withEasy`), así viaja al guardar y compartir y las versiones anteriores la ignoran.
+- Las tabs de seis líneas toman la afinación de la letra de cada línea (la octava más cercana a la estándar) y su ritmo se adivina por los espacios.
 - Los MIDI grabados tocando se ajustan a semicorcheas como mucho: el swing y los tresillos tocados a mano se pierden.
 - No se siguen las repeticiones dentro de otras ni los saltos D.C., D.S. y Coda.
 

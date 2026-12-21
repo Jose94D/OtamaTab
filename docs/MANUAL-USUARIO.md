@@ -165,7 +165,7 @@ La app las pasa sola al formato de arriba:
 - **Adornos:** se entienden `h` y `p` (ligada), `/`, `\` y `s` (deslizamiento), `b` (estirón) y `~` (vibrato).
 - **Secciones:** las líneas como `[Coro]` se vuelven secciones.
 - **Otras líneas:** la letra y los nombres de acordes se borran.
-- **Afinación:** se lee siempre como afinación estándar.
+- **Afinación:** la letra al inicio de cada línea dice cómo está afinada esa cuerda, por ejemplo `D|` en Drop D o `Eb|` medio tono abajo. Si las líneas no tienen letra, se lee como afinación estándar.
 
 ## 5. Abrir un archivo de Guitar Pro o MIDI
 
@@ -173,7 +173,7 @@ La app las pasa sola al formato de arriba:
 
 OtamaTab abre archivos de Guitar Pro 3, 4, 5, 6 y 7/8 (`.gp3`, `.gp4`, `.gp5`, `.gpx`, `.gp`) y archivos MIDI (`.mid`).
 
-1. En **Tab**, abre la tarjeta de arriba, toca **Abrir archivo** y elige el archivo.
+1. En **Tab**, abre la tarjeta de arriba y toca **Abrir archivo**. Una ventana te recuerda qué archivos sirven; toca **Elegir archivo** y búscalo.
 2. Si tiene varios instrumentos, elige cuál quieres tocar. Bajo cada uno ves cuántas notas tiene y si trae acordes o varias voces. La batería no aparece.
 3. Opciones que pueden aparecer:
    - **Voz:** algunos instrumentos tienen dos melodías a la vez; elige cuál seguir.
@@ -225,7 +225,7 @@ Con 10 marcas o más, las alturas quedan juntas. Elige una parte: solo se dibuja
 
 **Tono − / +**, también en la tarjeta, sube o baja toda la canción un semitono. Úsalo si las marcas te quedan muy juntas, muy arriba o muy abajo. El cambio se guarda con la tab.
 
-**Versión fácil**, en la misma tarjeta, deja la canción en solo 6 marcas: las más tocadas. Cada nota que no tiene marca pasa a la marca más cercana, así que la melodía cambia un poco, pero hay menos que aprender. El texto de la tab no cambia; apaga el interruptor para volver a la canción completa. Vale para todas las tabs.
+**Versión fácil**, en la misma tarjeta, deja la canción en solo 6 marcas: las más tocadas. Cada nota que no tiene marca pasa a la marca más cercana, así que la melodía cambia un poco, pero hay menos que aprender. Se guarda con cada tab, como una línea `// versión fácil` al principio del texto; apaga el interruptor para volver a la canción completa.
 
 Si ves el aviso *"La melodía es más amplia que tu rango calibrado"*, algunas notas no caben en tu Otamatone: prueba otra voz, la nota grave de los acordes o practica solo una parte.
 

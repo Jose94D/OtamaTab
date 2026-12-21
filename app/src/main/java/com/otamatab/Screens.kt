@@ -130,7 +130,6 @@ fun TabScreen(
     incoming: Uri?, onIncoming: () -> Unit,  // a file another app sent; call onIncoming once it is taken
     onReplace: (() -> Unit) -> Unit,  // runs the action, asking first when the open tab is not saved
     tempo: Pair<Int, Int>, onTempo: (Pair<Int, Int>) -> Unit,  // (BPM, tab slots per beat: 1 typed, 2 or 4 Guitar Pro)
-    easy: Boolean, onEasy: (Boolean) -> Unit,  // the easy version, with fewer marks
 ) {
     val (bpm, perBeat) = tempo
     val scope = rememberCoroutineScope()
@@ -149,6 +148,7 @@ fun TabScreen(
     var speed by rememberSaveable { mutableFloatStateOf(1f) }
     var job by remember { mutableStateOf<Job?>(null) }
     var asking by remember { mutableStateOf(false) }
+    var opening by remember { mutableStateOf(false) }  // explains which files open, before the file picker
     var metronome by rememberSaveable { mutableStateOf(false) }
     var melody by rememberSaveable { mutableStateOf(true) }  // off = the guide is silent, only the highlight moves
     var count by remember { mutableIntStateOf(0) }  // 4, 3, 2, 1 during the count-in
@@ -418,8 +418,7 @@ fun TabScreen(
                         )
                         if (editing) Text(tr("cuerda + traste · - alarga · . silencio · | compás", "string + fret · - holds · . rest · | bar"), style = Body.copy(fontSize = 12.sp, color = Muted))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            // Guitar Pro files have no registered MIME type, so the picker shows everything (MIDI too).
-                            ToyButton(tr("Abrir archivo", "Open file"), { open.launch(arrayOf("*/*")) }, height = 44.dp)
+                            ToyButton(tr("Abrir archivo", "Open file"), { opening = true }, height = 44.dp)
                             if (!editing) ToyButton(tr("Editar", "Edit"), { editing = true }, bg = Card, height = 44.dp)
                             ToyButton(tr("Guardar", "Save"), { asking = true }, bg = Orange, fg = Color.White, border = null, height = 44.dp)
                             if (ready) {
@@ -451,7 +450,8 @@ fun TabScreen(
                                 Text(tr("medio tono", "semitone"), Modifier.padding(horizontal = 8.dp), style = Body.copy(fontSize = 13.sp, color = Muted, fontWeight = FontWeight.Bold))
                                 RoundStep("+", tr("Subir medio tono", "Up a semitone")) { shift(1) }
                             }
-                            Row(Modifier.toggleable(easy, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onEasy), verticalAlignment = Alignment.CenterVertically) {
+                            val easy = Otamatone.isEasy(text)
+                            Row(Modifier.toggleable(easy, role = androidx.compose.ui.semantics.Role.Switch) { onText(Otamatone.withEasy(text, it)) }, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(tr("Versión fácil", "Easy version"), style = Body.copy(fontWeight = FontWeight.Black))
                                     Text(tr("Solo ${Otamatone.EASY_MARKS} marcas: las notas poco usadas pasan a la marca más cercana.", "Only ${Otamatone.EASY_MARKS} marks: rarely used notes move to the closest one."), style = Body.copy(fontSize = 13.sp, color = Muted))
@@ -603,6 +603,24 @@ fun TabScreen(
             dismissButton = { TextButton(onClick = { choices = emptyList() }) { Text(tr("Cancelar", "Cancel")) } },
         )
     }
+
+    if (opening) AlertDialog(
+        onDismissRequest = { opening = false },
+        title = { Text(tr("Abrir un archivo", "Open a file")) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(tr("Puedes abrir partituras de guitarra en estos formatos:", "You can open guitar scores in these formats:"))
+                Text(tr("• Guitar Pro 3 a 8: .gp3, .gp4, .gp5, .gpx y .gp", "• Guitar Pro 3 to 8: .gp3, .gp4, .gp5, .gpx and .gp"), style = Body.copy(fontWeight = FontWeight.Bold))
+                Text(tr("• MIDI: .mid", "• MIDI: .mid"), style = Body.copy(fontWeight = FontWeight.Bold))
+                Text(tr("Si la canción tiene varios instrumentos, después eliges cuál tocar. La app la pasa a marcas para tu Otamatone.", "If the song has several instruments, you pick one next. The app turns it into marks for your Otamatone."))
+                Text(tr("¿Tienes una tab de una página web (e|--0--3--|)? No hace falta un archivo: cópiala y pégala en el cuadro de texto de la tab.", "Got a tab from a website (e|--0--3--|)? No file needed: copy it and paste it in the tab's text box."), style = Body.copy(color = Muted))
+                Text(tr("También puedes abrir estos archivos desde otra app, como Archivos o un chat, con Abrir con o Compartir.", "You can also open these files from another app, like Files or a chat, with Open with or Share."), style = Body.copy(color = Muted))
+            }
+        },
+        // Guitar Pro files have no registered MIME type, so the picker shows everything (MIDI too).
+        confirmButton = { TextButton(onClick = { opening = false; open.launch(arrayOf("*/*")) }) { Text(tr("Elegir archivo", "Choose file")) } },
+        dismissButton = { TextButton(onClick = { opening = false }) { Text(tr("Cancelar", "Cancel")) } },
+    )
 
     problem?.let { msg ->
         AlertDialog(

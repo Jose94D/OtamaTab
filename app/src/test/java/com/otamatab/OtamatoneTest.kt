@@ -178,6 +178,10 @@ class OtamatoneTest {
         assertEquals(Otamatone.convert(text).marks.size, Otamatone.EASY_MARKS + 2)
         val notes = Otamatone.easy(Otamatone.parse(text)).filterIsInstance<Otamatone.Tok.Note>().map { it.midi - 64 }
         assertEquals(listOf(0, 0, 0, 2, 2, 3, 3, 4, 4, 5, 5, 5, 12, 12, 12), notes)  // e1 -> e0 (more played than e2), e7 -> e5
+        // Turned on in a tab it is a comment line: saved with the tab, and the text turns back as it was.
+        val on = Otamatone.withEasy(text, true)
+        assertEquals(Otamatone.EASY_MARKS, Otamatone.convert(on).marks.size)
+        assertEquals(text, Otamatone.withEasy(on, false))
     }
 
     @Test fun togglesTheMouthSign() {
@@ -206,6 +210,11 @@ class OtamatoneTest {
         val typed = pasted.indices.fold("") { old, i -> Otamatone.edited(old, pasted.substring(0, i + 1)) }
         assertEquals(pasted, typed)
         assertEquals(Otamatone.fromSixLines(pasted), Otamatone.edited("", pasted))
+        // The letters give each string's tuning: drop D goes below the low E, so the song moves up an octave.
+        val drop = "e|------|\nB|------|\nG|------|\nD|------|\nA|------|\nD|-0--2-|"
+        assertEquals("D0 D2 |", Otamatone.fromSixLines(drop))
+        val down = "Eb|-0-----|\nBb|---1---|\nGb|-----0-|\nDb|-------|\nAb|-------|\nEb|-------|"
+        assertEquals("B4 B0 D4 |", Otamatone.fromSixLines(down))  // half a step down: e0 is D#4, B1 is B3, G0 is F#3
     }
 
     @Test fun ornamentsSurviveEverything() {

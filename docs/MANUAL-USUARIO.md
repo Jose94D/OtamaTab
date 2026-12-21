@@ -41,7 +41,7 @@ La app tiene cinco pantallas en el menú de abajo:
 | **Mis tabs** | Las canciones que guardaste |
 | **Afinador** | Encontrar en el tallo el lugar exacto de cada marca |
 | **Calibrar** | Decirle a la app qué notas alcanza tu Otamatone |
-| **Acerca** | Ver la versión, buscar una más nueva, elegir el tema y abrir el repositorio |
+| **Acerca** | Ver la versión, buscar una más nueva, elegir el tema y abrir la página web o el repositorio |
 
 **Tema e idioma.** La app sigue al teléfono: si tiene el tema oscuro activado, se ve oscura. Para dejarla siempre igual, elige **Claro** u **Oscuro** en **Acerca → Tema**; **Sistema** vuelve a seguir al teléfono. El idioma también sigue al teléfono: si está en español, sale en español, y en cualquier otro idioma sale en inglés, con las notas como C, D, E en vez de Do, Re, Mi. Desde Android 13 puedes elegir el idioma solo para OtamaTab en Ajustes → Apps → OtamaTab → Idioma. Las tabs compartidas sirven entre teléfonos en español y en inglés.
 

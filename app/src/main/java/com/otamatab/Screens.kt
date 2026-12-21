@@ -1001,6 +1001,9 @@ fun AcercaScreen() {
             AboutCard(tr("Desarrollador", "Developer"), "Joseph (Jose94D)") {
                 ToyButton(tr("Perfil", "Profile"), { open("https://github.com/Jose94D") }, bg = Soft, height = 44.dp)
             }
+            AboutCard(tr("Página web", "Website"), "jose94d.github.io/OtamaTab") {
+                ToyButton(tr("Abrir", "Open"), { open("https://jose94d.github.io/OtamaTab/") }, bg = Soft, height = 44.dp)
+            }
             AboutCard(tr("Repositorio", "Repository"), "github.com/Jose94D/OtamaTab") {
                 ToyButton(tr("Abrir", "Open"), { open(Update.REPO) }, bg = Soft, height = 44.dp)
             }

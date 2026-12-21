@@ -41,7 +41,7 @@ The app has five screens in the bottom menu:
 | **My tabs** | The songs you saved |
 | **Tuner** | Find the exact spot of each mark on the stem |
 | **Calibrate** | Tell the app which notes your Otamatone reaches |
-| **About** | See the version, look for a newer one, choose the theme and open the repository |
+| **About** | See the version, look for a newer one, choose the theme and open the website or the repository |
 
 **Theme and language.** The app follows your phone: if it uses the dark theme, the app looks dark. To keep it one way, choose **Light** or **Dark** in **About → Theme**; **System** follows the phone again. The language follows the phone too: in Spanish it shows Spanish, and in any other language it shows English, with notes as C, D, E instead of Do, Re, Mi. From Android 13 you can choose a language just for OtamaTab in Settings → Apps → OtamaTab → Language. Shared tabs work between phones in Spanish and English.
 

@@ -202,6 +202,10 @@ class OtamatoneTest {
         assertEquals("# Intro\nG2 B1 G2 e0 - B1 - | B3 - B5h B6~ - e3h e5 |", Otamatone.fromSixLines(pasted))
         assertEquals(null, Otamatone.fromSixLines(List(6) { "| G2 --- B1 | e0" }.joinToString("\n")))
         Otamatone.convert(Otamatone.fromSixLines(pasted)!!)  // the result is a tab the app reads
+        // Typed a character at a time it stays as written; pasted whole, it is converted.
+        val typed = pasted.indices.fold("") { old, i -> Otamatone.edited(old, pasted.substring(0, i + 1)) }
+        assertEquals(pasted, typed)
+        assertEquals(Otamatone.fromSixLines(pasted), Otamatone.edited("", pasted))
     }
 
     @Test fun ornamentsSurviveEverything() {

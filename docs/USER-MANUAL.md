@@ -1,7 +1,7 @@
 # User manual
 
 **OtamaTab** · guitar tabs and Guitar Pro files turned into Otamatone tabs
-Document version: December 2026 · app 0.5.0 · Android 8.0 or newer
+Document version: December 2026 · app 0.5.1 · Android 8.0 or newer
 
 This manual explains how to use OtamaTab step by step: set up your Otamatone, open a song, listen to it, practise it and save it. The screenshots show the app in Spanish; with your phone in English, every button reads as named here. There is also a [Spanish version](MANUAL-USUARIO.md) of this manual.
 

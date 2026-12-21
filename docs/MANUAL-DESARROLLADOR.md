@@ -1,7 +1,7 @@
 # Manual del desarrollador
 
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
-Versión del documento: diciembre de 2026 · app 0.5.0 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
+Versión del documento: diciembre de 2026 · app 0.5.1 · Kotlin + Jetpack Compose · Android 8.0+ (API 26)
 
 Este manual explica cómo está construida la app, por qué se tomaron sus decisiones técnicas y cómo trabajar en ella con seguridad: compilarla, entender sus flujos, probarla, publicarla y extenderla. Complementa al [README](../README.md), que presenta el producto, y al [Manual de usuario](MANUAL-USUARIO.md), que explica cómo se usa.
 

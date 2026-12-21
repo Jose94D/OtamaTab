@@ -185,7 +185,7 @@ La app toma el tempo real de la canción, la afinación, la cejilla y las seccio
 
 **Desde otra app.** También puedes tocar el archivo en WhatsApp, el correo o Descargas y elegir OtamaTab, o usar **Compartir → OtamaTab**. Un `.gpx` puede ser también una ruta de GPS: en ese caso la app avisa que no es de Guitar Pro.
 
-**Repeticiones.** Los compases entre signos de repetición se tocan las veces que dice el archivo, y cada final alternativo suena solo en su vuelta. Los compases repetidos conservan su número, así que la tab puede ir del 8 de vuelta al 1. En las partes, un trozo repetido aparece una sola vez. Los saltos *D.C.*, *D.S.* y *Coda* todavía no se siguen.
+**Repeticiones.** Los compases entre signos de repetición se tocan las veces que dice el archivo, y cada final alternativo suena solo en su vuelta. Los compases repetidos conservan su número, así que la tab puede ir del 8 de vuelta al 1. En las partes, un trozo repetido aparece una sola vez. También se siguen las repeticiones dentro de otras y los saltos *D.C.* (desde el comienzo), *D.S.* (desde el signo), *al Coda* y *al Fine*, como los toca Guitar Pro.
 
 Si el instrumento entra más tarde, la app se salta los compases en silencio del comienzo, pero conserva los números del archivo: si entra en el compás 18, la tab empieza en el 18.
 

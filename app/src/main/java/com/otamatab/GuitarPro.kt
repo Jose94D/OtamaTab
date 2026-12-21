@@ -48,47 +48,25 @@ object GuitarPro {
         return tracks
     }
 
-    /** Repeat signs of a bar: [start] opens a repeat, [times] > 1 closes it (how often it is played), [endings] = passes that play it (bit 0 = first, 0 = all). */
-    class Signs(val start: Boolean, val times: Int, val endings: Int)
+    /**
+     * Repeat signs of a bar: [start] opens a repeat, [times] > 1 closes it (how often it is played), [endings] = passes
+     * that play it (bit 0 = first, 0 = all), [marks] = its jump signs with Guitar Pro 6+ names (Segno, Coda, Fine,
+     * DaCapo, DaSegnoAlCoda, DaCoda...).
+     */
+    class Signs(val start: Boolean, val times: Int, val endings: Int, val marks: Set<String> = emptySet())
 
     private const val MAX_BARS = 5000
 
+    /** The jump signs in Guitar Pro 5's order, which stores the bar of each one. */
+    val GP5_MARKS = listOf("Coda", "DoubleCoda", "Segno", "SegnoSegno", "Fine") +
+        listOf("DaCapo", "DaSegno", "DaSegnoSegno").flatMap { listOf(it, it + "AlCoda", it + "AlDoubleCoda", it + "AlFine") } +
+        listOf("DaCoda", "DaDoubleCoda")
+
     /**
-     * The bars in the order they are heard, following repeats and alternate endings the way Guitar Pro plays them.
-     * shortcut: repeats inside repeats and jumps (D.C., D.S., Coda) are not followed, add them when a song needs them.
+     * The bars in the order they are heard: repeats (also inside other repeats), alternate endings, D.C., D.S., Coda
+     * and Fine, played the way Guitar Pro plays them.
      */
-    fun playOrder(signs: List<Signs>): List<Int> {
-        val out = mutableListOf<Int>()
-        var i = 0
-        while (i < signs.size) {
-            // One repeat group: up to the next start sign. Without a closing sign it is just played.
-            val open = i
-            val end = (open + 1 until signs.size).firstOrNull { signs[it].start } ?: signs.size
-            val closes = (open until end).filter { signs[it].times > 1 }
-            val hasEndings = (open until end).any { signs[it].endings != 0 }
-            val done = IntArray(signs.size)  // times each closing sign has sent the music back
-            var pass = 0
-            var ending = 0
-            while (i < end) {
-                if (signs[i].endings != 0) ending = signs[i].endings
-                val inside = closes.isNotEmpty() && i <= closes.last()
-                val played = !inside || ending == 0 || ending and (1 shl pass) != 0
-                if (played) out += i
-                if (out.size > MAX_BARS) return signs.indices.toList()  // a broken file; better without repeats than endless
-                val back = when {
-                    i !in closes -> false
-                    hasEndings -> (played || i == closes.last()) && pass < signs[i].times - 1
-                    else -> done[i] < signs[i].times - 1
-                }
-                if (back) {
-                    pass++; done[i]++; ending = 0
-                    for (c in closes) if (c < i) done[c] = 0  // a later sign repeats the earlier ones again
-                    i = open
-                } else i++
-            }
-        }
-        return out
-    }
+    fun playOrder(signs: List<Signs>) = PlayOrder.of(signs, MAX_BARS)
 
     private fun unfold(bars: List<Bar>, order: List<Int>): List<Bar> {
         val sections = bars.runningFold(null as String?) { s, b -> b.marker ?: s }.drop(1)
@@ -367,7 +345,8 @@ object GuitarPro {
         val order = playOrder(masters.map { mb ->
             val rep = mb.kid("Repeat")
             val times = if (rep?.getAttribute("end") == "true") rep.getAttribute("count").toIntOrNull() ?: 1 else 1
-            Signs(rep?.getAttribute("start") == "true", times, ids(mb.text("AlternateEndings")).filter { it in 1..8 }.sumOf { 1 shl (it - 1) })
+            val marks = mb.kid("Directions")?.let { d -> (d.kids("Target") + d.kids("Jump")).map { it.textContent.trim() }.toSet() }.orEmpty()
+            Signs(rep?.getAttribute("start") == "true", times, ids(mb.text("AlternateEndings")).filter { it in 1..8 }.sumOf { 1 shl (it - 1) }, marks)
         })
         val steps = mapOf("C" to 0, "D" to 2, "E" to 4, "F" to 5, "G" to 7, "A" to 9, "B" to 11)
 
@@ -427,6 +406,7 @@ object GuitarPro {
         var p = 0
         fun u8() = b[p++].toInt() and 0xFF
         fun i8() = b[p++].toInt()
+        fun i16() = (u8() or (u8() shl 8)).toShort().toInt()
         fun i32() = u8() or (u8() shl 8) or (u8() shl 16) or (u8() shl 24)
         fun skip(n: Int) { need(n >= 0 && p + n <= b.size); p += n }
         private fun chars(size: Int, len: Int): String {
@@ -457,7 +437,8 @@ object GuitarPro {
         if (v510) r.u8()
         when (major) { 3 -> r.i32(); 4 -> { r.i32(); r.i8() }; else -> { r.i8(); r.i32() } }  // key, octave
         r.skip(64 * 12)  // MIDI channels
-        if (major == 5) r.skip(38 + 4)  // directions, master reverb
+        // The bar (from 1, -1 = none) of each jump sign, then the master reverb.
+        val marksAt = if (major == 5) GP5_MARKS.map { it to r.i16() }.also { r.skip(4) } else emptyList()
         val measureCount = r.i32(); val trackCount = r.i32()
         need(measureCount in 1..100_000 && trackCount in 1..128)
 
@@ -484,7 +465,7 @@ object GuitarPro {
                 if (f and 0x10 == 0) r.skip(1)
                 r.u8()  // triplet feel
             }
-            signs += Signs(f and 0x04 != 0, times, endings)
+            signs += Signs(f and 0x04 != 0, times, endings, marksAt.filter { it.second == i + 1 }.map { it.first }.toSet())
             num * 4.0 / den
         }
 

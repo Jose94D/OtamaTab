@@ -55,7 +55,7 @@ Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y
 **Ya funcionan:**
 
 - **Convertir tablaturas** escritas a mano o pegadas: `cuerda + traste` (`e3`, `B1`…), `-` alarga la nota, `.` es silencio y `|` separa compases. Las líneas con `#` marcan secciones y las con `//` son comentarios. También se pueden pegar las tabs comunes de seis líneas (`e|--0--3--|`).
-- **Importar Guitar Pro** 3, 4, 5, 6 (`.gpx`) y 7/8 (`.gp`), también desde otras apps y con sus repeticiones y adornos (ligados, deslizamientos, estirones y vibratos): eliges el instrumento, la voz y si en los acordes se toca la nota aguda o la grave. Se respetan la afinación de cada pista, la cejilla y el tempo real de la canción, y las secciones del archivo pasan a ser partes. El ritmo se respeta, incluidos tresillos y fusas. Las baterías se descartan solas.
+- **Importar Guitar Pro** 3, 4, 5, 6 (`.gpx`) y 7/8 (`.gp`), también desde otras apps y con sus repeticiones, saltos D.C./D.S./Coda y adornos (ligados, deslizamientos, estirones y vibratos): eliges el instrumento, la voz y si en los acordes se toca la nota aguda o la grave. Se respetan la afinación de cada pista, la cejilla y el tempo real de la canción, y las secciones del archivo pasan a ser partes. El ritmo se respeta, incluidos tresillos y fusas. Las baterías se descartan solas.
 - **Abrir MIDI** (`.mid`): cada pista es un instrumento, con su tempo, compases y marcadores.
 - **Calibración:** la app mide con el micrófono qué nota da cada marca de tu tallo, y la tab se arma con esas marcas. Cada posición del interruptor (Low, Mid, High) guarda su propia calibración.
 - **Interruptor recomendado:** para cada canción, la app indica con una ★ si conviene Low, Mid o High. Si la canción no cabe en tu calibración moviéndola por octavas, ajusta el tono los semitonos justos y te lo dice.
@@ -148,4 +148,4 @@ App personal sin relación con Maywa Denki ni con los fabricantes del Otamatone.
 
 ## Licencia
 
-El código de OtamaTab se distribuye bajo la [licencia MIT](LICENSE): puedes usarlo, copiarlo y modificarlo, manteniendo el aviso de copyright. Los archivos de prueba de Guitar Pro conservan sus licencias originales (LGPL-3.0 y MPL-2.0, detalle en [SOURCES.txt](app/src/test/resources/gp/SOURCES.txt)) y las fuentes, la SIL Open Font License.
+El código de OtamaTab se distribuye bajo la [licencia MIT](LICENSE): puedes usarlo, copiarlo y modificarlo, manteniendo el aviso de copyright. La excepción es [PlayOrder.kt](app/src/main/java/com/otamatab/PlayOrder.kt), el orden de repeticiones y saltos, que viene de alphaTab y sigue bajo la Mozilla Public License 2.0. Los archivos de prueba de Guitar Pro conservan sus licencias originales (LGPL-3.0 y MPL-2.0, detalle en [SOURCES.txt](app/src/test/resources/gp/SOURCES.txt)) y las fuentes, la SIL Open Font License.

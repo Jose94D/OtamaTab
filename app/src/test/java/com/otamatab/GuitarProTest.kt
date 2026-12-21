@@ -105,9 +105,10 @@ class GuitarProTest {
 
     @Test
     fun followsRepeatsAndAlternateEndings() {
-        // "[" opens, "xN" closes after N times, "eN" = only on pass N.
+        // "[" opens, "xN" closes after N times, "eN" = only on pass N, capitalised words are jump signs.
         fun order(vararg bars: String) = GuitarPro.playOrder(bars.map { b ->
-            GuitarPro.Signs('[' in b, Regex("x(\\d)").find(b)?.groupValues?.get(1)?.toInt() ?: 1, Regex("e(\\d)").findAll(b).sumOf { 1 shl (it.groupValues[1].toInt() - 1) })
+            GuitarPro.Signs('[' in b, Regex("x(\\d)").find(b)?.groupValues?.get(1)?.toInt() ?: 1, Regex("e(\\d)").findAll(b).sumOf { 1 shl (it.groupValues[1].toInt() - 1) },
+                b.split(" ").filter { it.firstOrNull()?.isUpperCase() == true }.toSet())
         }).map { it + 1 }
         assertEquals(listOf(1, 2, 3, 2, 3, 4), order("", "[", "x2", ""))
         assertEquals(listOf(1, 2, 1, 2, 3), order("", "x2", ""))  // no start sign: from the beginning
@@ -117,6 +118,21 @@ class GuitarProTest {
         assertEquals(listOf(1, 1, 2, 3, 2, 3), order("[x2", "[", "x2"))
         assertEquals(listOf(1, 2), order("[", ""))  // never closed
         assertEquals(listOf(1, 1, 2, 1, 1, 2), order("[x2", "x2"))  // the second sign repeats the first one too
+        // Expected orders from alphaTab's own tests (bars counted from 1 here).
+        assertEquals(listOf(1, 2, 3, 2, 3, 4, 5, 1, 2, 3, 2, 3, 4, 5, 6, 7, 8, 9, 8, 9, 10, 11, 7, 8, 9, 8, 9, 10, 11),
+            order("[", "[", "x2", "", "x2", "", "[", "[", "x2", "", "x2"))  // repeats inside repeats
+        assertEquals(listOf(1, 2, 1, 3, 4, 5, 4, 6, 4, 6, 4, 6, 7), order("[", "e1", "e2 x2", "[", "e1", "e2 e3 e4 x4", ""))
+        assertEquals(listOf(1, 2, 1, 2, 3, 1, 2, 3, 4), order("[", "x2", "DaCapo", ""))
+        assertEquals(listOf(1, 2, 1, 2, 3, 4, 1, 2, 3), order("[", "x2", "Fine", "DaCapoAlFine", ""))
+        assertEquals(listOf(1, 2, 1, 2, 3, 4, 1, 2, 3, 5), order("[", "x2", "DaCoda", "DaCapoAlCoda", "Coda"))
+        assertEquals(listOf(1, 2, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 4, 5, 6, 11, 12, 13, 13),
+            order("[", "x2", "", "Segno", "[x2", "DaCoda", "", "", "DaSegnoAlCoda", "", "Coda", "", "[x2"))
+        assertEquals(listOf(1, 2, 3, 1, 2, 3, 1, 2, 4), order("[", "DaCoda", "x2 DaCapoAlCoda", "Coda"))  // the jump waits for the last pass
+        assertEquals(listOf(1, 2, 3, 2, 4, 5), order("", "[", "e1 x2 DaCapo", "e2", ""))  // not in an ending that is skipped
+        assertEquals(listOf(1, 2, 3, 4, 1, 2, 3, 4, 5), order("", "DaCoda", "Coda", "DaCapoAlCoda", ""))
+        assertEquals(listOf(1, 2, 3, 4, 2, 3, 4), order("", "Segno", "", "DaSegno"))  // no endless loop: each jump is followed once
+        // A real file with one jump sign on each bar: the D.C. of bar 6 is the first one followed, then it plays to the end.
+        assertEquals((1..6) + (1..19), numbers(read("Directions.gp5").first()))
         // The same song in three formats; the order is the one alphaTab's own tests expect.
         for (f in listOf("endings.gp5", "endings.gpx", "endings.gp")) assertEquals(f, listOf(1, 2, 1, 3, 4, 1, 2, 1, 5), numbers(read(f).single()))
         assertEquals(4000, GuitarPro.playOrder(List(4000) { GuitarPro.Signs(true, 100, 0) }).size)

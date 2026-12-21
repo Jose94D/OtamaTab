@@ -9,6 +9,7 @@ local.properties
 # Archivos generados: el APK va en Releases, no en el repositorio
 *.apk
 *.wav
+!docs/audio/*.wav
 
 # Dónde está la llave que firma los releases (ver docs/MANUAL-DESARROLLADOR.md, 13)
 keystore.properties

@@ -6,7 +6,7 @@ App Android que convierte tablaturas de guitarra y archivos de **Guitar Pro** en
 
 Funciona **dentro del teléfono**: sin servidor ni cuentas. Las tabs, el tempo y la calibración se guardan en el dispositivo. Internet solo se usa para avisar cuando hay una versión nueva y descargarla.
 
-> Para usar la app, el punto de partida es el [Manual de usuario](docs/MANUAL-USUARIO.md). Para trabajar en el código, el [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md).
+> Para usar la app, el punto de partida es el [Manual de usuario](docs/MANUAL-USUARIO.md) ([English](docs/USER-MANUAL.md)). Para trabajar en el código, el [Manual del desarrollador](docs/MANUAL-DESARROLLADOR.md).
 
 > **Estado:** todas las funciones principales andan. El sonido y "Tocar yo" están probados en un celular real con un Otamatone.
 
@@ -131,6 +131,8 @@ app/src/test/
 └── resources/gp/            Archivos de Guitar Pro de prueba (ver SOURCES.txt)
 docs/
 ├── MANUAL-USUARIO.md        Cómo usar la app paso a paso
+├── USER-MANUAL.md           El manual de usuario en inglés
+├── index.html               Página web del proyecto (GitHub Pages), con fonts/, audio/, icon.svg y qr.svg
 ├── MANUAL-DESARROLLADOR.md  Arquitectura, flujos, pruebas, publicación y cómo extenderla
 ├── banner.png               Banner de este README
 ├── herramientas/banner.py   Script que dibuja el banner (Python + Pillow)

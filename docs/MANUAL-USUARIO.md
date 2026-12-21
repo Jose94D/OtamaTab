@@ -3,7 +3,7 @@
 **OtamaTab** · tablaturas de guitarra y Guitar Pro convertidas en tabs para Otamatone
 Versión del documento: diciembre de 2026 · app 0.5.0 · Android 8.0 o superior
 
-Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md).
+Este manual explica cómo usar OtamaTab paso a paso: preparar tu Otamatone, abrir una canción, escucharla, practicarla y guardarla. Si quieres saber cómo está hecha la app, revisa el [Manual del desarrollador](MANUAL-DESARROLLADOR.md). This manual is also available [in English](USER-MANUAL.md).
 
 ---
 

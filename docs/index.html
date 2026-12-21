@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OtamaTab: tabs para Otamatone desde guitarra, Guitar Pro y MIDI</title>
+<meta name="description" content="App Android gratis que convierte tablaturas de guitarra, archivos Guitar Pro y MIDI en tabs para Otamatone: marcas numeradas para el tallo, calibradas a tu instrumento, para escuchar y practicar. Free Otamatone tabs app.">
+<link rel="canonical" href="https://jose94d.github.io/OtamaTab/">
+<meta name="robots" content="index, follow">
+<meta name="author" content="Jose94D">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="OtamaTab">
+<meta property="og:url" content="https://jose94d.github.io/OtamaTab/">
+<meta property="og:title" content="OtamaTab: tabs para Otamatone">
+<meta property="og:description" content="Tablaturas de guitarra, Guitar Pro y MIDI convertidas en tabs para Otamatone. App Android gratis.">
+<meta property="og:image" content="https://jose94d.github.io/OtamaTab/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OtamaTab: un Otamatone con las marcas 1 a 7 en el tallo">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1E2A78">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "MobileApplication",
+  "name": "OtamaTab",
+  "description": "Convierte tablaturas de guitarra, archivos Guitar Pro y MIDI en tabs para Otamatone, con marcas numeradas para el tallo calibradas a tu instrumento.",
+  "url": "https://jose94d.github.io/OtamaTab/",
+  "downloadUrl": "https://github.com/Jose94D/OtamaTab/releases/latest/download/OtamaTab.apk",
+  "operatingSystem": "Android 8.0+",
+  "applicationCategory": "MusicApplication",
+  "inLanguage": ["es", "en"],
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "image": "https://jose94d.github.io/OtamaTab/og.png",
+  "screenshot": ["https://jose94d.github.io/OtamaTab/capturas/tab.png", "https://jose94d.github.io/OtamaTab/capturas/modo-practica.png"],
+  "author": { "@type": "Person", "name": "Jose94D", "url": "https://github.com/Jose94D" },
+  "license": "https://opensource.org/licenses/MIT"
+}
+</script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Zen Maru"; src: url(fonts/zen_maru_black.woff2) format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url(fonts/nunito.woff2) format("woff2"); font-weight: 200 1000; font-display: swap; }
+:root {
+  --navy: #1E2A78; --orange: #F0531C; --yellow: #FFC93C; --pink: #F48BB4;
+  --cream: #FFF4E0; --card: #FFFFFF; --ink: #1E2A78; --muted: #4A5296; --line: #1E2A78; --dot: rgba(30, 42, 120, .13);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --cream: #0C1135; --card: #172057; --ink: #FFF4E0; --muted: #C9CCE3; --line: #C9CCE3; --dot: rgba(201, 204, 227, .10); }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; font: 500 17px/1.55 Nunito, system-ui, sans-serif; color: var(--ink);
+  background: var(--cream) radial-gradient(var(--dot) 1.4px, transparent 1.6px) 0 0 / 22px 22px;
+}
+html.en .es, html:not(.en) .en { display: none !important; }
+a { color: inherit; }
+h1, h2, h3, .brand { font-family: "Zen Maru", Nunito, sans-serif; font-weight: 900; line-height: 1.15; }
+h2 { font-size: clamp(28px, 4.5vw, 40px); margin: 0 0 8px; }
+h3 { font-size: 20px; margin: 0 0 6px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+.lede { color: var(--muted); font-size: 18px; max-width: 60ch; margin: 0 0 28px; }
+section.wrap { padding-top: 64px; padding-bottom: 8px; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; border-radius: 8px; }
+
+/* Header band, like the app's */
+header { background: var(--navy); color: #FFF4E0; border-bottom: 10px solid var(--pink); border-radius: 0 0 36px 36px; }
+nav { display: flex; align-items: center; gap: 14px; padding: 16px 0; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 26px; text-decoration: none; margin-right: auto; }
+.brand b { color: var(--yellow); font-weight: 900; }
+.brand svg { width: 44px; height: 44px; }
+nav a.link { color: #C9CCE3; text-decoration: none; font-weight: 700; font-size: 15px; }
+nav a.link:hover { color: #FFF4E0; }
+.lang { border: 2px solid #C9CCE3; background: none; color: #FFF4E0; font: 800 14px Nunito, sans-serif; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.lang:hover { border-color: var(--yellow); color: var(--yellow); }
+@media (max-width: 640px) { nav a.link { display: none; } }
+
+.hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 32px; align-items: center; padding: 34px 0 54px; }
+.hero h1 { font-size: clamp(36px, 6.4vw, 62px); margin: 0 0 16px; }
+.hero h1 em { font-style: normal; color: var(--yellow); }
+.hero p { color: #C9CCE3; font-size: 19px; margin: 0 0 26px; max-width: 34em; }
+.hero .shot { justify-self: center; width: min(300px, 80vw); transform: rotate(3deg); }
+@media (max-width: 820px) { .hero { grid-template-columns: 1fr; } .hero .shot { transform: none; width: min(260px, 72vw); } }
+
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; background: var(--yellow); color: #1E2A78;
+  font: 900 19px "Zen Maru", Nunito, sans-serif; text-decoration: none; padding: 15px 26px; border-radius: 999px;
+  border: 3px solid #1E2A78; box-shadow: 0 5px 0 #0C1135; transition: transform .12s, box-shadow .12s;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #0C1135; }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0C1135; }
+.btn svg { width: 22px; height: 22px; }
+.meta { color: #C9CCE3; font-size: 14px; line-height: 1.4; }
+.meta a { color: #FFF4E0; }
+.extras { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; margin-top: 30px; }
+.listen {
+  display: inline-flex; align-items: center; gap: 12px; background: none; color: #FFF4E0; cursor: pointer; text-align: left;
+  border: 2px solid #C9CCE3; border-radius: 999px; padding: 8px 20px 8px 8px; font: 800 16px Nunito, sans-serif; line-height: 1.2;
+}
+.listen:hover { border-color: var(--yellow); }
+.listen svg { width: 40px; height: 40px; padding: 9px; border-radius: 50%; background: var(--orange); fill: #fff; flex: none; }
+.listen small { display: block; font-weight: 600; font-size: 13px; color: #C9CCE3; }
+html.en .listen small.es, html:not(.en) .listen small.en { display: none; }
+.listen .pause, .listen[aria-pressed="true"] .play { display: none; }
+.listen[aria-pressed="true"] .pause { display: inline; }
+.qr { display: none; align-items: center; gap: 14px; max-width: 280px; }
+.qr img { border-radius: 10px; border: 3px solid #fff; background: #fff; flex: none; }
+.qr p { margin: 0; color: #C9CCE3; font-size: 14px; line-height: 1.4; }
+/* Only where there's a mouse and room: on a phone the download button is the way. */
+@media (hover: hover) and (pointer: fine) and (min-width: 821px) { .qr { display: flex; } }
+
+/* The stem with numbered marks: the app's signature */
+.stem { position: relative; height: 34px; margin: 4px 0 30px; max-width: 470px; }
+.stem::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 12px; border-radius: 6px; background: var(--pink); }
+.stem::after { content: ""; position: absolute; left: 14px; right: 14px; top: 15px; height: 4px; border-radius: 2px; background: #151515; }
+.stem span {
+  position: absolute; top: 0; z-index: 1; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  font: 900 15px "Zen Maru", sans-serif; color: #1E2A78; background: #fff; border: 4px solid var(--c);
+  animation: sing 3.6s infinite; animation-delay: calc(var(--i) * .45s);
+}
+@keyframes sing { 0%, 12%, 100% { transform: scale(1); } 6% { transform: scale(1.28); } }
+@media (prefers-reduced-motion: reduce) { .stem span { animation: none; } html { scroll-behavior: auto; } }
+
+.phone { border-radius: 30px; border: 4px solid #0C1135; box-shadow: 0 14px 30px rgba(0, 0, 0, .3); display: block; width: 100%; height: auto; background: #0C1135; }
+
+/* Steps */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; counter-reset: s; }
+.card { background: var(--card); border: 3px solid var(--line); border-radius: 26px; padding: 22px; box-shadow: 0 5px 0 var(--line); }
+.steps .card::before {
+  counter-increment: s; content: counter(s); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  font: 900 20px "Zen Maru", sans-serif; color: #1E2A78; background: #fff; border: 5px solid var(--c); margin-bottom: 12px;
+}
+.card p { margin: 0; color: var(--muted); }
+code { white-space: nowrap; font: 700 .92em ui-monospace, Consolas, monospace; background: color-mix(in srgb, var(--pink) 25%, transparent); padding: 1px 6px; border-radius: 6px; }
+@media (max-width: 820px) { .steps { grid-template-columns: 1fr; } }
+
+/* Screenshots */
+.shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin: 0; }
+.shots figure, .wideshot { margin: 0; }
+.shots figcaption, .wideshot figcaption { text-align: center; font-weight: 800; margin-top: 12px; font-size: 15px; color: var(--muted); }
+.shots .phone, .wideshot .phone { border-radius: 22px; box-shadow: 0 8px 18px rgba(0, 0, 0, .25); }
+.wideshot { max-width: 760px; margin: 40px auto 0; }
+@media (max-width: 720px) { .shots { grid-template-columns: repeat(2, 1fr); gap: 20px; } }
+
+/* Features */
+.features { max-width: 860px; border-top: 2px solid color-mix(in srgb, var(--line) 20%, transparent); }
+.feat { display: grid; grid-template-columns: 14px 230px 1fr; gap: 18px; align-items: start; padding: 16px 4px; border-bottom: 2px solid color-mix(in srgb, var(--line) 20%, transparent); }
+.feat::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 4px solid var(--c); box-sizing: border-box; margin-top: 6px; }
+.feat h3 { font-size: 18px; margin: 0; }
+.feat p { margin: 0; color: var(--muted); }
+@media (max-width: 720px) { .feat { grid-template-columns: 14px 1fr; row-gap: 2px; } .feat::before { grid-row: span 2; } }
+
+/* Install */
+.install { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.install ol { margin: 0; padding-left: 22px; }
+.install li { margin: 6px 0; }
+.install li::marker { font-weight: 900; color: var(--orange); }
+.note { font-size: 15px; color: var(--muted); margin-top: 12px; }
+@media (max-width: 820px) { .install { grid-template-columns: 1fr; } }
+
+footer { margin-top: 70px; background: var(--navy); color: #C9CCE3; padding: 34px 0 40px; border-top: 10px solid var(--pink); border-radius: 36px 36px 0 0; font-size: 15px; }
+footer .cols { display: flex; flex-wrap: wrap; gap: 14px 34px; align-items: center; }
+footer a { color: #FFF4E0; font-weight: 700; }
+footer p { margin: 16px 0 0; max-width: 70ch; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav aria-label="Principal">
+      <a class="brand" href="#"><svg aria-hidden="true"><use href="#face"/></svg><span>Otama<b>Tab</b></span></a>
+      <a class="link" href="#como"><span class="es">Cómo funciona</span><span class="en">How it works</span></a>
+      <a class="link" href="#funciones"><span class="es">Funciones</span><span class="en">Features</span></a>
+      <a class="link" href="#instalar"><span class="es">Instalar</span><span class="en">Install</span></a>
+      <button class="lang" id="lang" type="button" aria-label="Change language / Cambiar idioma"><span class="es">English</span><span class="en">Español</span></button>
+    </nav>
+    <div class="hero">
+      <div>
+        <h1><span class="es">Tus canciones de guitarra, <em>listas para tu Otamatone</em></span><span class="en">Your guitar songs, <em>ready for your Otamatone</em></span></h1>
+        <div class="stem" aria-hidden="true">
+          <span style="left:3%;--c:#F0531C;--i:0">1</span><span style="left:21%;--c:#E8A800;--i:1">2</span><span style="left:39%;--c:#1BA39C;--i:2">3</span>
+          <span style="left:57%;--c:#E0457B;--i:3">4</span><span style="left:75%;--c:#3D5AFE;--i:4">5</span><span style="left:90%;--c:#8E44AD;--i:5">6</span>
+        </div>
+        <p><span class="es">OtamaTab convierte tablaturas, archivos de Guitar Pro y MIDI en marcas numeradas para el tallo, calibradas a tu instrumento. Escucha cómo suena, practica por partes y deja que la app te siga mientras tocas.</span><span class="en">OtamaTab turns guitar tabs, Guitar Pro and MIDI files into numbered marks on the stem, calibrated to your instrument. Hear how it sounds, practise part by part and let the app follow you while you play.</span></p>
+        <div class="cta">
+          <a class="btn" href="https://github.com/Jose94D/OtamaTab/releases/latest/download/OtamaTab.apk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            <span class="es">Descargar APK</span><span class="en">Download APK</span>
+          </a>
+          <div class="meta"><span class="es">Gratis · Android 8.0 o superior</span><span class="en">Free · Android 8.0 or newer</span><span id="ver"></span><br>
+            <a href="https://github.com/Jose94D/OtamaTab/releases/latest"><span class="es">Novedades de esta versión</span><span class="en">What's new in this version</span></a></div>
+        </div>
+        <div class="extras">
+          <button class="listen" id="listen" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M8 5v14l11-7z"/><path class="pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+            <span><span class="es">Escucha cómo suena</span><span class="en">Hear how it sounds</span><small class="es">Una melodía con la voz de la app</small><small class="en">A tune in the app's voice</small></span>
+          </button>
+          <audio id="demo" src="audio/otamatab.wav" preload="none"></audio>
+          <div class="qr"><img src="qr.svg" width="88" height="88" alt="Código QR para descargar OtamaTab.apk en el teléfono / QR code to download OtamaTab.apk on your phone">
+            <p><span class="es">¿Estás en el computador? Escanea con tu teléfono para descargarla.</span><span class="en">On a computer? Scan with your phone to download it.</span></p></div>
+        </div>
+      </div>
+      <img class="phone shot" fetchpriority="high" src="capturas/modo-oscuro.png" width="1080" height="2400" alt="Pantalla Tab de OtamaTab en modo oscuro: el tallo con sus marcas de colores y la tab en una línea, con cada nota a la altura de su marca.">
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="como" class="wrap">
+    <h2><span class="es">Cómo funciona</span><span class="en">How it works</span></h2>
+    <p class="lede"><span class="es">Tres pasos, y todo pasa dentro del teléfono: sin cuentas ni servidores.</span><span class="en">Three steps, all inside your phone: no accounts, no servers.</span></p>
+    <div class="steps">
+      <div class="card" style="--c:#F0531C"><h3><span class="es">Trae tu canción</span><span class="en">Bring your song</span></h3>
+        <p><span class="es">Pega una tab de internet (<code>e|--0--3--|</code>), escríbela a mano o abre un archivo de Guitar Pro (3 a 8) o MIDI. Si tiene varios instrumentos, eliges cuál tocar.</span><span class="en">Paste a tab from the web (<code>e|--0--3--|</code>), type it in, or open a Guitar Pro (3 to 8) or MIDI file. If it has several instruments, pick the one to play.</span></p></div>
+      <div class="card" style="--c:#1BA39C"><h3><span class="es">Calibra tu tallo</span><span class="en">Calibrate your stem</span></h3>
+        <p><span class="es">La app escucha tu Otamatone con el micrófono, mide qué nota da cada marca y te dice si conviene Low, Mid o High. También imprime una plantilla del tallo a tamaño real.</span><span class="en">The app listens to your Otamatone through the mic, measures which note each mark plays and tells you whether Low, Mid or High fits best. It also prints a life-size stem template.</span></p></div>
+      <div class="card" style="--c:#3D5AFE"><h3><span class="es">Escucha y toca</span><span class="en">Listen and play</span></h3>
+        <p><span class="es">Oye la canción con una voz parecida al Otamatone, practica por partes con bucle y metrónomo, o usa <b>Tocar yo</b>: la tab espera a que toques cada nota.</span><span class="en">Hear the song in an Otamatone-like voice, practise part by part with loop and metronome, or use <b>Play along</b>: the tab waits for you to play each note.</span></p></div>
+    </div>
+  </section>
+
+  <section class="wrap" aria-labelledby="capturas">
+    <h2 id="capturas"><span class="es">Así se ve</span><span class="en">See it</span></h2>
+    <div class="shots">
+      <figure><img class="phone" loading="lazy" src="capturas/tab.png" width="1080" height="2400" alt="Pantalla Tab con el tallo y la tab en filas."><figcaption>Tab</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="capturas/importar.png" width="1080" height="2400" alt="Elegir el instrumento de un archivo de Guitar Pro."><figcaption><span class="es">Importar Guitar Pro</span><span class="en">Guitar Pro import</span></figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="capturas/calibrar.png" width="1080" height="2400" alt="Pantalla Calibrar con el tallo y el interruptor Low, Mid o High."><figcaption><span class="es">Calibrar</span><span class="en">Calibrate</span></figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="capturas/mis-tabs.png" width="1080" height="2400" alt="Mis tabs con buscador y tabs guardadas."><figcaption><span class="es">Mis tabs</span><span class="en">My tabs</span></figcaption></figure>
+    </div>
+    <figure class="wideshot"><img class="phone" loading="lazy" src="capturas/modo-practica.png" width="2400" height="1080" alt="Modo práctica en horizontal con el tallo acostado y una parte de la canción."><figcaption><span class="es">Modo práctica, con el teléfono de lado</span><span class="en">Practice mode, with the phone sideways</span></figcaption></figure>
+  </section>
+
+  <section id="funciones" class="wrap">
+    <h2><span class="es">Funciones</span><span class="en">Features</span></h2>
+    <p class="lede"><span class="es">Todo lo que necesitas para pasar de la guitarra al Otamatone.</span><span class="en">Everything you need to go from guitar to Otamatone.</span></p>
+    <div class="features">
+      <div class="feat" style="--c:#F0531C"><h3><span class="es">Guitar Pro y MIDI</span><span class="en">Guitar Pro and MIDI</span></h3><p><span class="es">GP3 a GP8 y .mid, con repeticiones y saltos D.C., D.S. y Coda.</span><span class="en">GP3 to GP8 and .mid, with repeats and D.C., D.S. and Coda jumps.</span></p></div>
+      <div class="feat" style="--c:#E8A800"><h3><span class="es">Tabs de internet</span><span class="en">Tabs from the web</span></h3><p><span class="es">Pega una tab de seis líneas y se convierte sola.</span><span class="en">Paste a six-line tab and it converts itself.</span></p></div>
+      <div class="feat" style="--c:#1BA39C"><h3><span class="es">Adornos</span><span class="en">Ornaments</span></h3><p><span class="es">Ligados, deslizamientos, estirones y vibrato, que se ven y se oyen.</span><span class="en">Legato, slides, bends and vibrato, seen and heard.</span></p></div>
+      <div class="feat" style="--c:#E0457B"><h3><span class="es">Practicar por partes</span><span class="en">Practise in parts</span></h3><p><span class="es">Bucle, velocidad, metrónomo y modo práctica en horizontal.</span><span class="en">Loop, speed, metronome and a landscape practice mode.</span></p></div>
+      <div class="feat" style="--c:#3D5AFE"><h3><span class="es">Tocar yo</span><span class="en">Play along</span></h3><p><span class="es">La app te escucha y avanza cuando tocas la nota correcta.</span><span class="en">The app listens and moves on when you play the right note.</span></p></div>
+      <div class="feat" style="--c:#8E44AD"><h3><span class="es">Versión fácil</span><span class="en">Easy version</span></h3><p><span class="es">La canción en solo 6 marcas, para empezar.</span><span class="en">The song in just 6 marks, to get started.</span></p></div>
+      <div class="feat" style="--c:#2E7D32"><h3><span class="es">Guardar y compartir</span><span class="en">Save and share</span></h3><p><span class="es">Tus tabs con su tempo, respaldo en un archivo y envío por cualquier app.</span><span class="en">Your tabs with their tempo, a backup file and sharing through any app.</span></p></div>
+      <div class="feat" style="--c:#F48BB4"><h3><span class="es">Privada</span><span class="en">Private</span></h3><p><span class="es">El micrófono nunca se graba y no hay cuentas.</span><span class="en">The mic is never recorded and there are no accounts.</span></p></div>
+    </div>
+  </section>
+
+  <section id="instalar" class="wrap">
+    <h2><span class="es">Instalar</span><span class="en">Install</span></h2>
+    <p class="lede"><span class="es">OtamaTab no está en Play Store: se instala desde el archivo APK.</span><span class="en">OtamaTab isn't on the Play Store: you install it from the APK file.</span></p>
+    <div class="install">
+      <div class="card">
+        <h3><span class="es">La primera vez</span><span class="en">First time</span></h3>
+        <ol class="es">
+          <li>Desde el teléfono, toca <b>Descargar APK</b>.</li>
+          <li>Abre <code>OtamaTab.apk</code>. Android pide permitir "instalar apps desconocidas" para el navegador o la app de archivos: acéptalo y vuelve atrás.</li>
+          <li>Toca <b>Instalar</b>. Si aparece Google Play Protect, es porque la app no viene de Play Store.</li>
+        </ol>
+        <ol class="en">
+          <li>On your phone, tap <b>Download APK</b>.</li>
+          <li>Open <code>OtamaTab.apk</code>. Android asks you to allow "install unknown apps" for the browser or file app: allow it and go back.</li>
+          <li>Tap <b>Install</b>. If Google Play Protect shows up, it's because the app doesn't come from the Play Store.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3><span class="es">Actualizar</span><span class="en">Updating</span></h3>
+        <p><span class="es">No hace falta volver aquí: al abrir la app, si hay una versión nueva te avisa, te muestra las novedades y la instala con un botón. Tus tabs, tempos y calibración se conservan.</span><span class="en">No need to come back here: when you open the app it tells you about a new version, shows what's new and installs it with one button. Your tabs, tempos and calibration are kept.</span></p>
+        <p class="note"><span class="es">No desinstales la app para actualizar: desinstalar borra lo guardado. Para cambiar de teléfono, haz un respaldo en Mis tabs.</span><span class="en">Don't uninstall the app to update: uninstalling deletes what you saved. To move to another phone, make a backup in My tabs.</span></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <a class="brand" href="#" style="color:#FFF4E0;font-size:22px"><svg aria-hidden="true"><use href="#face"/></svg><span>Otama<b>Tab</b></span></a>
+      <a class="es" href="https://github.com/Jose94D/OtamaTab/blob/main/docs/MANUAL-USUARIO.md">Manual de usuario</a><a class="en" href="https://github.com/Jose94D/OtamaTab/blob/main/docs/USER-MANUAL.md">User manual</a>
+      <a href="https://github.com/Jose94D/OtamaTab"><span class="es">Código en GitHub</span><span class="en">Source on GitHub</span></a>
+      <a href="https://github.com/Jose94D/OtamaTab/releases"><span class="es">Todas las versiones</span><span class="en">All versions</span></a>
+      <a href="https://github.com/Jose94D/OtamaTab/issues"><span class="es">Reportar un problema</span><span class="en">Report a problem</span></a>
+    </div>
+    <p><span class="es">App personal y gratuita, de código abierto bajo licencia MIT, sin relación con Maywa Denki ni con los fabricantes del Otamatone. Las canciones no vienen incluidas: cada quien importa las tablaturas que tiene. Fuentes Nunito y Zen Maru Gothic bajo la SIL Open Font License.</span><span class="en">A free personal app, open source under the MIT licence, not affiliated with Maywa Denki or the makers of the Otamatone. No songs are included: you import the tabs you have. Nunito and Zen Maru Gothic fonts under the SIL Open Font License.</span></p>
+  </div>
+</footer>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="face" viewBox="27 25 50 63">
+    <path d="M58,58 L58,32" stroke="#F48BB4" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M58,31 Q68,28 71,35 Q73,41 67,43" stroke="#F48BB4" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <path d="M58,38 L58,55" stroke="#151515" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M30,72 C30,62 40,56 52,56 C64,56 74,62 74,72 C74,81 65,86 52,86 C39,86 30,81 30,72 Z" fill="#F48BB4" stroke="#C24F82" stroke-width="1.6"/>
+    <ellipse cx="44" cy="64" rx="8" ry="3.5" fill="#fff" fill-opacity=".35"/>
+    <circle cx="44.2" cy="72" r="2.2" fill="#151515"/><circle cx="59.8" cy="72" r="2.2" fill="#151515"/>
+    <path d="M38,77.5 Q52,81 66,77.5" stroke="#C24F82" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+  </symbol>
+</svg>
+<script>
+  // Language: the saved choice, else the browser's. Both texts are in the page; CSS shows one.
+  const root = document.documentElement;
+  function setLang(l) { root.classList.toggle('en', l === 'en'); root.lang = l; try { localStorage.setItem('lang', l); } catch (e) {} }
+  let saved = null; try { saved = localStorage.getItem('lang'); } catch (e) {}
+  setLang(saved || ((navigator.language || 'es').toLowerCase().startsWith('es') ? 'es' : 'en'));
+  document.getElementById('lang').onclick = () => setLang(root.classList.contains('en') ? 'es' : 'en');
+  // Latest version number from GitHub; the page works the same without it.
+  fetch('https://api.github.com/repos/Jose94D/OtamaTab/releases/latest').then(r => r.ok ? r.json() : null).then(r => {
+    if (!r || !r.tag_name) return;
+    const apk = (r.assets || []).find(a => a.name.endsWith('.apk'));
+    document.getElementById('ver').textContent = ' · v' + r.tag_name.replace(/^v/, '') + (apk ? ' · ' + (apk.size / 1048576).toFixed(1) + ' MB' : '');
+  }).catch(() => {});
+  // The listen button plays the demo and shows pause while it sounds.
+  const demo = document.getElementById('demo'), listen = document.getElementById('listen');
+  listen.onclick = () => demo.paused ? demo.play() : demo.pause();
+  demo.onplay = () => listen.setAttribute('aria-pressed', 'true');
+  demo.onpause = demo.onended = () => { listen.setAttribute('aria-pressed', 'false'); if (demo.ended) demo.currentTime = 0; };
+</script>
+</body>
+</html>

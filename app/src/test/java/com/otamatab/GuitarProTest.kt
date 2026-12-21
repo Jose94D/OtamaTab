@@ -166,6 +166,21 @@ class GuitarProTest {
     }
 
     @Test
+    fun playedInMidiKeepsTripletsAndSwing() {
+        // 480 ticks a quarter, 4/4, every note a few ticks off: a quarter, swung eighths, a triplet, four sixteenths.
+        val starts = listOf(6, 480 - 8, 480 + 330, 960 + 4, 960 + 165, 960 + 310, 1440 - 5, 1440 + 128, 1440 + 236, 1440 + 365)
+        val keys = listOf(72, 74, 76, 77, 76, 74, 72, 74, 76, 77)
+        val ev = mutableListOf<Int>(); var tick = 0
+        fun at(t: Int, vararg e: Int) { val d = t - tick; tick = t; ev += (if (d < 128) listOf(d) else listOf(0x80 or (d shr 7), d and 0x7F)) + e.toList() }
+        for (i in starts.indices) { at(starts[i], 0x90, keys[i], 90); at((starts.getOrNull(i + 1) ?: 1920) - 20, 0x90, keys[i], 0) }
+        ev += listOf(0, 0xFF, 0x2F, 0)
+        val bytes = listOf(0x4D, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xE0, 0x4D, 0x54, 0x72, 0x6B, 0, 0, ev.size shr 8, ev.size and 0xFF) + ev
+        val t = GuitarPro.read(bytes.map { it.toByte() }.toByteArray()).single()
+        assertEquals(12, t.perBeat)  // thirds and quarters of a beat
+        assertEquals("e8 ----------- e10 ------- e12 --- e13 --- e12 --- e10 --- e8 -- e10 -- e12 -- e13 --", t.text)
+    }
+
+    @Test
     fun readsOrnaments() {
         val expected = mapOf(
             "slides" to "B1/ - B2 - A1/ - A2 - | B1 - B2 - B3 - B4 -",  // slides in from or out to nowhere are left out

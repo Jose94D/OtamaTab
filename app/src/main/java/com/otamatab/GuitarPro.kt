@@ -6,6 +6,7 @@ import java.io.File
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -219,12 +220,27 @@ object GuitarPro {
             }
         }
         // Notes played by hand never land exactly on the beat: snap them to the coarsest grid that is close.
-        // shortcut: swing and rubato snap to 16ths at most, upgrade if people bring played-in MIDI with triplets.
         val all = parts.flatMap { it.notes }
         fun err(g: Int) = all.sumOf { abs(it.start * g - (it.start * g).roundToInt()) } / all.size.coerceAtLeast(1)
-        val grid = listOf(1, 2, 4, 3, 6, 8, 12, 16, 24).firstOrNull { err(it) < 0.02 } ?: 4
-        fun snap(q: Double) = (q * grid).roundToInt().toDouble() / grid
-        val last = all.maxOfOrNull { snap(it.end) } ?: 0.0
+        val fixed = listOf(1, 2, 4, 3, 6, 8, 12, 16, 24).firstOrNull { err(it) < 0.02 }
+        /** Grid of each beat: one for the whole song when it fits, else (played in) the one that fits each beat best. */
+        class Grid(notes: List<N>) {
+            private fun beat(q: Double) = floor(q + 0.1).toInt()  // a note played a bit early belongs to the next beat
+            private val perBeat: Map<Int, Int> = if (fixed != null) emptyMap() else notes.map { it.start }.sorted()
+                .fold(mutableListOf<Double>()) { l, q -> if (l.isEmpty() || q - l.last() > 0.04) l += q; l }  // a chord played by hand is one onset
+                .groupBy { beat(it) }.mapValues { (b, qs) ->
+                    // Swing and triplets fit 3, straight notes 2 or 4; finer grids cost a bit so the coarsest close one wins,
+                    // and two onsets landing on the same point cost a lot.
+                    listOf(1, 2, 4, 3).minBy { g ->
+                        val k = qs.map { ((it - b) * g).roundToInt() }
+                        qs.zip(k).sumOf { (q, n) -> abs(q - b - n.toDouble() / g) } + 0.015 * g * qs.size + (qs.size - k.distinct().size)
+                    }
+                }
+            fun step(q: Double) = 1.0 / (fixed ?: perBeat[beat(q)] ?: 4)
+            fun snap(q: Double) = beat(q) + ((q - beat(q)) / step(q)).roundToInt() * step(q)
+        }
+        val grids = parts.map { Grid(it.notes) }
+        val last = parts.indices.maxOfOrNull { i -> parts[i].notes.maxOfOrNull { grids[i].snap(it.end) } ?: 0.0 } ?: 0.0
         // Bar starts in quarters, following the time signatures.
         val starts = mutableListOf(0.0)
         while (starts.last() < last && starts.size < 100_000) {
@@ -232,14 +248,16 @@ object GuitarPro {
             starts += starts.last() + num * 4.0 / den
         }
         if (starts.size < 2) starts += 4.0
-        val raws = parts.map { part ->
+        val raws = parts.mapIndexed { pi, part ->
+            val grid = grids[pi]
+            fun snap(q: Double) = grid.snap(q)
             // One beat per onset: every note starting there, until the next onset or until they all stop (then a rest).
             val onsets = part.notes.groupBy { snap(it.start) }.toSortedMap()
             val evs = mutableListOf<Triple<Double, Double, List<Hit>>>()  // start, end, notes (empty = rest)
             val keys = onsets.keys.toList()
             for ((i, at) in keys.withIndex()) {
                 val next = keys.getOrNull(i + 1) ?: Double.MAX_VALUE
-                val stop = minOf(next, maxOf(at + 1.0 / grid, onsets.getValue(at).maxOf { snap(it.end) }))
+                val stop = minOf(next, maxOf(at + grid.step(at), onsets.getValue(at).maxOf { snap(it.end) }))
                 evs += Triple(at, stop, onsets.getValue(at).map { Hit(it.midi, "") })
                 if (next != Double.MAX_VALUE && stop < next) evs += Triple(stop, next, emptyList())
             }

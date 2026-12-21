@@ -181,7 +181,7 @@ OtamaTab abre archivos de Guitar Pro 3, 4, 5, 6 y 7/8 (`.gp3`, `.gp4`, `.gp5`, `
 
 La app toma el tempo real de la canción, la afinación, la cejilla y las secciones del archivo (Intro, Coro…), que pasan a ser partes para practicar.
 
-**En un MIDI**, cada pista (y cada canal dentro de una pista) es un instrumento; el canal 10, la batería, no aparece. Las notas grabadas tocando, que nunca caen justo en el pulso, se acomodan al ritmo más cercano, como mucho a semicorcheas. Los marcadores del MIDI pasan a ser secciones. Un MIDI no trae cuerdas ni adornos: la app escribe cada nota en la cuerda más aguda que la alcanza, y no hay repeticiones que seguir porque el MIDI ya trae la canción entera.
+**En un MIDI**, cada pista (y cada canal dentro de una pista) es un instrumento; el canal 10, la batería, no aparece. Las notas grabadas tocando, que nunca caen justo en el pulso, se acomodan al ritmo más cercano, pulso por pulso: el swing y los tresillos quedan como tresillos, y lo recto como corcheas o semicorcheas. Los marcadores del MIDI pasan a ser secciones. Un MIDI no trae cuerdas ni adornos: la app escribe cada nota en la cuerda más aguda que la alcanza, y no hay repeticiones que seguir porque el MIDI ya trae la canción entera.
 
 **Desde otra app.** También puedes tocar el archivo en WhatsApp, el correo o Descargas y elegir OtamaTab, o usar **Compartir → OtamaTab**. Un `.gpx` puede ser también una ruta de GPS: en ese caso la app avisa que no es de Guitar Pro.
 

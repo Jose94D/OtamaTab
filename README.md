@@ -127,7 +127,7 @@ app/src/main/java/com/otamatab/
 └── Style.kt                 Colores, fuentes y componentes de la interfaz
 app/src/main/assets/licenses/  Licencias de las fuentes (OFL)
 app/src/test/
-├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (47)
+├── java/com/otamatab/       Pruebas del conversor y del lector de Guitar Pro (48)
 └── resources/gp/            Archivos de Guitar Pro de prueba (ver SOURCES.txt)
 docs/
 ├── MANUAL-USUARIO.md        Cómo usar la app paso a paso

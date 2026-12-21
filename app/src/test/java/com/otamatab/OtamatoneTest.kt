@@ -51,7 +51,7 @@ class OtamatoneTest {
 
     @Test
     fun synthKeepsRestsSilentAndStaysInRange() {
-        val pcm = Otamatone.synth(listOf(72 to 2, null to 1, 79 to 1, 84 to 3), beat = 4410, rate = 44100)
+        val pcm = Otamatone.synth(listOf(Otamatone.Step(72, 2), Otamatone.Step(null, 1), Otamatone.Step(79, 1), Otamatone.Step(84, 3)), beat = 4410, rate = 44100)
         assertEquals(7 * 4410, pcm.size)
         assertEquals(0, (2 * 4410 until 3 * 4410).maxOf { kotlin.math.abs(pcm[it].toInt()) })
         val peak = pcm.maxOf { kotlin.math.abs(it.toInt()) }
@@ -141,10 +141,22 @@ class OtamatoneTest {
         assertEquals(Setting.Mid, Otamatone.closestSetting(60..84))
     }
 
+    @Test fun ornamentsAreHeard() {
+        val rate = 44100
+        fun heardAt(steps: List<Otamatone.Step>, sec: Double): Float {
+            val pcm = Otamatone.synth(steps, rate, rate)
+            val at = (sec * rate).toInt()
+            return Otamatone.midiOf(Otamatone.detectPitch(FloatArray(4096) { pcm[at + it] / 32768f }, rate)!!)
+        }
+        assertEquals(74f, heardAt(listOf(Otamatone.Step(72, 1, "b")), 0.6), 0.35f)  // a bend ends a whole tone up
+        assertEquals(72f, heardAt(listOf(Otamatone.Step(72, 1), Otamatone.Step(76, 1)), 0.8), 0.35f)
+        assertTrue(heardAt(listOf(Otamatone.Step(72, 1, "/"), Otamatone.Step(76, 1)), 0.8) in 74.5f..76.2f)  // on its way to the next
+    }
+
     @Test fun hearsEveryNoteOfTheThreePositions() {
         val rate = 44100
         for (midi in Setting.Low.factory.first..Setting.High.factory.last) {
-            val pcm = Otamatone.synth(listOf(midi to 1), rate, rate)
+            val pcm = Otamatone.synth(listOf(Otamatone.Step(midi, 1)), rate, rate)
             val x = FloatArray(4096) { pcm[5000 + it] / 32768f }  // after the scoop, before the vibrato
             val heard = Otamatone.midiOf(Otamatone.detectPitch(x, rate) ?: error("nothing heard at $midi"))
             assertEquals("note $midi", midi.toFloat(), heard, 0.1f)
@@ -155,9 +167,9 @@ class OtamatoneTest {
         val toks = Otamatone.parse("e0 - | e1 e3")  // slots: e0 = 0-1, e1 = 2, e3 = 3
         val e1 = toks.indexOf(Otamatone.Tok.Note(65)); val e3 = toks.indexOf(Otamatone.Tok.Note(67))
         assertEquals(Otamatone.timeline(toks) to 0, Otamatone.timelineFrom(toks, -1, 2))
-        assertEquals(listOf(65 to 1, 67 to 1) to 2, Otamatone.timelineFrom(toks, e1, 2))
+        assertEquals(listOf(Otamatone.Step(65, 1), Otamatone.Step(67, 1)) to 2, Otamatone.timelineFrom(toks, e1, 2))
         // e3 falls in the middle of a beat: half a beat of silence first.
-        assertEquals(listOf(null to 1, 67 to 1) to 2, Otamatone.timelineFrom(toks, e3, 2))
+        assertEquals(listOf(Otamatone.Step(null, 1), Otamatone.Step(67, 1)) to 2, Otamatone.timelineFrom(toks, e3, 2))
         assertEquals(1, Otamatone.Follow(listOf(60, 62), start = 1).at)
     }
 
@@ -254,8 +266,8 @@ class OtamatoneTest {
     }
 
     @Test fun timelineMergesHolds() {
-        val t = Otamatone.timeline(Otamatone.parse("e0 -- . B1"))
-        assertEquals(listOf(64 to 3, null to 1, 60 to 1), t)
+        val t = Otamatone.timeline(Otamatone.parse("e0~ -- . B1"))
+        assertEquals(listOf(Otamatone.Step(64, 3, "~"), Otamatone.Step(null, 1), Otamatone.Step(60, 1)), t)
     }
 
     @Test(expected = IllegalArgumentException::class) fun rejectsGarbage() {

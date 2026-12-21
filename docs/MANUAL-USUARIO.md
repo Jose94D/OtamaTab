@@ -206,7 +206,7 @@ Después de importar, la tarjeta se pliega. Para ver o cambiar el texto de la ta
 - **Círculo con número:** presiona esa marca.
 - **Altura:** mientras más abajo está el círculo, más aguda es la nota, igual que en el tallo. La línea gris une las notas para seguir el movimiento.
 - **Barra de color después del círculo:** mantén la nota; mientras más larga la barra, más tiempo.
-- **Adornos**, cuando la canción los trae. La tarjeta de arriba, abierta, recuerda qué significa cada uno:
+- **Adornos**, cuando la canción los trae. **Escuchar** también los toca, para que oigas cómo suenan. La tarjeta de arriba, abierta, recuerda qué significa cada uno:
   - **Curva** hasta la nota siguiente: ligada. Pasa a la otra marca sin cortar el sonido.
   - **Línea gruesa** hasta la nota siguiente: desliza el dedo por el tallo sin soltarlo.
   - **Flecha hacia abajo:** estirón. Baja un poco el dedo hacia la cara, para que la nota suba.

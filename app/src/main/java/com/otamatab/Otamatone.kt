@@ -428,12 +428,15 @@ object Otamatone {
     }
 
     /** (midi or null for silence, beats) for playback. */
-    fun timeline(tokens: List<Tok>): List<Pair<Int?, Int>> {
-        val out = mutableListOf<Pair<Int?, Int>>()
+    /** One sound of the timeline: [midi] (null = silence) for [slots] tab slots, with the note's ornaments [fx]. */
+    data class Step(val midi: Int?, val slots: Int, val fx: String = "")
+
+    fun timeline(tokens: List<Tok>): List<Step> {
+        val out = mutableListOf<Step>()
         for (t in tokens) when (t) {
-            is Tok.Note -> out += t.midi to 1
-            Tok.Rest -> out += null to 1
-            Tok.Hold -> if (out.isEmpty()) out += null to 1 else out[out.lastIndex] = out.last().let { it.first to it.second + 1 }
+            is Tok.Note -> out += Step(t.midi, 1, t.fx)
+            Tok.Rest -> out += Step(null, 1)
+            Tok.Hold -> if (out.isEmpty()) out += Step(null, 1) else out[out.lastIndex] = out.last().let { it.copy(slots = it.slots + 1) }
             else -> {}
         }
         return out
@@ -443,11 +446,11 @@ object Otamatone {
      * What to play to start at the note [k] of [tokens], and the slot where that begins. A note in the middle of a beat
      * gets the rest of its beat as silence before it, so the count-in and the metronome stay on the beat.
      */
-    fun timelineFrom(tokens: List<Tok>, k: Int, perBeat: Int): Pair<List<Pair<Int?, Int>>, Int> {
+    fun timelineFrom(tokens: List<Tok>, k: Int, perBeat: Int): Pair<List<Step>, Int> {
         if (k <= 0) return timeline(tokens) to 0
-        val slot = timeline(tokens.subList(0, k)).sumOf { it.second }
+        val slot = timeline(tokens.subList(0, k)).sumOf { it.slots }
         val lead = slot % perBeat
-        return (if (lead > 0) listOf(null to lead) else emptyList<Pair<Int?, Int>>()) + timeline(tokens.subList(k, tokens.size)) to slot - lead
+        return (if (lead > 0) listOf(Step(null, lead)) else emptyList()) + timeline(tokens.subList(k, tokens.size)) to slot - lead
     }
 
     fun midiOf(freq: Float) = 69 + 12 * log2(freq / 440f)
@@ -457,39 +460,51 @@ object Otamatone {
     /**
      * Otamatone-like voice: a buzzy pulse through a resonant "mouth" filter that opens on each note (the wah),
      * a short scoop up into the note, a slide from the previous note when they touch, and vibrato that comes in late.
+     * The ornaments change that: ~ a wide vibrato from the start, b bends up a whole tone, / slides all the way to the
+     * next note, h and / go on to the next note without a new attack, o opens the mouth wide (the wah).
+     * shortcut: a bend always rises a whole tone, upgrade if the Guitar Pro reader keeps the bend's amount.
      * [beat] = samples per timeline slot.
      */
-    fun synth(timeline: List<Pair<Int?, Int>>, beat: Int, rate: Int): ShortArray {
-        val pcm = ShortArray(timeline.sumOf { it.second } * beat)
+    fun synth(timeline: List<Step>, beat: Int, rate: Int): ShortArray {
+        val pcm = ShortArray(timeline.sumOf { it.slots } * beat)
         var pos = 0
         var phase = 0.0
         var lp = 0.0; var bp = 0.0  // filter state
         var prev: Double? = null    // pitch (MIDI) of the note right before, for the slide
-        for ((midi, beats) in timeline) {
+        var tied = false            // the note before goes on into this one: no new attack
+        for ((i, step) in timeline.withIndex()) {
+            val (midi, beats, fx) = step
             val len = beats * beat
-            if (midi == null) { pos += len; prev = null; lp = 0.0; bp = 0.0; continue }
+            if (midi == null) { pos += len; prev = null; tied = false; lp = 0.0; bp = 0.0; continue }
+            val next = timeline.getOrNull(i + 1)?.midi
+            val into = next != null && ('h' in fx || '/' in fx)  // goes on into the next note
             val from = prev ?: (midi - 0.8)          // slide from the last note, or a small scoop from below
-            val glide = rate * (if (prev != null) 0.045 else 0.06)
+            val glide = rate * (if (tied) 0.015 else if (prev != null) 0.045 else 0.06)
+            val slideAt = 0.4 * len                  // a slide to the next note takes the last 60% of this one
             for (k in 0 until len) {
                 val t = k.toDouble() / rate
                 val g = min(1.0, k / glide)
-                val vib = min(1.0, maxOf(0.0, (t - 0.18) / 0.25)) * 0.22 * sin(2 * PI * 5.6 * t)
-                val note = from + (midi - from) * (1 - (1 - g) * (1 - g)) + vib
+                val vib = if ('~' in fx) min(1.0, t / 0.08) * 0.5 * sin(2 * PI * 6.0 * t)
+                    else min(1.0, maxOf(0.0, (t - 0.18) / 0.25)) * 0.22 * sin(2 * PI * 5.6 * t)
+                val bend = if ('b' in fx) 2 * min(1.0, maxOf(0.0, (t - 0.06) / min(0.25, 0.4 * len / rate))) else 0.0
+                val slide = if ('/' in fx && next != null && k > slideAt) (next - midi) * ((k - slideAt) / (len - slideAt)).let { it * it * (3 - 2 * it) } else 0.0
+                val note = from + (midi - from) * (1 - (1 - g) * (1 - g)) + vib + bend + slide
                 val hz = 440.0 * 2.0.pow((note - 69) / 12)
                 phase = (phase + hz / rate) % 1.0
                 val pulse = if (phase < 0.32) 1.0 else -0.47  // narrow pulse, zero mean
-                // Mouth: opens fast, then settles half-closed.
-                val open = min(1.0, t / 0.05) * (0.55 + 0.45 * kotlin.math.exp(-t / 0.18))
+                // Mouth: opens fast, then settles half-closed; with o it opens slowly all the way ("woo" to "wah").
+                val open = if ('o' in fx) min(1.0, t / 0.22) else if (tied) 0.55 else min(1.0, t / 0.05) * (0.55 + 0.45 * kotlin.math.exp(-t / 0.18))
                 // The floor keeps the Low notes audible on a phone speaker, which cannot play their fundamental.
                 val fc = min(4500.0, maxOf(1200 * open, hz * (1.5 + 5.0 * open)))
                 val f = 2 * sin(PI * fc / rate)
                 lp += f * bp
                 val hp = pulse - lp - 0.35 * bp
                 bp += f * hp
-                val amp = min(1.0, k / (rate * 0.012)) * min(1.0, (len - k) / (rate * 0.025))
+                val amp = (if (tied) 1.0 else min(1.0, k / (rate * 0.012))) * (if (into) 1.0 else min(1.0, (len - k) / (rate * 0.025)))
                 pcm[pos + k] = (amp * 5200 * (lp + 0.3 * bp)).coerceIn(-32000.0, 32000.0).toInt().toShort()
             }
-            prev = midi.toDouble()
+            prev = if ('/' in fx && next != null) next.toDouble() else midi.toDouble()
+            tied = into
             pos += len
         }
         return pcm

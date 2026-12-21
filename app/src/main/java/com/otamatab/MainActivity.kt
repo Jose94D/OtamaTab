@@ -338,12 +338,12 @@ fun rememberPitch(): Float? {
 /** Plays the melody; [onBeat] gets the beat (token slot) being heard, then -1 at the end. */
 /** [bpm] counts tab slots; [perBeat] slots make one beat for the [countIn] clicks and the metronome. [onCount] gets 4, 3, 2, 1, then 0. */
 suspend fun play(
-    timeline: List<Pair<Int?, Int>>, bpm: Int, perBeat: Int = 1, countIn: Int = 0, metronome: Boolean = false, melody: Boolean = true,
+    timeline: List<Otamatone.Step>, bpm: Int, perBeat: Int = 1, countIn: Int = 0, metronome: Boolean = false, melody: Boolean = true,
     onCount: (Int) -> Unit = {}, onBeat: (Int) -> Unit = {},
 ) = withContext(Dispatchers.Default) {
     val beat = RATE * 60 / bpm
     // Without the melody the tab still advances, so the player plays along to the highlight (and clicks, if on).
-    val song = if (melody) Otamatone.synth(timeline, beat, RATE) else ShortArray(timeline.sumOf { it.second } * beat)
+    val song = if (melody) Otamatone.synth(timeline, beat, RATE) else ShortArray(timeline.sumOf { it.slots } * beat)
     if (song.isEmpty()) return@withContext
     val pre = countIn * perBeat * beat
     val pcm = Otamatone.withClicks(song, perBeat * beat, countIn, metronome, RATE)
